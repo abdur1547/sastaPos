@@ -1,0 +1,157 @@
+<ng-template #sortHeader let-field="field" let-label="label">
+  <button type="button" class="sort-button" (click)="toggleSort(field)">
+    {{ label }}
+    <mat-icon class="sort-icon" [class.is-active]="sort().field === field" aria-hidden="true">
+      {{ sortIcon(field) }}
+    </mat-icon>
+  </button>
+</ng-template>
+
+<div class="table-scroll">
+  @if (loading()) {
+    <mat-progress-bar class="loading-bar" mode="indeterminate" />
+  }
+
+  <table class="inventory-table">
+    <thead>
+      <tr>
+        <th [attr.aria-sort]="ariaSort('occurredAt')">
+          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'occurredAt', label: 'Posting time' }" />
+        </th>
+        <th [attr.aria-sort]="ariaSort('productName')">
+          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'productName', label: 'Product' }" />
+        </th>
+        <th [attr.aria-sort]="ariaSort('type')">
+          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'type', label: 'Movement label' }" />
+        </th>
+        <th class="col-number">Qty In</th>
+        <th class="col-number">Qty Out</th>
+        <th class="col-number" [attr.aria-sort]="ariaSort('quantityAfter')">
+          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'quantityAfter', label: 'Stock balance' }" />
+        </th>
+        <th class="col-number" [attr.aria-sort]="ariaSort('unitCost')">
+          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'unitCost', label: 'Unit cost' }" />
+        </th>
+        <th class="col-number" [attr.aria-sort]="ariaSort('valueChange')">
+          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'valueChange', label: 'Value change' }" />
+        </th>
+        <th class="col-number" [attr.aria-sort]="ariaSort('inventoryValueAfter')">
+          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'inventoryValueAfter', label: 'Value after' }" />
+        </th>
+        <th>Source / Ref</th>
+        <th>Customer / Vendor</th>
+        <th>Staff</th>
+        <th>Description</th>
+        <th>Reversal</th>
+        <th>Sync</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (m of movements(); track m.id) {
+        <tr
+          tabindex="0"
+          role="link"
+          [attr.aria-label]="'Movement for ' + m.productName"
+          (click)="selectMovement.emit(m)"
+          (keydown.enter)="selectMovement.emit(m)"
+          (keydown.space)="$event.preventDefault(); selectMovement.emit(m)"
+        >
+          <td>
+            <span class="primary">{{ m.occurredAt | date: 'mediumDate' }}</span>
+            <span class="secondary">{{ m.occurredAt | date: 'shortTime' }}</span>
+          </td>
+          <td>
+            <span class="primary font-bold">{{ m.productName }}</span>
+            <span class="secondary">
+              {{ m.productSku ?? m.productPctCode }}
+              @if (m.productBarcode) { &bull; {{ m.productBarcode }} }
+            </span>
+          </td>
+          <td>
+            <span
+              class="pill"
+              [class.pill-in]="m.direction === 'IN'"
+              [class.pill-out]="m.direction === 'OUT'"
+            >
+              {{ m.movementLabel }}
+            </span>
+          </td>
+          <td class="col-number">
+            @if (m.quantityIn) {
+              <span class="qty-in">+{{ m.quantityIn }}</span>
+            } @else {
+              <span class="muted">—</span>
+            }
+          </td>
+          <td class="col-number">
+            @if (m.quantityOut) {
+              <span class="qty-out">-{{ m.quantityOut }}</span>
+            } @else {
+              <span class="muted">—</span>
+            }
+          </td>
+          <td class="col-number">
+            <span class="primary font-bold">{{ m.quantityAfter }} {{ m.unitCode }}</span>
+            <span class="secondary">from {{ m.quantityBefore }}</span>
+          </td>
+          <td class="col-number">
+            @if (m.costStatus === 'UNKNOWN') {
+              <span class="pill pill-unknown">UNKNOWN</span>
+            } @else if (m.unitCost) {
+              <span>Rs {{ m.unitCost }}</span>
+            } @else {
+              <span class="muted">—</span>
+            }
+          </td>
+          <td class="col-number font-bold">
+            @if (m.valueChange) {
+              <span [class.val-in]="!m.valueChange.startsWith('-')" [class.val-out]="m.valueChange.startsWith('-')">
+                {{ m.valueChange.startsWith('-') ? '-Rs ' + m.valueChange.slice(1) : '+Rs ' + m.valueChange }}
+              </span>
+            } @else {
+              <span class="muted">—</span>
+            }
+          </td>
+          <td class="col-number">
+            @if (m.inventoryValueAfter) {
+              <span>Rs {{ m.inventoryValueAfter }}</span>
+            } @else {
+              <span class="muted">—</span>
+            }
+          </td>
+          <td>
+            @if (m.sourceInvoiceNumber) {
+              <span class="invoice">{{ m.sourceInvoiceNumber }}</span>
+            } @else {
+              <span class="muted">{{ m.sourceType }}</span>
+            }
+          </td>
+          <td>{{ m.partyName ?? '—' }}</td>
+          <td>{{ m.staffName ?? '—' }}</td>
+          <td class="col-desc" [title]="m.description">{{ m.description }}</td>
+          <td>
+            @if (m.isReversal) {
+              <span class="pill pill-reversal">Reversal</span>
+            } @else {
+              <span class="muted">—</span>
+            }
+          </td>
+          <td>
+            <span class="pill pill-synced">Synced</span>
+          </td>
+        </tr>
+      } @empty {
+        @if (!loading()) {
+          <tr class="empty-row">
+            <td [attr.colspan]="columnCount">
+              <mat-icon>warehouse</mat-icon>
+              <span>No stock movements match the current filters.</span>
+              <span class="secondary">Try expanding the date range or resetting filters.</span>
+            </td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</div>
+

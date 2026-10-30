@@ -1,0 +1,58 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  output,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+
+import {
+  InventorySort,
+  InventorySortField,
+  StockMovementItem,
+} from '../../models/inventory.model';
+
+@Component({
+  selector: 'app-inventory-table',
+  imports: [CommonModule, MatIconModule, MatProgressBarModule],
+  templateUrl: './inventory-table.component.html',
+  styleUrl: './inventory-table.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class InventoryTableComponent {
+  readonly movements = input.required<readonly StockMovementItem[]>();
+  readonly loading = input<boolean>(false);
+  readonly sort = input.required<InventorySort>();
+
+  readonly sortChange = output<InventorySort>();
+  readonly selectMovement = output<StockMovementItem>();
+
+  protected readonly columnCount = 15;
+
+  protected toggleSort(field: InventorySortField): void {
+    const current = this.sort();
+    if (current.field === field) {
+      this.sortChange.emit({
+        field,
+        direction: current.direction === 'asc' ? 'desc' : 'asc',
+      });
+    } else {
+      this.sortChange.emit({ field, direction: 'desc' });
+    }
+  }
+
+  protected sortIcon(field: InventorySortField): string {
+    const current = this.sort();
+    if (current.field !== field) return 'unfold_more';
+    return current.direction === 'asc' ? 'arrow_upward' : 'arrow_downward';
+  }
+
+  protected ariaSort(field: InventorySortField): 'ascending' | 'descending' | 'none' {
+    const current = this.sort();
+    if (current.field !== field) return 'none';
+    return current.direction === 'asc' ? 'ascending' : 'descending';
+  }
+}
+

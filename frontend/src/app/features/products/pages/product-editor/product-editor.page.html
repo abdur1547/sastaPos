@@ -1,10 +1,21 @@
 <header class="page-heading">
-  <a [routerLink]="backUrl()" class="back-link">
-    <mat-icon>arrow_back</mat-icon>
-    {{ backLabel() }}
-  </a>
-  <p class="section-label">{{ product() ? 'Edit product' : 'New product' }}</p>
-  <h1>{{ title() }}</h1>
+  <div class="heading-row">
+    <div>
+      <a [routerLink]="backUrl()" class="back-link">
+        <mat-icon>arrow_back</mat-icon>
+        {{ backLabel() }}
+      </a>
+      <p class="section-label">{{ product() ? 'Edit product' : 'New product' }}</p>
+      <h1>{{ title() }}</h1>
+    </div>
+    @if (product(); as p) {
+      <div class="heading-actions">
+        <a mat-stroked-button [routerLink]="['/inventory']" [queryParams]="{ productId: p.id }">
+          <mat-icon>history</mat-icon> Stock & valuation history
+        </a>
+      </div>
+    }
+  </div>
 </header>
 
 @switch (state().status) { @case ('loading') {

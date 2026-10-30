@@ -1,5 +1,6 @@
 package com.sastapos.sasta_pos.product.dto;
 
+import com.sastapos.sasta_pos.stock_movement.StockMovementReason;
 import com.sastapos.sasta_pos.stock_movement.StockMovementType;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -26,5 +27,11 @@ public class CreateStockMovementRequestDTO extends StrictRequestDTO {
     @NotBlank
     @Size(max = 1000)
     private String description;
+
+    private StockMovementReason reason;
+
+    @DecimalMin(value = "0.000000", inclusive = true)
+    @Digits(integer = 12, fraction = 6)
+    private BigDecimal unitCost;
 
 }

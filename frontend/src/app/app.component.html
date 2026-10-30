@@ -41,6 +41,10 @@
             <mat-icon class="nav-icon" aria-hidden="true">inventory_2</mat-icon>
             Products
           </a>
+          <a routerLink="/inventory" routerLinkActive="is-active">
+            <mat-icon class="nav-icon" aria-hidden="true">warehouse</mat-icon>
+            Inventory
+          </a>
           @if (auth.user()?.role === 'OWNER') {
             <a routerLink="/users" routerLinkActive="is-active">
               <mat-icon class="nav-icon" aria-hidden="true">badge</mat-icon>

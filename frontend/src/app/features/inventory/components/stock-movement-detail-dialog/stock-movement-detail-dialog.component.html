@@ -1,0 +1,121 @@
+<h2 mat-dialog-title class="dialog-title">
+  <mat-icon class="title-icon">receipt_long</mat-icon>
+  Stock Movement Detail
+</h2>
+
+<mat-dialog-content class="dialog-content">
+  <div class="header-card">
+    <div class="product-info">
+      <h3 class="product-name">{{ movement.productName }}</h3>
+      <span class="product-code">
+        {{ movement.productSku ?? movement.productPctCode }}
+        @if (movement.productBarcode) { &bull; Barcode: {{ movement.productBarcode }} }
+      </span>
+    </div>
+    <span
+      class="pill"
+      [class.pill-in]="movement.direction === 'IN'"
+      [class.pill-out]="movement.direction === 'OUT'"
+    >
+      {{ movement.movementLabel }}
+    </span>
+  </div>
+
+  <div class="details-grid">
+    <div class="detail-item">
+      <span class="label">Posting time</span>
+      <span class="val">{{ movement.occurredAt | date: 'medium' }}</span>
+    </div>
+
+    <div class="detail-item">
+      <span class="label">Movement type</span>
+      <span class="val">{{ movement.type }} ({{ movement.direction }})</span>
+    </div>
+
+    <div class="detail-item">
+      <span class="label">Stock quantity change</span>
+      <span class="val font-bold">
+        {{ movement.direction === 'IN' ? '+' : '-' }}{{ movement.quantity }} {{ movement.unitCode }}
+        <span class="hint">({{ movement.quantityBefore }} &rarr; {{ movement.quantityAfter }})</span>
+      </span>
+    </div>
+
+    <div class="detail-item">
+      <span class="label">Unit cost</span>
+      <span class="val">
+        @if (movement.costStatus === 'UNKNOWN') {
+          <span class="badge-unknown">UNKNOWN</span>
+        } @else if (movement.unitCost) {
+          Rs {{ movement.unitCost }}
+        } @else {
+          —
+        }
+      </span>
+    </div>
+
+    <div class="detail-item">
+      <span class="label">Signed value change</span>
+      <span class="val font-bold">
+        @if (movement.valueChange) {
+          Rs {{ movement.valueChange }}
+        } @else {
+          —
+        }
+      </span>
+    </div>
+
+    <div class="detail-item">
+      <span class="label">Carrying value after</span>
+      <span class="val">
+        {{ movement.inventoryValueAfter ? 'Rs ' + movement.inventoryValueAfter : '—' }}
+      </span>
+    </div>
+
+    <div class="detail-item">
+      <span class="label">Source document</span>
+      <span class="val">
+        @if (movement.sourceInvoiceNumber) {
+          <strong>{{ movement.sourceInvoiceNumber }}</strong> ({{ movement.sourceType }})
+        } @else {
+          {{ movement.sourceType }}
+        }
+      </span>
+    </div>
+
+    <div class="detail-item">
+      <span class="label">Customer / Vendor</span>
+      <span class="val">{{ movement.partyName ?? '—' }}</span>
+    </div>
+
+    <div class="detail-item">
+      <span class="label">Staff member</span>
+      <span class="val">{{ movement.staffName ?? '—' }}</span>
+    </div>
+
+    <div class="detail-item">
+      <span class="label">Reversal status</span>
+      <span class="val">
+        @if (movement.isReversal) {
+          <span class="badge-reversal">Void reversal</span>
+        } @else {
+          Original movement
+        }
+      </span>
+    </div>
+  </div>
+
+  <div class="description-section">
+    <span class="label">Description / Reason</span>
+    <p class="description-text">
+      @if (movement.reason) {
+        <strong>[{{ movement.reason }}]</strong>
+      }
+      {{ movement.description }}
+    </p>
+  </div>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end" class="dialog-actions">
+  <button mat-button type="button" (click)="close()">Close</button>
+</mat-dialog-actions>
+

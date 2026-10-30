@@ -4,6 +4,7 @@ import com.sastapos.sasta_pos.product.Product;
 import com.sastapos.sasta_pos.sale.Sale;
 import com.sastapos.sasta_pos.sale_item.SaleItem;
 import com.sastapos.sasta_pos.store.Store;
+import com.sastapos.sasta_pos.user.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -55,6 +56,37 @@ public class StockMovement {
     @Column(nullable = false, columnDefinition = "text")
     private String description;
 
+    @Column(name = "occurred_at", nullable = false)
+    private OffsetDateTime occurredAt;
+
+    @Enumerated(EnumType.STRING)
+    private StockMovementReason reason;
+
+    @Column(precision = 18, scale = 6)
+    private BigDecimal unitCost;
+
+    @Column(precision = 18, scale = 2)
+    private BigDecimal valueChange;
+
+    @Column(precision = 18, scale = 2)
+    private BigDecimal inventoryValueBefore;
+
+    @Column(precision = 18, scale = 2)
+    private BigDecimal inventoryValueAfter;
+
+    @Column(precision = 18, scale = 6)
+    private BigDecimal averageCostBefore;
+
+    @Column(precision = 18, scale = 6)
+    private BigDecimal averageCostAfter;
+
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private CostStatus costStatus = CostStatus.UNKNOWN;
+
+    @Column(name = "reversal_of_movement_id")
+    private UUID reversalOfMovementId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "product_id", nullable = false)
     private Product product;
@@ -64,12 +96,28 @@ public class StockMovement {
     private Store store;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "sale_id")
     private Sale sale;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "sale_item_id")
     private SaleItem saleItem;
+
+    @Column(name = "purchase_id")
+    private UUID purchaseId;
+
+    @Column(name = "purchase_item_id")
+    private UUID purchaseItemId;
+
+    @Column(name = "return_id")
+    private UUID returnId;
+
+    @Column(name = "return_item_id")
+    private UUID returnItemId;
 
     @CreatedDate
     @Column(nullable = false, updatable = false)

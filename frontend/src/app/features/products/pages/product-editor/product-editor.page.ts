@@ -7,6 +7,7 @@ import {
 } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
+import { MatButtonModule } from "@angular/material/button";
 import { MatIconModule } from "@angular/material/icon";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import {
@@ -30,7 +31,7 @@ type LoadState =
 /** Hosts the shared product form for both `/products/new` and `/products/:id`. */
 @Component({
   selector: "app-product-editor-page",
-  imports: [MatIconModule, RouterLink, ProductFormComponent],
+  imports: [MatIconModule, MatButtonModule, RouterLink, ProductFormComponent],
   templateUrl: "./product-editor.page.html",
   styleUrl: "./product-editor.page.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,

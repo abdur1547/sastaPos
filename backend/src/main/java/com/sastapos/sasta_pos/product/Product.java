@@ -1,6 +1,7 @@
 package com.sastapos.sasta_pos.product;
 
 import com.sastapos.sasta_pos.sale_item.SaleItem;
+import com.sastapos.sasta_pos.stock_movement.CostStatus;
 import com.sastapos.sasta_pos.stock_movement.StockMovement;
 import com.sastapos.sasta_pos.store.RowStatus;
 import com.sastapos.sasta_pos.store.Store;
@@ -63,6 +64,16 @@ public class Product {
 
     @Column(nullable = false, precision = 18, scale = 2)
     private BigDecimal stockQuantity;
+
+    @Column(precision = 18, scale = 6)
+    private BigDecimal averageCost;
+
+    @Column(precision = 18, scale = 2)
+    private BigDecimal inventoryValue;
+
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private CostStatus costStatus = CostStatus.UNKNOWN;
 
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)

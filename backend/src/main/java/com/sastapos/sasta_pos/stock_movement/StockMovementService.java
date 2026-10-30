@@ -8,6 +8,7 @@ import com.sastapos.sasta_pos.store.Store;
 import com.sastapos.sasta_pos.util.BadRequestException;
 import com.sastapos.sasta_pos.util.MoneyLimits;
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import com.sastapos.sasta_pos.util.ReferencedException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
@@ -50,10 +51,14 @@ public class StockMovementService {
         movement.setQuantityBefore(before);
         movement.setQuantityAfter(after);
         movement.setDescription(description);
+        movement.setOccurredAt(OffsetDateTime.now());
         movement.setProduct(product);
         movement.setStore(store);
         movement.setSale(sale);
         movement.setSaleItem(item);
+        if (sale != null) {
+            movement.setUser(sale.getUser());
+        }
         product.setStockQuantity(after);
         return stockMovementRepository.save(movement);
     }

@@ -26,6 +26,7 @@ import com.sastapos.sasta_pos.util.NotFoundException;
 import com.sastapos.sasta_pos.util.ReferencedException;
 import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -143,8 +144,8 @@ public class ProductService {
         productRepository.saveAndFlush(product);
 
         if (stock.signum() > 0) {
-            recordMovement(product, StockMovementType.ADJUSTMENT_IN, stock, BigDecimal.ZERO.setScale(2),
-                    "Initial stock");
+            recordMovement(product, user, StockMovementType.ADJUSTMENT_IN, stock, BigDecimal.ZERO.setScale(2),
+                    "Initial stock", com.sastapos.sasta_pos.stock_movement.StockMovementReason.OPENING_STOCK, null);
         }
         return mapToDTO(product);
     }
@@ -246,24 +247,35 @@ public class ProductService {
             }
         }
 
-        final StockMovement movement = recordMovement(product, request.getType(), quantity, before,
-                request.getDescription().trim());
+        final StockMovement movement = recordMovement(product, user, request.getType(), quantity, before,
+                request.getDescription().trim(), request.getReason(), request.getUnitCost());
         product.setStockQuantity(after);
         productRepository.saveAndFlush(product);
         return new CreateStockMovementResponse(mapMovement(movement), mapToDTO(product));
     }
 
-    private StockMovement recordMovement(final Product product, final StockMovementType type,
-            final BigDecimal quantity, final BigDecimal before, final String description) {
+    private StockMovement recordMovement(final Product product, final User user, final StockMovementType type,
+            final BigDecimal quantity, final BigDecimal before, final String description,
+            final com.sastapos.sasta_pos.stock_movement.StockMovementReason reason, final BigDecimal unitCost) {
         final StockMovement movement = new StockMovement();
         movement.setType(type);
         movement.setQuantity(quantity);
         movement.setQuantityBefore(before);
-        movement.setQuantityAfter(type == StockMovementType.ADJUSTMENT_OUT
-                ? before.subtract(quantity) : before.add(quantity));
+        final BigDecimal after = type == StockMovementType.ADJUSTMENT_OUT
+                ? before.subtract(quantity) : before.add(quantity);
+        movement.setQuantityAfter(after);
         movement.setDescription(description);
+        movement.setOccurredAt(OffsetDateTime.now());
         movement.setProduct(product);
         movement.setStore(product.getStore());
+        movement.setUser(user);
+        movement.setReason(reason);
+        movement.setUnitCost(unitCost);
+        if (unitCost != null) {
+            final BigDecimal signedQty = type == StockMovementType.ADJUSTMENT_OUT ? quantity.negate() : quantity;
+            movement.setValueChange(unitCost.multiply(signedQty).setScale(2, java.math.RoundingMode.HALF_UP));
+            movement.setCostStatus(com.sastapos.sasta_pos.stock_movement.CostStatus.KNOWN);
+        }
         return stockMovementRepository.saveAndFlush(movement);
     }
 

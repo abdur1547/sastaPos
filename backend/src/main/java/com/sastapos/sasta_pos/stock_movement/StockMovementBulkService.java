@@ -25,11 +25,26 @@ public class StockMovementBulkService extends AbstractBulkEntityService {
             BulkColumn.numeric("quantity_before", 2).required().immutable().nonNegative(),
             BulkColumn.numeric("quantity_after", 2).required().immutable().nonNegative(),
             BulkColumn.text("description").required().immutable(),
+            BulkColumn.timestamp("occurred_at").immutable(),
+            BulkColumn.text("reason").immutable().oneOf(StockMovementReason.class),
+            BulkColumn.numeric("unit_cost", 6).immutable(),
+            BulkColumn.numeric("value_change", 2).immutable(),
+            BulkColumn.numeric("inventory_value_before", 2).immutable(),
+            BulkColumn.numeric("inventory_value_after", 2).immutable(),
+            BulkColumn.numeric("average_cost_before", 6).immutable(),
+            BulkColumn.numeric("average_cost_after", 6).immutable(),
+            BulkColumn.text("cost_status").immutable().oneOf(CostStatus.class).defaultTo(CostStatus.UNKNOWN.name()),
+            BulkColumn.uuid("reversal_of_movement_id").immutable(),
             BulkColumn.uuid("product_id").required().immutable().refersToStoreRow("products"),
+            BulkColumn.uuid("user_id").immutable().refersToStoreRow("users"),
             BulkColumn.uuid("sale_id").immutable().refersToStoreRow("sales"),
             BulkColumn.uuid("sale_item_id").immutable().refersToStoreRow("sale_items",
                     "ref.sale_id = CAST(:sale_id AS uuid) AND ref.product_id = CAST(:product_id AS uuid) "
                             + "AND ref.sale_id IN (SELECT id FROM sales WHERE store_id = CAST(:store_id AS uuid))"),
+            BulkColumn.uuid("purchase_id").immutable(),
+            BulkColumn.uuid("purchase_item_id").immutable(),
+            BulkColumn.uuid("return_id").immutable(),
+            BulkColumn.uuid("return_item_id").immutable(),
             BulkColumn.timestamp("date_created").required().immutable().defaultToNow(),
             BulkColumn.timestamp("last_updated").required().immutable().defaultToNow());
 
@@ -42,6 +57,14 @@ public class StockMovementBulkService extends AbstractBulkEntityService {
         if (insert && StockMovementType.SALE.name().equals(values.get("type"))
                 && (values.get("sale_id") == null || values.get("sale_item_id") == null)) {
             throw new BulkValidationException("SALE stock movements require sale_id and sale_item_id");
+        }
+        if (insert) {
+            if (values.get("occurred_at") == null) {
+                values.put("occurred_at", values.get("date_created"));
+            }
+            if (values.get("cost_status") == null) {
+                values.put("cost_status", CostStatus.UNKNOWN.name());
+            }
         }
     }
 
