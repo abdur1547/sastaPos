@@ -2,6 +2,8 @@ package com.sastapos.sasta_pos.sale;
 
 import com.sastapos.sasta_pos.payment.PaymentMethod;
 import com.sastapos.sasta_pos.product.dto.PageResponse;
+import com.sastapos.sasta_pos.sale.dto.CalculateSaleRequestDTO;
+import com.sastapos.sasta_pos.sale.dto.CalculateSaleResponseDTO;
 import com.sastapos.sasta_pos.sale.dto.CreateSaleRequestDTO;
 import com.sastapos.sasta_pos.sale.dto.SaleDTO;
 import com.sastapos.sasta_pos.sale.dto.SaleSummaryDTO;
@@ -146,6 +148,20 @@ public class SaleResource {
     public ResponseEntity<SaleDTO> createSale(@AuthenticationPrincipal final User user,
             @RequestBody @Valid final CreateSaleRequestDTO request) {
         return new ResponseEntity<>(saleService.create(user, request), HttpStatus.CREATED);
+    }
+
+    @PostMapping("/calculate")
+    @Operation(summary = "Calculate and preview sale taxes without persistence",
+            description = "Computes complete statutory Pakistan sales tax, further tax, FED, and withholding "
+                    + "preview for POS checkout without modifying stock, consuming invoice sequence numbers, "
+                    + "or mutating database state.")
+    @ApiResponse(responseCode = "200", description = "Calculation breakdown preview")
+    @ApiResponse(responseCode = "400", description = "Validation failed")
+    @ApiResponse(responseCode = "404", description = "Product or customer not found in caller's store")
+    public ResponseEntity<CalculateSaleResponseDTO> calculateSale(
+            @AuthenticationPrincipal final User user,
+            @RequestBody @Valid final CalculateSaleRequestDTO request) {
+        return ResponseEntity.ok(saleService.calculate(user, request));
     }
 
     @PutMapping("/{id}")

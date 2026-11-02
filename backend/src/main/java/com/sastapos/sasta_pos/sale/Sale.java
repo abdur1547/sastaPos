@@ -64,7 +64,46 @@ public class Sale {
     private BigDecimal taxAmount;
 
     @Column(nullable = false, precision = 18, scale = 2)
+    private BigDecimal furtherTaxAmount = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
+    @Column(nullable = false, precision = 18, scale = 2)
+    private BigDecimal extraTaxAmount = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
+    @Column(nullable = false, precision = 18, scale = 2)
+    private BigDecimal fedAmount = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
+    @Column(nullable = false, precision = 18, scale = 2)
+    private BigDecimal salesTaxWithheldAmount = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
+    @Column(nullable = false, precision = 18, scale = 2)
+    private BigDecimal incomeTaxWithheldAmount = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+
+    @Column(nullable = false, precision = 18, scale = 2)
     private BigDecimal totalAmount;
+
+    @Column(precision = 18, scale = 2)
+    private BigDecimal netPayableAmount;
+
+    @Column(nullable = false, length = 50)
+    @Enumerated(EnumType.STRING)
+    private TaxPricingMode taxPricingMode = TaxPricingMode.TAX_EXCLUSIVE;
+
+    @Column(nullable = false, length = 50)
+    @Enumerated(EnumType.STRING)
+    private com.sastapos.sasta_pos.vendor.TaxRegistrationStatus customerRegistrationStatusSnapshot = com.sastapos.sasta_pos.vendor.TaxRegistrationStatus.UNREGISTERED;
+
+    @Column
+    private String customerStrnSnapshot;
+
+    @Column
+    private String customerNtnCnicSnapshot;
+
+    @Column(nullable = false, length = 50)
+    @Enumerated(EnumType.STRING)
+    private com.sastapos.sasta_pos.vendor.TaxRegistrationStatus storeRegistrationStatusSnapshot = com.sastapos.sasta_pos.vendor.TaxRegistrationStatus.UNREGISTERED;
+
+    @Column
+    private String storeStrnSnapshot;
 
     @Column(nullable = false)
     private String currencyCode = "PKR";

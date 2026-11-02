@@ -29,7 +29,28 @@ public class SaleItemRequestDTO extends StrictRequestDTO {
             + "of measure does not allow fractions", example = "2")
     private BigDecimal quantity;
 
-    @NotNull
+    @DecimalMin("0.00")
+    @Digits(integer = 16, fraction = 2)
+    @JsonAlias("unit_price")
+    @Schema(description = "Optional unit selling price; defaults to product.unitPrice if omitted")
+    private BigDecimal unitPrice;
+
+    @DecimalMin("0.00")
+    @Digits(integer = 16, fraction = 2)
+    @JsonAlias("line_discount")
+    @Schema(description = "Optional line-level trade discount; defaults to 0.00")
+    private BigDecimal lineDiscount;
+
+    @JsonAlias("tax_basis")
+    @Schema(description = "TRANSACTION_VALUE or RETAIL_PRICE")
+    private com.sastapos.sasta_pos.product.TaxBasis taxBasis;
+
+    @DecimalMin("0.00")
+    @Digits(integer = 16, fraction = 2)
+    @JsonAlias("retail_price")
+    @Schema(description = "Optional Printed Maximum Retail Price (MRP) for Third Schedule items")
+    private BigDecimal retailPrice;
+
     @DecimalMin("0.00")
     @Digits(integer = 16, fraction = 2)
     @JsonAlias("item_total")

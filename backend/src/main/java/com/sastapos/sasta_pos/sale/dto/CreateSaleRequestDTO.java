@@ -36,6 +36,10 @@ public class CreateSaleRequestDTO extends StrictRequestDTO {
     @Schema(description = "Active customer of the caller's store; required for CREDIT, optional for DEBIT")
     private UUID customerId;
 
+    @JsonAlias("tax_pricing_mode")
+    @Schema(description = "TAX_EXCLUSIVE (default) or TAX_INCLUSIVE", defaultValue = "TAX_EXCLUSIVE")
+    private com.sastapos.sasta_pos.sale.TaxPricingMode taxPricingMode = com.sastapos.sasta_pos.sale.TaxPricingMode.TAX_EXCLUSIVE;
+
     @DecimalMin("0.00")
     @Digits(integer = 16, fraction = 2)
     @Schema(description = "Discount on the pre-tax subtotal; defaults to 0 and may not exceed the subtotal",
@@ -76,6 +80,13 @@ public class CreateSaleRequestDTO extends StrictRequestDTO {
     @Schema(description = "Must equal the server-computed grand total: subtotal - discount + tax",
             example = "24.57")
     private BigDecimal totalPrice;
+
+    @DecimalMin("0.00")
+    @Digits(integer = 16, fraction = 2)
+    @JsonAlias("net_payable")
+    @Schema(description = "Must equal the server-computed net payable (totalPrice - withholdings)",
+            example = "24.57")
+    private BigDecimal netPayable;
 
     @NotNull
     @DecimalMin("0.00")

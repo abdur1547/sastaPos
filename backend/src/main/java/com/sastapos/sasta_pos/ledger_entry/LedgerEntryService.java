@@ -65,10 +65,11 @@ public class LedgerEntryService {
             BigDecimal maxAmount) {
     }
 
-    /** One SALE debit for the total plus one PAYMENT credit per payment. */
+    /** One SALE debit for the net payable plus one PAYMENT credit per payment. */
     public List<LedgerEntry> recordSale(final Customer customer, final Sale sale) {
         final List<LedgerEntry> entries = new ArrayList<>();
-        entries.add(newEntry(customer, LedgerDirection.DEBIT, LedgerEntryType.SALE, sale.getTotalAmount(),
+        final BigDecimal saleAmount = sale.getNetPayableAmount() != null ? sale.getNetPayableAmount() : sale.getTotalAmount();
+        entries.add(newEntry(customer, LedgerDirection.DEBIT, LedgerEntryType.SALE, saleAmount,
                 sale.getInvoiceNumber(), sale, "Sale " + sale.getInvoiceNumber()));
         for (final Payment payment : sale.getPayments()) {
             entries.add(newEntry(customer, LedgerDirection.CREDIT, LedgerEntryType.PAYMENT, payment.getAmount(),
@@ -77,11 +78,12 @@ public class LedgerEntryService {
         return ledgerEntryRepository.saveAll(entries);
     }
 
-    /** Reverses {@link #recordSale}: credits the total back and debits whatever was paid. */
+    /** Reverses {@link #recordSale}: credits the net payable back and debits whatever was paid. */
     public List<LedgerEntry> recordSaleReversal(final Customer customer, final Sale sale, final String reason) {
         final List<LedgerEntry> entries = new ArrayList<>();
+        final BigDecimal saleAmount = sale.getNetPayableAmount() != null ? sale.getNetPayableAmount() : sale.getTotalAmount();
         entries.add(newEntry(customer, LedgerDirection.CREDIT, LedgerEntryType.ADJUSTMENT,
-                sale.getTotalAmount(), sale.getInvoiceNumber(), sale,
+                saleAmount, sale.getInvoiceNumber(), sale,
                 "Reversal of SALE debit for voided sale " + sale.getInvoiceNumber() + ": " + reason));
         final BigDecimal paid = sale.getTotalPaid();
         if (paid.signum() > 0) {

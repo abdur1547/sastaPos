@@ -13,6 +13,12 @@ import com.sastapos.sasta_pos.payment.PaymentMethod;
 import com.sastapos.sasta_pos.product.Product;
 import com.sastapos.sasta_pos.product.ProductService;
 import com.sastapos.sasta_pos.product.dto.PageResponse;
+import com.sastapos.sasta_pos.product.TaxClassification;
+import com.sastapos.sasta_pos.vendor.TaxRegistrationStatus;
+import com.sastapos.sasta_pos.sale.dto.CalculateSaleItemRequestDTO;
+import com.sastapos.sasta_pos.sale.dto.CalculateSaleLineResponseDTO;
+import com.sastapos.sasta_pos.sale.dto.CalculateSaleRequestDTO;
+import com.sastapos.sasta_pos.sale.dto.CalculateSaleResponseDTO;
 import com.sastapos.sasta_pos.sale.dto.CreateSaleRequestDTO;
 import com.sastapos.sasta_pos.sale.dto.SaleDTO;
 import com.sastapos.sasta_pos.sale.dto.SaleItemRequestDTO;
@@ -253,7 +259,7 @@ public class SaleService {
                     item.getQuantity(), sale, item, reason));
         }
         if (customer != null) {
-            customerService.adjustBalance(customer, sale.getTotalAmount().subtract(sale.getTotalPaid()).negate());
+            customerService.adjustBalance(customer, sale.getRemaining().negate());
             entries.addAll(ledgerEntryService.recordSaleReversal(customer, sale, reason));
         }
     }
@@ -298,7 +304,7 @@ public class SaleService {
             entityManager.refresh(settings, LockModeType.PESSIMISTIC_WRITE);
         }
         final Map<UUID, Product> products = productService.findActiveForSale(productIds, store.getId(), completing);
-        final Totals totals = SaleCalculator.computeTotals(request, itemRequests, paymentRequests, products);
+        final Totals totals = SaleCalculator.computeTotals(request, itemRequests, paymentRequests, products, store, customer);
         SaleCalculator.validateAgainstClient(request, totals, completing);
         if (completing) {
             SaleCalculator.requireStock(totals.lines());
@@ -309,7 +315,7 @@ public class SaleService {
         sale.setCurrencyCode(store.getCurrencyCode());
         sale.setDescription(trimToNull(request.getDescription()));
         sale.setStatus(target);
-        applyTotals(sale, totals);
+        applyTotals(sale, totals, store, customer);
 
         sale.getSaleItems().clear();
         sale.getPayments().clear();
@@ -326,14 +332,34 @@ public class SaleService {
         }
     }
 
-    private static void applyTotals(final Sale sale, final Totals totals) {
+    private static void applyTotals(final Sale sale, final Totals totals, final Store store, final Customer customer) {
         sale.setSubtotal(totals.subtotal());
         sale.setDiscountAmount(totals.discount());
         sale.setTaxableAmount(totals.taxable());
-        sale.setTaxAmount(totals.tax());
+        sale.setTaxAmount(totals.salesTax());
+        sale.setFurtherTaxAmount(totals.furtherTax());
+        sale.setExtraTaxAmount(totals.extraTax());
+        sale.setFedAmount(totals.fed());
+        sale.setSalesTaxWithheldAmount(totals.salesTaxWithheld());
+        sale.setIncomeTaxWithheldAmount(totals.incomeTaxWithheld());
         sale.setTotalAmount(totals.total());
+        sale.setNetPayableAmount(totals.netPayable());
+        sale.setTaxPricingMode(totals.taxPricingMode());
         sale.setTotalPaid(totals.paid());
-        sale.setRemaining(totals.total().subtract(totals.paid()));
+        sale.setRemaining(totals.netPayable().subtract(totals.paid()));
+
+        sale.setStoreRegistrationStatusSnapshot(
+                store != null && store.getSalesTaxRegistrationStatus() != null
+                        ? store.getSalesTaxRegistrationStatus()
+                        : TaxRegistrationStatus.UNREGISTERED);
+        sale.setStoreStrnSnapshot(store != null ? store.getStrn() : null);
+
+        sale.setCustomerRegistrationStatusSnapshot(
+                customer != null && customer.getSalesTaxRegistrationStatus() != null
+                        ? customer.getSalesTaxRegistrationStatus()
+                        : TaxRegistrationStatus.UNREGISTERED);
+        sale.setCustomerStrnSnapshot(customer != null ? customer.getStrn() : null);
+        sale.setCustomerNtnCnicSnapshot(customer != null ? (customer.getNtn() != null ? customer.getNtn() : customer.getCnic()) : null);
     }
 
     private static SaleItem newItem(final Sale sale, final Line line) {
@@ -342,12 +368,108 @@ public class SaleService {
         item.setProduct(line.product());
         item.setProductName(line.product().getName());
         item.setSku(line.product().getSku());
+        item.setPctCode(line.product().getPctCode());
+        final String uomDescription = (line.product().getUnitsOfMeasure() != null)
+                ? (line.product().getUnitsOfMeasure().getFbrUomDescription() != null
+                    ? line.product().getUnitsOfMeasure().getFbrUomDescription()
+                    : line.product().getUnitsOfMeasure().getName())
+                : null;
+        item.setUoM(uomDescription);
+        item.setFbrQuantity(line.fbrQuantity());
         item.setQuantity(line.quantity());
         item.setUnitPrice(line.unitPrice());
-        item.setTaxRate(line.taxRate());
-        item.setTaxableAmount(line.taxable());
-        item.setLineTotal(line.taxable().add(line.tax()));
+        item.setTaxMode(line.taxPricingMode() == TaxPricingMode.TAX_INCLUSIVE ? "INCLUSIVE" : "EXCLUSIVE");
+        item.setTaxBasis(line.taxBasis());
+        item.setRetailPrice(line.retailPrice());
+        item.setTaxBase(line.taxBase());
+        item.setDiscountAmount(line.discountAmount());
+        item.setTaxRate(line.salesTaxRate());
+        item.setTaxableAmount(line.taxableAmount());
+        item.setSalesTaxRate(line.salesTaxRate());
+        item.setSalesTaxAmount(line.salesTaxAmount());
+        item.setFurtherTaxRate(line.furtherTaxRate());
+        item.setFurtherTaxAmount(line.furtherTaxAmount());
+        item.setExtraTaxRate(line.extraTaxRate());
+        item.setExtraTaxAmount(line.extraTaxAmount());
+        item.setFedRate(line.fedRate());
+        item.setFedAmount(line.fedAmount());
+        item.setSalesTaxWithheldRate(line.salesTaxWithheldRate());
+        item.setSalesTaxWithheldAmount(line.salesTaxWithheldAmount());
+        item.setIncomeTaxWithheldRate(line.incomeTaxWithheldRate());
+        item.setIncomeTaxWithheldAmount(line.incomeTaxWithheldAmount());
+        item.setTotalTaxAmount(line.totalTaxAmount());
+        item.setLineTotal(line.lineTotal());
+        item.setTaxClassification(line.product().getTaxClassification() != null
+                ? line.product().getTaxClassification()
+                : TaxClassification.STANDARD_RATED);
+        item.setSroScheduleNo(line.product().getSroScheduleNo());
+        item.setTaxDetails(line.taxDetailsJson());
         return item;
+    }
+
+    @Transactional(readOnly = true)
+    public CalculateSaleResponseDTO calculate(final User user, final CalculateSaleRequestDTO request) {
+        final Store store = requireStore(user);
+        final Set<UUID> productIds = new HashSet<>();
+        for (final CalculateSaleItemRequestDTO item : request.getSaleItems()) {
+            if (!productIds.add(item.getProductId())) {
+                throw new BadRequestException("Product " + item.getProductId()
+                        + " appears more than once; each product may only be listed once per sale");
+            }
+        }
+        final Customer customer = request.getCustomerId() == null ? null
+                : customerService.findActiveForSale(request.getCustomerId(), store.getId(), false);
+        final Map<UUID, Product> products = productService.findActiveForSale(productIds, store.getId(), false);
+        final Totals totals = SaleCalculator.calculate(request.getTaxPricingMode(), request.getDiscount(),
+                request.getSaleItems(), products, store, customer);
+
+        final CalculateSaleResponseDTO response = new CalculateSaleResponseDTO();
+        response.setTaxPricingMode(totals.taxPricingMode());
+        response.setSubtotal(totals.subtotal());
+        response.setDiscountAmount(totals.discount());
+        response.setTaxableAmount(totals.taxable());
+        response.setTaxAmount(totals.salesTax());
+        response.setFurtherTaxAmount(totals.furtherTax());
+        response.setExtraTaxAmount(totals.extraTax());
+        response.setFedAmount(totals.fed());
+        response.setSalesTaxWithheldAmount(totals.salesTaxWithheld());
+        response.setIncomeTaxWithheldAmount(totals.incomeTaxWithheld());
+        response.setTotalAmount(totals.total());
+        response.setNetPayableAmount(totals.netPayable());
+        response.setCustomerRegistrationStatus(totals.customerRegistrationStatus());
+        response.setFurtherTaxApplies(totals.furtherTaxApplies());
+
+        final List<CalculateSaleLineResponseDTO> lines = new ArrayList<>();
+        for (final Line line : totals.lines()) {
+            final CalculateSaleLineResponseDTO lineDto = new CalculateSaleLineResponseDTO();
+            lineDto.setProductId(line.product().getId());
+            lineDto.setProductName(line.product().getName());
+            lineDto.setPctCode(line.product().getPctCode());
+            lineDto.setQuantity(line.quantity());
+            lineDto.setUnitPrice(line.unitPrice());
+            lineDto.setDiscountAmount(line.discountAmount());
+            lineDto.setTaxableAmount(line.taxableAmount());
+            lineDto.setTaxBasis(line.taxBasis());
+            lineDto.setRetailPrice(line.retailPrice());
+            lineDto.setTaxBase(line.taxBase());
+            lineDto.setSalesTaxRate(line.salesTaxRate());
+            lineDto.setSalesTaxAmount(line.salesTaxAmount());
+            lineDto.setFurtherTaxRate(line.furtherTaxRate());
+            lineDto.setFurtherTaxAmount(line.furtherTaxAmount());
+            lineDto.setExtraTaxRate(line.extraTaxRate());
+            lineDto.setExtraTaxAmount(line.extraTaxAmount());
+            lineDto.setFedRate(line.fedRate());
+            lineDto.setFedAmount(line.fedAmount());
+            lineDto.setSalesTaxWithheldRate(line.salesTaxWithheldRate());
+            lineDto.setSalesTaxWithheldAmount(line.salesTaxWithheldAmount());
+            lineDto.setIncomeTaxWithheldRate(line.incomeTaxWithheldRate());
+            lineDto.setIncomeTaxWithheldAmount(line.incomeTaxWithheldAmount());
+            lineDto.setTotalTaxAmount(line.totalTaxAmount());
+            lineDto.setLineTotal(line.lineTotal());
+            lines.add(lineDto);
+        }
+        response.setLines(lines);
+        return response;
     }
 
     private static Payment newPayment(final Sale sale, final SalePaymentRequestDTO request) {

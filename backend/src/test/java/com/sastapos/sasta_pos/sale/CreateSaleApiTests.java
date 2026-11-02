@@ -3,7 +3,10 @@ package com.sastapos.sasta_pos.sale;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
+import com.sastapos.sasta_pos.customer.Customer;
 import com.sastapos.sasta_pos.sale.support.SaleApiTestBase;
+import com.sastapos.sasta_pos.store.Store;
+import com.sastapos.sasta_pos.vendor.TaxRegistrationStatus;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -65,16 +68,27 @@ class CreateSaleApiTests extends SaleApiTestBase {
 
     @Test
     void taxAndDiscountAreComputedServerSide() {
-        final UUID taxId = seedTaxCategory(0.10).getId();
+        final Store store = storeRepository.findById(owner.storeId()).orElseThrow();
+        store.setSalesTaxRegistrationStatus(TaxRegistrationStatus.REGISTERED);
+        store.setStrn("1234567890123");
+        storeRepository.save(store);
+
+        final UUID taxId = seedTaxCategory(10.0).getId();
         final UUID taxed = createProduct(owner.token(), productJson(productName(), null, null, uniquePct(),
                 "100.00", "10", seedUnit(false).getId(), "[\"" + taxId + "\"]"));
-        // subtotal 100, discount 10 -> taxable 90; tax is 10% of the line (100) = 10; total 100
-        final ResponseEntity<String> r = post(saleJson("DEBIT", null, "10.00", null, "1", "100.00", "100.00",
-                item(taxed, "1", "100.00"), payment("100.00", "CASH")));
+        final UUID cust = newCustomer(owner.token());
+        final Customer customer = customerRepository.findById(cust).orElseThrow();
+        customer.setSalesTaxRegistrationStatus(TaxRegistrationStatus.REGISTERED);
+        customer.setStrn("3210987654321");
+        customerRepository.save(customer);
+
+        // subtotal 100, discount 10 -> taxable 90; sales tax is 10% of taxable (90) = 9.00; total 99.00
+        final ResponseEntity<String> r = post(saleJson("DEBIT", cust, "10.00", null, "1", "99.00", "99.00",
+                item(taxed, "1", "100.00"), payment("99.00", "CASH")));
         assertThat(r.getStatusCode()).as(r.getBody()).isEqualTo(HttpStatus.CREATED);
         assertThat(decimal(r.getBody(), "$.taxableAmount")).isEqualByComparingTo("90.00");
-        assertThat(decimal(r.getBody(), "$.taxAmount")).isEqualByComparingTo("10.00");
-        assertThat(decimal(r.getBody(), "$.totalAmount")).isEqualByComparingTo("100.00");
+        assertThat(decimal(r.getBody(), "$.taxAmount")).isEqualByComparingTo("9.00");
+        assertThat(decimal(r.getBody(), "$.totalAmount")).isEqualByComparingTo("99.00");
     }
 
     @Test
