@@ -22,6 +22,8 @@ public interface FbrSubmissionJobRepository extends JpaRepository<FbrSubmissionJ
 
     List<FbrSubmissionJob> findByStoreIdAndStatus(UUID storeId, FbrJobStatus status);
 
+    List<FbrSubmissionJob> findByStatus(FbrJobStatus status);
+
     @Query(value = """
             SELECT * FROM fbr_submission_jobs
             WHERE status = 'PENDING'

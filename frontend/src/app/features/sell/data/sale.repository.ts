@@ -643,10 +643,20 @@ async function computeSha256Hex(content: string): Promise<string> {
       .join("");
   }
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const nodeCrypto = require("crypto");
-    if (nodeCrypto && typeof nodeCrypto.createHash === "function") {
-      return nodeCrypto.createHash("sha256").update(content, "utf8").digest("hex");
+    const globalReq = (
+      globalThis as {
+        require?: (mod: string) => {
+          createHash?: (alg: string) => {
+            update: (d: string, enc: string) => { digest: (fmt: string) => string };
+          };
+        };
+      }
+    ).require;
+    if (typeof globalReq === "function") {
+      const nodeCrypto = globalReq("crypto");
+      if (nodeCrypto && typeof nodeCrypto.createHash === "function") {
+        return nodeCrypto.createHash("sha256").update(content, "utf8").digest("hex");
+      }
     }
   } catch {
     // fallback

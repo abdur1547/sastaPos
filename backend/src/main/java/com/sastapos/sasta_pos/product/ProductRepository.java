@@ -46,4 +46,6 @@ public interface ProductRepository extends JpaRepository<Product, UUID>,
 
     boolean existsByUnitsOfMeasureId(UUID unitOfMeasureId);
 
+    long countByStoreIdAndStatus(UUID storeId, com.sastapos.sasta_pos.store.RowStatus status);
+
 }

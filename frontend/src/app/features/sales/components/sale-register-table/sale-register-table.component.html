@@ -71,11 +71,28 @@
             }
           </td>
           <td>
-            @if (sale.status === 'VOIDED') {
-              <span class="pill pill-voided">Voided</span>
-            } @else {
-              <span class="pill pill-completed">Completed</span>
-            }
+            <div class="status-cell">
+              @if (sale.status === 'VOIDED') {
+                <span class="pill pill-voided">Voided</span>
+              } @else {
+                <span class="pill pill-completed">Completed</span>
+              }
+              @if (sale.fbrStatus) {
+                <span
+                  class="pill pill-fbr"
+                  [class.pill-fbr-accepted]="sale.fbrStatus === 'FISCAL_ACCEPTED'"
+                  [class.pill-fbr-attention]="sale.fbrStatus === 'NEEDS_ATTENTION'"
+                  [class.pill-fbr-pending]="sale.fbrStatus === 'PENDING_UPLOAD'"
+                  [attr.title]="sale.fbrInvoiceId ? 'FBR Invoice: ' + sale.fbrInvoiceId : ''"
+                >
+                  @switch (sale.fbrStatus) {
+                    @case ('FISCAL_ACCEPTED') { Fiscal Accepted }
+                    @case ('NEEDS_ATTENTION') { Needs Attention }
+                    @case ('PENDING_UPLOAD') { Pending Upload }
+                  }
+                </span>
+              }
+            </div>
           </td>
         </tr>
       } @empty {

@@ -248,6 +248,28 @@
     </div>
   </div>
 </form>
+
+@if (!onboarding()) {
+<section class="settings-section" aria-labelledby="fbr-heading">
+  <div
+    class="section-heading flex flex-wrap items-center justify-between gap-3"
+  >
+    <div>
+      <h2 id="fbr-heading">FBR Digital Invoicing</h2>
+      <p>Configure fiscal compliance, sandbox testing, catalog tax rates, and live reporting.</p>
+    </div>
+  </div>
+  <div class="py-2">
+    <p class="field-note mb-4">
+      Configure your National Tax Number (NTN), sales tax registration (STRN), POS sandbox credentials, and tax rate classifications with the step-by-step fiscal onboarding wizard.
+    </p>
+    <a mat-flat-button class="primary-button" routerLink="/fbr/onboarding">
+      <mat-icon>account_balance</mat-icon>
+      Open FBR Onboarding Wizard
+    </a>
+  </div>
+</section>
+}
 @if (onboarding()) {
 <div class="flex justify-end py-5">
   <button

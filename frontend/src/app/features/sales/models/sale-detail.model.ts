@@ -1,4 +1,4 @@
-import { PaymentMethod, SaleStatus, SaleType } from "./sale-register.model";
+import { FbrPillStatus, PaymentMethod, SaleStatus, SaleType } from "./sale-register.model";
 
 export interface SaleDetailHeader {
   readonly id: string;
@@ -25,6 +25,8 @@ export interface SaleDetailHeader {
     readonly at: Date | null;
     readonly byName: string | null;
   } | null;
+  readonly fbrStatus?: FbrPillStatus;
+  readonly fbrInvoiceId?: string | null;
 }
 
 export interface SaleDetailItem {

@@ -1,4 +1,5 @@
 import { TestBed } from "@angular/core/testing";
+import { provideRouter } from "@angular/router";
 import { MatDialog } from "@angular/material/dialog";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import { Subject, of, throwError } from "rxjs";
@@ -73,6 +74,7 @@ describe("StoreSettingsPage", () => {
     TestBed.configureTestingModule({
       imports: [StoreSettingsPage],
       providers: [
+        provideRouter([]),
         { provide: StoreApiService, useValue: api },
         { provide: MatSnackBar, useValue: snackBar },
         { provide: MatDialog, useValue: dialog },
@@ -105,6 +107,10 @@ describe("StoreSettingsPage", () => {
     const element: HTMLElement = fixture.nativeElement;
     expect(element.textContent).toContain("Online only");
     expect(element.textContent).toContain("Next invoice number: 42");
+    expect(element.textContent).toContain("FBR Digital Invoicing");
+    expect(
+      element.querySelector('a[routerLink="/fbr/onboarding"]'),
+    ).not.toBeNull();
     expect(element.querySelectorAll("form")).toHaveLength(2);
     expect(
       element.querySelector('textarea[formControlName="receiptFooter"]'),

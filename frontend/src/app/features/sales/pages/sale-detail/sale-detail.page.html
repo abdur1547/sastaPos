@@ -32,6 +32,20 @@
         } @else {
           <span class="status-chip is-completed">Completed</span>
         }
+        @if (header.fbrStatus) {
+          <span
+            class="status-chip is-fbr"
+            [class.is-fbr-accepted]="header.fbrStatus === 'FISCAL_ACCEPTED'"
+            [class.is-fbr-attention]="header.fbrStatus === 'NEEDS_ATTENTION'"
+            [class.is-fbr-pending]="header.fbrStatus === 'PENDING_UPLOAD'"
+          >
+            @switch (header.fbrStatus) {
+              @case ('FISCAL_ACCEPTED') { Fiscal Accepted }
+              @case ('NEEDS_ATTENTION') { Needs Attention }
+              @case ('PENDING_UPLOAD') { Pending Upload }
+            }
+          </span>
+        }
       </h1>
       <p class="subtitle">
         {{ header.soldAt | date: 'EEEE, d MMMM y, h:mm a' }} · {{ itemCount() }} item{{ itemCount() === 1 ? '' : 's' }}
@@ -90,6 +104,12 @@
       <span class="label">Sale type</span>
       <span class="value">{{ header.saleType === 'CREDIT' ? 'On account' : 'Paid sale' }}</span>
     </div>
+    @if (header.fbrInvoiceId) {
+      <div class="field">
+        <span class="label">FBR Invoice ID</span>
+        <span class="value strong">{{ header.fbrInvoiceId }}</span>
+      </div>
+    }
     <div class="field">
       <span class="label">Payment status</span>
       @if (isPositive(header.remaining) && header.status === 'COMPLETED') {

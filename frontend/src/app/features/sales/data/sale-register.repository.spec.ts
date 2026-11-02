@@ -94,6 +94,9 @@ describe("SaleRegisterRepository", () => {
           item_count: 3,
           payment_methods: "CASH,BANK",
           total_count: 7,
+          fbr_document_state: "ACCEPTED",
+          fbr_invoice_id: "FBR-INV-999",
+          fbr_intent_id: "intent-1",
         },
       ]),
     );
@@ -113,8 +116,60 @@ describe("SaleRegisterRepository", () => {
         remaining: "60.00",
         itemCount: 3,
         paymentMethods: ["BANK", "CASH"],
+        fbrStatus: "FISCAL_ACCEPTED",
+        fbrInvoiceId: "FBR-INV-999",
       }),
     );
+  });
+
+  it("maps Needs Attention and Pending Upload cached status pills correctly", async () => {
+    watch.mockReturnValue(
+      of([
+        {
+          id: "s2",
+          invoice_number: "INV-2",
+          sold_at: "2026-01-01 11:00:00",
+          status: "COMPLETED",
+          sale_type: "DEBIT",
+          total_amount: "50",
+          total_paid: "50",
+          remaining: "0.00",
+          customer_id: null,
+          cashier_name: "Sara",
+          item_count: 1,
+          payment_methods: "CASH",
+          total_count: 2,
+          fbr_document_state: "NEEDS_ATTENTION",
+          fbr_invoice_id: null,
+          fbr_intent_id: "intent-2",
+        },
+        {
+          id: "s3",
+          invoice_number: "INV-3",
+          sold_at: "2026-01-01 12:00:00",
+          status: "COMPLETED",
+          sale_type: "DEBIT",
+          total_amount: "80",
+          total_paid: "80",
+          remaining: "0.00",
+          customer_id: null,
+          cashier_name: "Sara",
+          item_count: 2,
+          payment_methods: "CASH",
+          total_count: 2,
+          fbr_document_state: null,
+          fbr_invoice_id: null,
+          fbr_intent_id: "intent-3",
+        },
+      ]),
+    );
+
+    const page = await firstValueFrom(
+      repository.watchPage(BASE_QUERY, DEFAULT_SALE_SORT, { pageIndex: 0, pageSize: 25 }),
+    );
+
+    expect(page.items[0].fbrStatus).toBe("NEEDS_ATTENTION");
+    expect(page.items[1].fbrStatus).toBe("PENDING_UPLOAD");
   });
 
   it("summarises completed sales and reports voids separately", async () => {

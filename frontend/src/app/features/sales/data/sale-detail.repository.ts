@@ -4,6 +4,7 @@ import { Observable, combineLatest, map } from "rxjs";
 
 import { DatabaseService } from "../../../core/database/database.service";
 import { fromScaled, toScaled } from "../../sell/domain/decimal";
+import { FbrPillStatus } from "../models/sale-register.model";
 import {
   SaleDetail,
   SaleDetailHeader,
@@ -35,11 +36,14 @@ export class SaleDetailRepository {
            s.discount_amount, s.tax_amount, s.total_amount, s.total_paid, s.remaining, s.description,
            s.void_reason, s.voided_at, s.user_id, s.customer_id,
            c.name AS customer_name, c.phone_number AS customer_phone,
-           u.name AS cashier_name, vb.name AS voided_by_name
+           u.name AS cashier_name, vb.name AS voided_by_name,
+           fd.state AS fbr_document_state, fd.fbr_invoice_id AS fbr_invoice_id, fi.id AS fbr_intent_id
          FROM sales s
          LEFT JOIN customers c ON c.id = s.customer_id
          LEFT JOIN users u ON u.id = s.user_id
          LEFT JOIN users vb ON vb.id = s.voided_by
+         LEFT JOIN fbr_documents fd ON fd.sale_id = s.id AND fd.source_kind = 'SALE'
+         LEFT JOIN fbr_reporting_intents fi ON fi.sale_id = s.id AND fi.source_kind = 'SALE'
          WHERE s.id = ? AND s.store_id = ?`,
         [id, storeId],
       ),
@@ -84,6 +88,7 @@ export class SaleDetailRepository {
 function toHeader(row: SqliteRecord): SaleDetailHeader {
   const customerId = nullableText(row["customer_id"], "customer_id");
   const status = oneOf(row["status"], ["IN_PROGRESS", "COMPLETED", "VOIDED"], "status");
+  const { fbrStatus, fbrInvoiceId } = determineDetailFbrStatus(row);
   return {
     id: requiredText(row["id"], "id"),
     invoiceNumber: requiredText(row["invoice_number"], "invoice_number"),
@@ -117,7 +122,37 @@ function toHeader(row: SqliteRecord): SaleDetailHeader {
             byName: nullableText(row["voided_by_name"], "voided_by_name"),
           }
         : null,
+    fbrStatus,
+    fbrInvoiceId,
   };
+}
+
+function determineDetailFbrStatus(row: SqliteRecord): {
+  fbrStatus: FbrPillStatus;
+  fbrInvoiceId: string | null;
+} {
+  const docState = nullableText(row["fbr_document_state"], "fbr_document_state");
+  const fbrInvoiceId = nullableText(row["fbr_invoice_id"], "fbr_invoice_id");
+  const intentId = nullableText(row["fbr_intent_id"], "fbr_intent_id");
+
+  if (docState === "ACCEPTED") {
+    return { fbrStatus: "FISCAL_ACCEPTED", fbrInvoiceId };
+  }
+  if (
+    docState === "NEEDS_ATTENTION" ||
+    docState === "REJECTED" ||
+    docState === "FAILED_NOT_SENT" ||
+    docState === "OUTCOME_UNKNOWN"
+  ) {
+    return { fbrStatus: "NEEDS_ATTENTION", fbrInvoiceId };
+  }
+  if (docState === "READY" || docState === "SENDING") {
+    return { fbrStatus: "PENDING_UPLOAD", fbrInvoiceId };
+  }
+  if (intentId !== null && docState === null) {
+    return { fbrStatus: "PENDING_UPLOAD", fbrInvoiceId: null };
+  }
+  return { fbrStatus: null, fbrInvoiceId: null };
 }
 
 function toItem(row: SqliteRecord): SaleDetailItem {

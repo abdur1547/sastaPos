@@ -6,6 +6,7 @@ import { DatabaseService } from "../../../core/database/database.service";
 import { divRound, fromScaled, toScaled } from "../../sell/domain/decimal";
 import {
   CashierOption,
+  FbrPillStatus,
   PaymentMethod,
   SalePage,
   SalePageRequest,
@@ -70,9 +71,14 @@ export class SaleRegisterRepository {
            s.total_paid, s.remaining, s.customer_id, c.name AS customer_name, u.name AS cashier_name,
            (SELECT COUNT(*) FROM sale_items i WHERE i.sale_id = s.id) AS item_count,
            (SELECT group_concat(DISTINCT p.method) FROM payments p WHERE p.sale_id = s.id) AS payment_methods,
-           (SELECT COUNT(*) ${FROM_SQL} WHERE ${whereSql}) AS total_count
+           (SELECT COUNT(*) ${FROM_SQL} WHERE ${whereSql}) AS total_count,
+           fd.state AS fbr_document_state,
+           fd.fbr_invoice_id AS fbr_invoice_id,
+           fi.id AS fbr_intent_id
          ${FROM_SQL}
          LEFT JOIN users u ON u.id = s.user_id
+         LEFT JOIN fbr_documents fd ON fd.sale_id = s.id AND fd.source_kind = 'SALE'
+         LEFT JOIN fbr_reporting_intents fi ON fi.sale_id = s.id AND fi.source_kind = 'SALE'
          WHERE ${whereSql}
          ORDER BY ${orderSql}, s.id ${direction}
          LIMIT ? OFFSET ?`,
@@ -180,6 +186,7 @@ function toPage(rows: readonly SqliteRecord[]): SalePage {
 function toListItem(row: SqliteRecord): SaleListItem {
   const customerId = nullableText(row["customer_id"], "customer_id");
   const methods = nullableText(row["payment_methods"], "payment_methods");
+  const { fbrStatus, fbrInvoiceId } = determineFbrStatus(row);
   return {
     id: requiredText(row["id"], "id"),
     invoiceNumber: requiredText(row["invoice_number"], "invoice_number"),
@@ -205,7 +212,37 @@ function toListItem(row: SqliteRecord): SaleListItem {
           )
           .sort()
       : [],
+    fbrStatus,
+    fbrInvoiceId,
   };
+}
+
+function determineFbrStatus(row: SqliteRecord): {
+  fbrStatus: FbrPillStatus;
+  fbrInvoiceId: string | null;
+} {
+  const docState = nullableText(row["fbr_document_state"], "fbr_document_state");
+  const fbrInvoiceId = nullableText(row["fbr_invoice_id"], "fbr_invoice_id");
+  const intentId = nullableText(row["fbr_intent_id"], "fbr_intent_id");
+
+  if (docState === "ACCEPTED") {
+    return { fbrStatus: "FISCAL_ACCEPTED", fbrInvoiceId };
+  }
+  if (
+    docState === "NEEDS_ATTENTION" ||
+    docState === "REJECTED" ||
+    docState === "FAILED_NOT_SENT" ||
+    docState === "OUTCOME_UNKNOWN"
+  ) {
+    return { fbrStatus: "NEEDS_ATTENTION", fbrInvoiceId };
+  }
+  if (docState === "READY" || docState === "SENDING") {
+    return { fbrStatus: "PENDING_UPLOAD", fbrInvoiceId };
+  }
+  if (intentId !== null && docState === null) {
+    return { fbrStatus: "PENDING_UPLOAD", fbrInvoiceId: null };
+  }
+  return { fbrStatus: null, fbrInvoiceId: null };
 }
 
 function toSummary(row: SqliteRecord | undefined): SaleRegisterSummary {

@@ -66,6 +66,12 @@ export interface SalePageRequest {
   readonly pageSize: number;
 }
 
+export type FbrPillStatus =
+  | "PENDING_UPLOAD"
+  | "NEEDS_ATTENTION"
+  | "FISCAL_ACCEPTED"
+  | null;
+
 export interface SaleListItem {
   readonly id: string;
   readonly invoiceNumber: string;
@@ -79,6 +85,8 @@ export interface SaleListItem {
   readonly totalPaid: string;
   readonly remaining: string;
   readonly paymentMethods: readonly PaymentMethod[];
+  readonly fbrStatus?: FbrPillStatus;
+  readonly fbrInvoiceId?: string | null;
 }
 
 export interface SalePage {

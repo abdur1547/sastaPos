@@ -58,6 +58,10 @@ export const routes: Routes = [
         path: 'store-settings',
         loadChildren: () => import('./features/store/store.routes').then((m) => m.STORE_ROUTES),
       },
+      {
+        path: 'fbr',
+        loadChildren: () => import('./features/fbr/fbr.routes').then((m) => m.FBR_ROUTES),
+      },
     ],
   },
   { path: '**', redirectTo: 'sell' },
