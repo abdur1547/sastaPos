@@ -123,3 +123,4 @@ class FbrCredentialVaultIntegrationTests extends StoreApiTestBase {
     }
 
 }
+

@@ -20,3 +20,4 @@ public interface FbrCredentialVault {
     void deactivateCredential(UUID bindingId, UUID storeId);
 
 }
+

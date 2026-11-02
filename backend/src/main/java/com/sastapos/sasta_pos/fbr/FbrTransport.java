@@ -21,3 +21,4 @@ public interface FbrTransport {
     TransportResult post(String targetUrl, String bearerToken, String requestBody, Duration timeout);
 
 }
+

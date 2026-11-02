@@ -113,3 +113,4 @@ public class FbrApiExchange {
     private String itemResultsJson;
 
 }
+

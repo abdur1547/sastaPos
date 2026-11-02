@@ -20,3 +20,4 @@ public interface FbrCredentialBindingRepository extends JpaRepository<FbrCredent
     List<FbrCredentialBinding> findByStoreId(UUID storeId);
 
 }
+

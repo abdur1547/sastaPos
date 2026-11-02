@@ -24,3 +24,4 @@ public record FbrDiV112Request(
         List<FbrDiV112Item> items
 ) {
 }
+

@@ -28,3 +28,4 @@ public record FbrDiV112Item(
         BigDecimal totalValues
 ) {
 }
+

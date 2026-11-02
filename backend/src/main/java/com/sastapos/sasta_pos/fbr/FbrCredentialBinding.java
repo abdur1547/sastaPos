@@ -69,3 +69,4 @@ public class FbrCredentialBinding {
     private OffsetDateTime updatedAt;
 
 }
+

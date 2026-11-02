@@ -16,3 +16,4 @@ public interface FbrApiExchangeRepository extends JpaRepository<FbrApiExchange, 
     Optional<FbrApiExchange> findByJobId(UUID jobId);
 
 }
+
