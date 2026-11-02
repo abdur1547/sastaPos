@@ -24,13 +24,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/stock-movements")
 @RequiredArgsConstructor
 public class StockMovementResource {
 
     private final StockMovementQueryService stockMovementQueryService;
 
-    @GetMapping
+    @GetMapping("/api/stock-movements")
     @Operation(summary = "List all product-level stock movements of the user's store (filters, pagination, sorting)")
     @ApiResponse(responseCode = "200", description = "Page of stock movements")
     public ResponseEntity<StockMovementPageResponse> listStockMovements(
@@ -82,7 +81,7 @@ public class StockMovementResource {
         return ResponseEntity.ok(stockMovementQueryService.findAll(user, filter, page, size, sortBy, sortDir));
     }
 
-    @GetMapping("/summary")
+    @GetMapping("/api/stock-movements/summary")
     @Operation(summary = "Summary totals for stock movements matching the given filters")
     @ApiResponse(responseCode = "200", description = "Stock movement register summary")
     public ResponseEntity<StockMovementSummaryDTO> summarizeStockMovements(
@@ -183,7 +182,7 @@ public class StockMovementResource {
         return ResponseEntity.ok(stockMovementQueryService.getProductStockMovements(user, productId, filter, page, size, sortBy, sortDir));
     }
 
-    @GetMapping("/inventory-report")
+    @GetMapping({"/api/reports/inventory-report", "/api/stock-movements/inventory-report"})
     @Operation(summary = "Export inventory movement report as CSV or PDF")
     public ResponseEntity<byte[]> exportInventoryReport(
             @AuthenticationPrincipal final User user,

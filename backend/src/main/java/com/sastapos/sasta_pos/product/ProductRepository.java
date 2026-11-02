@@ -44,4 +44,6 @@ public interface ProductRepository extends JpaRepository<Product, UUID>,
 
     boolean existsByStoreIdAndPctCodeIgnoreCaseAndIdNot(UUID storeId, String pctCode, UUID id);
 
+    boolean existsByUnitsOfMeasureId(UUID unitOfMeasureId);
+
 }

@@ -42,6 +42,12 @@ FROM (VALUES
      4.0000, 'VALUE', true, false, 'ALL', '2023-07-01',
      'Sales Tax Act 1990 s. 3(1A)', 'FEDERAL_FBR', false),
 
+    ('EXTRA_TAX_2',
+     'Extra Tax on Specified Supplies (2%)',
+     'EXTRA_TAX',
+     2.0000, 'VALUE', false, false, 'ALL', '2023-07-01',
+     'Sales Tax Act 1990 s. 3(5)', 'FEDERAL_FBR', false),
+
     ('ST_WHT_11TH_SCHED',
      'Sales Tax Withholding (1/5th)',
      'SALES_TAX_WITHHOLDING',

@@ -17,6 +17,7 @@ import com.sastapos.sasta_pos.store.StoreRepository;
 import com.sastapos.sasta_pos.user.User;
 import com.sastapos.sasta_pos.user.UserRepository;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.TestRestTemplate;
@@ -114,6 +115,9 @@ public abstract class AuthApiTestBase {
     protected TaxCategoryRepository taxCategoryRepository;
 
     @Autowired
+    protected com.sastapos.sasta_pos.tax_rule.TaxRuleRepository taxRuleRepository;
+
+    @Autowired
     protected UnitsOfMeasureRepository unitsOfMeasureRepository;
 
     @Autowired
@@ -134,9 +138,31 @@ public abstract class AuthApiTestBase {
     @Autowired
     protected RecordingPasswordResetNotifier passwordResetNotifier;
 
+    protected static final Set<String> STATUTORY_TAX_CATEGORY_CODES = java.util.Set.of(
+            "GST18", "THIRD_SCHED", "EIGHTH_SCHED_10", "EIGHTH_SCHED_1", "ZERO_RATED", "EXEMPT",
+            "FURTHER4", "FED_BEV_20", "FED_JUICE_20", "PRA_SERVICES_16", "SRB_SERVICES_15",
+            "KPRA_SERVICES_15", "BRA_SERVICES_15", "ICT_SERVICES_16"
+    );
+
+    protected static final Set<String> STATUTORY_TAX_RULE_CODES = java.util.Set.of(
+            "GST_STD_18", "FURTHER_TAX_4", "EXTRA_TAX_2", "ST_WHT_11TH_SCHED", "WHT_SEC153_CO_ATL",
+            "WHT_SEC153_CO_NON_ATL", "WHT_SEC153_IND_ATL", "WHT_SEC153_IND_NON_ATL", "WHT_SEC153_FMCG_DIST"
+    );
+
+    protected static final Set<String> STATUTORY_OR_PACKAGING_UOM_CODES = java.util.Set.of(
+            "pcs", "kg", "g", "l", "40kg", "bag", "pack", "dz", "mt", "m",
+            "pair", "set", "sq_yd", "kwh", "mmbtu", "carat", "m3", "gal",
+            "alt_kg", "lb", "log", "sq_ft", "sq_m", "k_unit", "mw", "ft",
+            "bbl", "num", "bl", "other",
+            "ml", "cm", "box", "ctn", "btl", "roll", "sachet", "can", "pkt", "ton",
+            "ctn-24", "ctn-12", "ctn-48", "ctn-36", "tin-16l", "tin-5l",
+            "bag-50kg", "bag-20kg", "bag-10kg", "crate-24", "box-6"
+    );
+
     /**
      * Wipes mutable state in FK-safe order (no ON DELETE CASCADE in the schema): children of
-     * {@code users} first (stock movements, sale items, products, tax categories, units), then sales, then users, then stores (store deletion cascades to its
+     * {@code users} first (stock movements, sale items, products), custom tax categories/rules/units,
+     * then sales, then users, then stores (store deletion cascades to its
      * owned {@code business_settings} row via the entity's cascade=ALL + orphanRemoval).
      */
     @BeforeEach
@@ -147,8 +173,20 @@ public abstract class AuthApiTestBase {
         saleItemRepository.deleteAll();
         paymentRepository.deleteAll();
         productRepository.deleteAll();
-        taxCategoryRepository.deleteAll();
-        unitsOfMeasureRepository.deleteAll();
+        // Clean up test-created tax categories, tax rules, and units (preserving statutory baseline)
+        taxCategoryRepository.findAll().stream()
+                .filter(c -> !STATUTORY_TAX_CATEGORY_CODES.contains(c.getCode()))
+                .forEach(taxCategoryRepository::delete);
+        taxRuleRepository.findAll().stream()
+                .filter(r -> !STATUTORY_TAX_RULE_CODES.contains(r.getCode()))
+                .forEach(taxRuleRepository::delete);
+        unitsOfMeasureRepository.findAll().stream()
+                .filter(u -> !STATUTORY_OR_PACKAGING_UOM_CODES.contains(u.getCode()))
+                .forEach(u -> {
+                    u.setBaseUnit(null);
+                    unitsOfMeasureRepository.saveAndFlush(u);
+                    unitsOfMeasureRepository.delete(u);
+                });
         saleRepository.deleteAll();
         customerRepository.deleteAll();
         vendorRepository.deleteAll();

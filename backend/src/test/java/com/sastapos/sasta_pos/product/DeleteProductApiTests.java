@@ -6,6 +6,7 @@ import com.jayway.jsonpath.JsonPath;
 import com.sastapos.sasta_pos.product.support.ProductApiTestBase;
 import com.sastapos.sasta_pos.sale.SaleStatus;
 import com.sastapos.sasta_pos.store.RowStatus;
+import com.sastapos.sasta_pos.tax_category.TaxCategory;
 import com.sastapos.sasta_pos.units_of_measure.UnitsOfMeasure;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -38,12 +39,13 @@ class DeleteProductApiTests extends ProductApiTestBase {
     @Test
     void shouldHardDeleteProductWithTaxCategories() {
         final StoreOwner owner = createStore();
+        final TaxCategory taxCat = seedTaxCategory(5);
         final UUID id = createProduct(owner.token(), productJson("n", null, null, uniquePct(), "1", null,
-                seedUnit(true).getId(), "[\"%s\"]".formatted(seedTaxCategory(5).getId())));
+                seedUnit(true).getId(), "[\"%s\"]".formatted(taxCat.getId())));
 
         assertThat(deleteJson(PRODUCTS_URL + "/" + id, owner.token()).getStatusCode())
                 .isEqualTo(HttpStatus.NO_CONTENT);
-        assertThat(taxCategoryRepository.count()).isEqualTo(1);
+        assertThat(taxCategoryRepository.existsById(taxCat.getId())).isTrue();
     }
 
     @ParameterizedTest

@@ -68,7 +68,12 @@ FROM (VALUES
     ('Packet',          'pkt',    false, 'U1000071', 'Packs',   1.000000),
     ('Ton',             'ton',    true,  'U1000003', 'MT',      1.000000)
 ) AS s (name, code, allows_fraction, fbr_code, fbr_desc, conv)
-ON CONFLICT (code) DO NOTHING;
+ON CONFLICT (code) DO UPDATE
+SET is_fbr_standard = false,
+    fbr_uom_code = EXCLUDED.fbr_uom_code,
+    fbr_uom_description = EXCLUDED.fbr_uom_description,
+    conversion_factor = EXCLUDED.conversion_factor,
+    last_updated = now();
 
 -- 3. Commercial Wholesale Packaging Units (convert automatically to FBR base units)
 INSERT INTO units_of_measures (id, name, code, allows_fraction, is_active, fbr_uom_code, fbr_uom_description, is_fbr_standard, conversion_factor, date_created, last_updated)

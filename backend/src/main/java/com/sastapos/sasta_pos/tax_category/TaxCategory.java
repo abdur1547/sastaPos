@@ -46,6 +46,12 @@ public class TaxCategory {
     @Column(nullable = false)
     private String calculationType;
 
+    @Column(nullable = false, length = 50)
+    private String taxType = "SALES_TAX";
+
+    @Column(nullable = false, length = 50)
+    private String scope = "FEDERAL_FBR";
+
     @Column(nullable = false)
     private Boolean isExempt;
 
