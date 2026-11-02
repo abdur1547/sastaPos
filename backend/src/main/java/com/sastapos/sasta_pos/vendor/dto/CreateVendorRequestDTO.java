@@ -23,9 +23,18 @@ public class CreateVendorRequestDTO {
     @Size(max = 255)
     private String strn;
 
-    private TaxRegistrationStatus salesTaxRegistrationStatus = TaxRegistrationStatus.UNREGISTERED;
+    private TaxRegistrationStatus salesTaxRegistrationStatus;
 
     private String address;
+
+    private Boolean isWithholdingAgent;
+
+    private com.sastapos.sasta_pos.customer.AtlStatus atlStatus;
+
+    private com.sastapos.sasta_pos.vendor.VendorType vendorType;
+
+    @Size(max = 10)
+    private String provinceCode;
 
 }
 

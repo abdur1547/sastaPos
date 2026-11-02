@@ -44,6 +44,31 @@ public class Customer {
 
     private String ntn;
 
+    private String strn;
+
+    private String cnic;
+
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private com.sastapos.sasta_pos.vendor.TaxRegistrationStatus salesTaxRegistrationStatus = com.sastapos.sasta_pos.vendor.TaxRegistrationStatus.UNREGISTERED;
+
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private BuyerType buyerType = BuyerType.BUSINESS;
+
+    @Column(nullable = false)
+    private Boolean isWithholdingAgent = false;
+
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private AtlStatus atlStatus = AtlStatus.ACTIVE;
+
+    @Column(nullable = false, length = 10)
+    private String provinceCode = "PB";
+
+    @Column(columnDefinition = "text")
+    private String address;
+
     /** Positive: customer owes the store; negative: the store owes the customer. */
     @Column(nullable = false, precision = 18, scale = 2)
     private BigDecimal accountBalance = BigDecimal.ZERO.setScale(2);

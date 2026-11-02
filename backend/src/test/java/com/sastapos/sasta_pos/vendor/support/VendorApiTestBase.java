@@ -99,7 +99,8 @@ public abstract class VendorApiTestBase extends StoreApiTestBase {
     protected static void assertVendorShape(final Map<String, Object> vendor) {
         assertThat(vendor.keySet()).contains(
                 "id", "name", "phoneNumber", "ntn", "strn",
-                "salesTaxRegistrationStatus", "address", "accountBalance",
+                "salesTaxRegistrationStatus", "address", "isWithholdingAgent",
+                "atlStatus", "vendorType", "provinceCode", "accountBalance",
                 "balanceAmount", "balanceState", "status", "storeId",
                 "createdAt", "lastUpdated"
         );

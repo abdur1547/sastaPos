@@ -13,6 +13,8 @@ import com.sastapos.sasta_pos.util.BadRequestException;
 import com.sastapos.sasta_pos.util.ConflictException;
 import com.sastapos.sasta_pos.util.ForbiddenException;
 import com.sastapos.sasta_pos.util.NotFoundException;
+import com.sastapos.sasta_pos.util.TaxValidator;
+import com.sastapos.sasta_pos.vendor.TaxRegistrationStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -44,9 +46,25 @@ public class StoreService {
         if (user.getStore() != null) {
             throw new ConflictException("You already have a store");
         }
-        if (storeRepository.existsByNtnIgnoreCase(request.getNtn())) {
+        final String ntn = TaxValidator.validateNtn(request.getNtn(), true);
+        if (storeRepository.existsByNtnIgnoreCase(ntn)) {
             throw new ConflictException("A store with this NTN already exists");
         }
+
+        final TaxRegistrationStatus regStatus = request.getSalesTaxRegistrationStatus() != null
+                ? request.getSalesTaxRegistrationStatus() : TaxRegistrationStatus.UNREGISTERED;
+        final String strn = StringUtils.hasText(request.getStrn()) ? request.getStrn().trim() : null;
+        if (regStatus == TaxRegistrationStatus.REGISTERED) {
+            TaxValidator.validateStrn(strn, true);
+        } else if (strn != null) {
+            TaxValidator.validateStrn(strn, false);
+        }
+
+        final TaxpayerCategory taxpayerCategory = request.getTaxpayerCategory() != null
+                ? request.getTaxpayerCategory() : TaxpayerCategory.INDIVIDUAL;
+        final String provinceCode = StringUtils.hasText(request.getSellerProvinceCode())
+                ? TaxValidator.validateProvinceCode(request.getSellerProvinceCode(), true) : "PB";
+        final boolean isWithholding = Boolean.TRUE.equals(request.getIsWithholdingAgent());
 
         final BusinessSetting storeSettings = new BusinessSetting();
         storeSettings.setInvoicePrefix("");
@@ -56,13 +74,18 @@ public class StoreService {
 
         final Store store = new Store();
         store.setName(request.getName());
-        store.setNtn(request.getNtn());
+        store.setNtn(ntn);
         store.setAddress(request.getAddress());
         store.setCurrencyCode(StringUtils.hasText(request.getCurrencyCode())
                 ? request.getCurrencyCode() : defaultCurrencyCode);
         store.setTimezone(StringUtils.hasText(request.getTimezone())
                 ? request.getTimezone() : defaultTimezone);
         store.setStatus(RowStatus.ACTIVE);
+        store.setSalesTaxRegistrationStatus(regStatus);
+        store.setStrn(strn);
+        store.setTaxpayerCategory(taxpayerCategory);
+        store.setSellerProvinceCode(provinceCode);
+        store.setIsWithholdingAgent(isWithholding);
         store.setStoreSettings(storeSettings);
         storeRepository.save(store);
 
@@ -90,13 +113,11 @@ public class StoreService {
             store.setName(request.getName());
         }
         if (request.getNtn() != null) {
-            if (!StringUtils.hasText(request.getNtn())) {
-                throw new BadRequestException("ntn must not be blank");
-            }
-            if (storeRepository.existsByNtnIgnoreCaseAndIdNot(request.getNtn(), store.getId())) {
+            final String ntn = TaxValidator.validateNtn(request.getNtn(), true);
+            if (storeRepository.existsByNtnIgnoreCaseAndIdNot(ntn, store.getId())) {
                 throw new ConflictException("A store with this NTN already exists");
             }
-            store.setNtn(request.getNtn());
+            store.setNtn(ntn);
         }
         if (request.getAddress() != null) {
             store.setAddress(request.getAddress());
@@ -109,6 +130,35 @@ public class StoreService {
         }
         if (request.getStatus() != null) {
             store.setStatus(request.getStatus());
+        }
+
+        final TaxRegistrationStatus targetRegStatus = request.getSalesTaxRegistrationStatus() != null
+                ? request.getSalesTaxRegistrationStatus()
+                : store.getSalesTaxRegistrationStatus();
+        final String targetStrn = request.getStrn() != null
+                ? (StringUtils.hasText(request.getStrn()) ? request.getStrn().trim() : null)
+                : store.getStrn();
+
+        if (targetRegStatus == TaxRegistrationStatus.REGISTERED) {
+            TaxValidator.validateStrn(targetStrn, true);
+        } else if (targetStrn != null) {
+            TaxValidator.validateStrn(targetStrn, false);
+        }
+
+        if (request.getSalesTaxRegistrationStatus() != null) {
+            store.setSalesTaxRegistrationStatus(targetRegStatus);
+        }
+        if (request.getStrn() != null) {
+            store.setStrn(targetStrn);
+        }
+        if (request.getTaxpayerCategory() != null) {
+            store.setTaxpayerCategory(request.getTaxpayerCategory());
+        }
+        if (request.getSellerProvinceCode() != null) {
+            store.setSellerProvinceCode(TaxValidator.validateProvinceCode(request.getSellerProvinceCode(), true));
+        }
+        if (request.getIsWithholdingAgent() != null) {
+            store.setIsWithholdingAgent(request.getIsWithholdingAgent());
         }
 
 //        storeRepository.save(store);
@@ -173,6 +223,11 @@ public class StoreService {
         dto.setCurrencyCode(store.getCurrencyCode());
         dto.setTimezone(store.getTimezone());
         dto.setStatus(store.getStatus());
+        dto.setSalesTaxRegistrationStatus(store.getSalesTaxRegistrationStatus());
+        dto.setStrn(store.getStrn());
+        dto.setTaxpayerCategory(store.getTaxpayerCategory());
+        dto.setSellerProvinceCode(store.getSellerProvinceCode());
+        dto.setIsWithholdingAgent(store.getIsWithholdingAgent());
         dto.setStoreSettings(mapSettingsToDTO(store.getStoreSettings()));
         return dto;
     }

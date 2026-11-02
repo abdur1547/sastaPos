@@ -79,6 +79,30 @@ public class Product {
     @Enumerated(EnumType.STRING)
     private RowStatus status;
 
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private TaxBasis taxBasis = TaxBasis.TRANSACTION_VALUE;
+
+    @Column(precision = 18, scale = 2)
+    private BigDecimal retailPrice;
+
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private TaxClassification taxClassification = TaxClassification.STANDARD_RATED;
+
+    @Column(length = 100)
+    private String sroScheduleNo;
+
+    @Column(nullable = false)
+    private Boolean fedApplicable = false;
+
+    @Column(nullable = false, precision = 18, scale = 4)
+    private BigDecimal fedRate = BigDecimal.ZERO.setScale(4);
+
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private FedCalculationType fedCalculationType = FedCalculationType.PERCENTAGE_OF_VALUE;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "units_of_measure_id", nullable = false)
     private UnitsOfMeasure unitsOfMeasure;

@@ -30,6 +30,8 @@ import com.sastapos.sasta_pos.util.ForbiddenException;
 import com.sastapos.sasta_pos.util.MoneyLimits;
 import com.sastapos.sasta_pos.util.NotFoundException;
 import com.sastapos.sasta_pos.util.ReferencedException;
+import com.sastapos.sasta_pos.util.TaxValidator;
+import com.sastapos.sasta_pos.vendor.TaxRegistrationStatus;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
@@ -131,10 +133,34 @@ public class CustomerService {
             throw new ConflictException("A customer with this phoneNumber already exists");
         }
 
+        final TaxRegistrationStatus regStatus = request.getSalesTaxRegistrationStatus() != null
+                ? request.getSalesTaxRegistrationStatus()
+                : TaxRegistrationStatus.UNREGISTERED;
+
+        final String ntn = trimToNull(request.getNtn());
+        final String strn = TaxValidator.validateStrn(request.getStrn(), regStatus == TaxRegistrationStatus.REGISTERED);
+        final String cnic = TaxValidator.validateCnic(request.getCnic(), false);
+        final BuyerType buyerType = request.getBuyerType() != null
+                ? request.getBuyerType() : BuyerType.BUSINESS;
+        final boolean isWithholdingAgent = Boolean.TRUE.equals(request.getIsWithholdingAgent());
+        final AtlStatus atlStatus = request.getAtlStatus() != null
+                ? request.getAtlStatus() : AtlStatus.ACTIVE;
+        final String provinceCode = TaxValidator.validateProvinceCode(request.getProvinceCode(), false) == null
+                ? "PB" : TaxValidator.validateProvinceCode(request.getProvinceCode(), true);
+        final String address = trimToNull(request.getAddress());
+
         final Customer customer = new Customer();
         customer.setName(name);
         customer.setPhoneNumber(phone);
-        customer.setNtn(trimToNull(request.getNtn()));
+        customer.setNtn(ntn);
+        customer.setStrn(strn);
+        customer.setSalesTaxRegistrationStatus(regStatus);
+        customer.setCnic(cnic);
+        customer.setBuyerType(buyerType);
+        customer.setIsWithholdingAgent(isWithholdingAgent);
+        customer.setAtlStatus(atlStatus);
+        customer.setProvinceCode(provinceCode);
+        customer.setAddress(address);
         customer.setStore(storeRepository.getReferenceById(storeId));
         return mapToDTO(saveUnique(customer));
     }
@@ -160,6 +186,42 @@ public class CustomerService {
         }
         if (request.getNtn() != null) {
             customer.setNtn(trimToNull(request.getNtn()));
+        }
+
+        final TaxRegistrationStatus targetRegStatus = request.getSalesTaxRegistrationStatus() != null
+                ? request.getSalesTaxRegistrationStatus()
+                : customer.getSalesTaxRegistrationStatus();
+
+        final String targetStrn = request.getStrn() != null
+                ? trimToNull(request.getStrn())
+                : customer.getStrn();
+
+        TaxValidator.validateStrn(targetStrn, targetRegStatus == TaxRegistrationStatus.REGISTERED);
+
+        if (request.getSalesTaxRegistrationStatus() != null) {
+            customer.setSalesTaxRegistrationStatus(targetRegStatus);
+        }
+        if (request.getStrn() != null) {
+            customer.setStrn(targetStrn);
+        }
+
+        if (request.getCnic() != null) {
+            customer.setCnic(TaxValidator.validateCnic(request.getCnic(), false));
+        }
+        if (request.getBuyerType() != null) {
+            customer.setBuyerType(request.getBuyerType());
+        }
+        if (request.getIsWithholdingAgent() != null) {
+            customer.setIsWithholdingAgent(request.getIsWithholdingAgent());
+        }
+        if (request.getAtlStatus() != null) {
+            customer.setAtlStatus(request.getAtlStatus());
+        }
+        if (request.getProvinceCode() != null) {
+            customer.setProvinceCode(TaxValidator.validateProvinceCode(request.getProvinceCode(), true));
+        }
+        if (request.getAddress() != null) {
+            customer.setAddress(trimToNull(request.getAddress()));
         }
         if (request.getStatus() != null) {
             customer.setStatus(request.getStatus());
@@ -352,6 +414,14 @@ public class CustomerService {
         dto.setName(customer.getName());
         dto.setPhoneNumber(customer.getPhoneNumber());
         dto.setNtn(customer.getNtn());
+        dto.setStrn(customer.getStrn());
+        dto.setCnic(customer.getCnic());
+        dto.setSalesTaxRegistrationStatus(customer.getSalesTaxRegistrationStatus());
+        dto.setBuyerType(customer.getBuyerType());
+        dto.setIsWithholdingAgent(customer.getIsWithholdingAgent());
+        dto.setAtlStatus(customer.getAtlStatus());
+        dto.setProvinceCode(customer.getProvinceCode());
+        dto.setAddress(customer.getAddress());
         dto.setAccountBalance(customer.getAccountBalance());
         dto.setStatus(customer.getStatus());
         dto.setStoreId(customer.getStore().getId());

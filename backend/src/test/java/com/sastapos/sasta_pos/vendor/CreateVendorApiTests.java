@@ -27,6 +27,10 @@ class CreateVendorApiTests extends VendorApiTestBase {
                 .containsEntry("ntn", null)
                 .containsEntry("strn", null)
                 .containsEntry("salesTaxRegistrationStatus", "UNREGISTERED")
+                .containsEntry("isWithholdingAgent", false)
+                .containsEntry("atlStatus", "ACTIVE")
+                .containsEntry("vendorType", "DISTRIBUTOR")
+                .containsEntry("provinceCode", "PB")
                 .containsEntry("status", "ACTIVE")
                 .containsEntry("balanceState", "SETTLED")
                 .containsEntry("storeId", owner.storeId().toString());
@@ -115,6 +119,63 @@ class CreateVendorApiTests extends VendorApiTestBase {
     void shouldRejectUnauthorized() {
         final ResponseEntity<String> response = postJson(VENDORS_URL, vendorJson(uniqueName()), null);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void shouldCreateVendorWithWithholdingProfile() {
+        final StoreOwner owner = createStore();
+        final String body = """
+                {
+                    "name": "Unilever Pakistan",
+                    "salesTaxRegistrationStatus": "REGISTERED",
+                    "strn": "01-01-9805-001-91",
+                    "ntn": "0801234-5",
+                    "isWithholdingAgent": true,
+                    "atlStatus": "ACTIVE",
+                    "vendorType": "MANUFACTURER",
+                    "provinceCode": "SD",
+                    "address": "Karachi"
+                }
+                """;
+        final ResponseEntity<String> response = postJson(VENDORS_URL, body, owner.token());
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        final Map<String, Object> vendor = JsonPath.read(response.getBody(), "$");
+        assertVendorShape(vendor);
+        assertThat(vendor).containsEntry("name", "Unilever Pakistan")
+                .containsEntry("salesTaxRegistrationStatus", "REGISTERED")
+                .containsEntry("strn", "01-01-9805-001-91")
+                .containsEntry("ntn", "0801234-5")
+                .containsEntry("isWithholdingAgent", true)
+                .containsEntry("atlStatus", "ACTIVE")
+                .containsEntry("vendorType", "MANUFACTURER")
+                .containsEntry("provinceCode", "SD");
+    }
+
+    @Test
+    void shouldRejectInvalidNtn() {
+        final StoreOwner owner = createStore();
+        final String body = """
+                {"name": "Bad Ntn", "ntn": "123"}""";
+        final ResponseEntity<String> response = postJson(VENDORS_URL, body, owner.token());
+        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "Invalid NTN format '123'. Expected 7-8 numeric digits (e.g. 1234567-8)");
+    }
+
+    @Test
+    void shouldRejectInvalidStrn() {
+        final StoreOwner owner = createStore();
+        final String body = """
+                {"name": "Bad Strn", "strn": "123"}""";
+        final ResponseEntity<String> response = postJson(VENDORS_URL, body, owner.token());
+        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "Invalid STRN format '123'. Expected 7 to 13 digits (e.g. 9876543-2 or 3277876123456)");
+    }
+
+    @Test
+    void shouldRejectInvalidProvinceCode() {
+        final StoreOwner owner = createStore();
+        final String body = """
+                {"name": "Bad Province", "provinceCode": "INVALID"}""";
+        final ResponseEntity<String> response = postJson(VENDORS_URL, body, owner.token());
+        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "Invalid province code 'INVALID'");
     }
 
 }

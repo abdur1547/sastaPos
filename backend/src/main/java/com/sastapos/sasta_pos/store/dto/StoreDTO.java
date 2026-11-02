@@ -25,6 +25,16 @@ public class StoreDTO {
 
     private RowStatus status;
 
+    private com.sastapos.sasta_pos.vendor.TaxRegistrationStatus salesTaxRegistrationStatus;
+
+    private String strn;
+
+    private com.sastapos.sasta_pos.store.TaxpayerCategory taxpayerCategory;
+
+    private String sellerProvinceCode;
+
+    private Boolean isWithholdingAgent;
+
     private StoreSettingsDTO storeSettings;
 
 }

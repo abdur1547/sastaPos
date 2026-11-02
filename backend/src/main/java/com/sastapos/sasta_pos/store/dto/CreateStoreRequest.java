@@ -44,4 +44,45 @@ public class CreateStoreRequest {
     )
     private String timezone;
 
+    @Schema(
+        description = "Sales tax registration status (REGISTERED requires non-blank STRN)",
+        example = "UNREGISTERED",
+        defaultValue = "UNREGISTERED",
+        requiredMode = Schema.RequiredMode.NOT_REQUIRED
+    )
+    private com.sastapos.sasta_pos.vendor.TaxRegistrationStatus salesTaxRegistrationStatus = com.sastapos.sasta_pos.vendor.TaxRegistrationStatus.UNREGISTERED;
+
+    @Size(max = 255)
+    @Schema(
+        description = "Sales Tax Registration Number (mandatory if salesTaxRegistrationStatus is REGISTERED)",
+        example = "1234567-8",
+        requiredMode = Schema.RequiredMode.NOT_REQUIRED
+    )
+    private String strn;
+
+    @Schema(
+        description = "Taxpayer category (INDIVIDUAL | AOP | COMPANY)",
+        example = "INDIVIDUAL",
+        defaultValue = "INDIVIDUAL",
+        requiredMode = Schema.RequiredMode.NOT_REQUIRED
+    )
+    private com.sastapos.sasta_pos.store.TaxpayerCategory taxpayerCategory = com.sastapos.sasta_pos.store.TaxpayerCategory.INDIVIDUAL;
+
+    @Size(max = 10)
+    @Schema(
+        description = "Seller 2-letter province code (PB, SD, KP, BA, ICT)",
+        example = "PB",
+        defaultValue = "PB",
+        requiredMode = Schema.RequiredMode.NOT_REQUIRED
+    )
+    private String sellerProvinceCode = "PB";
+
+    @Schema(
+        description = "Whether the store is designated as a withholding agent under 11th Schedule / Section 153",
+        example = "false",
+        defaultValue = "false",
+        requiredMode = Schema.RequiredMode.NOT_REQUIRED
+    )
+    private Boolean isWithholdingAgent = false;
+
 }

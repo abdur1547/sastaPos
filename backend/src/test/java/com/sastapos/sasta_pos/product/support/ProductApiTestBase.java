@@ -28,6 +28,7 @@ public abstract class ProductApiTestBase extends StoreApiTestBase {
     protected static final String PRODUCTS_URL = "/api/products";
 
     private static final Faker FAKER = new Faker();
+    private static final java.util.concurrent.atomic.AtomicInteger PCT_COUNTER = new java.util.concurrent.atomic.AtomicInteger(1000);
 
     // ---------- Seed helpers (no API exists for these) ----------
 
@@ -37,6 +38,8 @@ public abstract class ProductApiTestBase extends StoreApiTestBase {
         unit.setCode("u" + UUID.randomUUID());
         unit.setAllowsFraction(allowsFraction);
         unit.setIsActive(true);
+        unit.setFbrUomDescription("Pieces");
+        unit.setFbrUomCode("U1000069");
         return unitsOfMeasureRepository.save(unit);
     }
 
@@ -99,7 +102,7 @@ public abstract class ProductApiTestBase extends StoreApiTestBase {
     }
 
     protected static String uniquePct() {
-        return "PCT-" + UUID.randomUUID();
+        return String.format("0902.%04d", PCT_COUNTER.incrementAndGet() % 10000);
     }
 
     protected static String productName() {
@@ -167,8 +170,9 @@ public abstract class ProductApiTestBase extends StoreApiTestBase {
 
     protected static void assertProductShape(final Map<String, Object> product) {
         assertThat(product.keySet()).containsExactlyInAnyOrder("id", "name", "sku", "barCode",
-                "pctCode", "description", "unitPrice", "stockQuantity", "status", "unitOfMeasureId",
-                "taxCategoryIds", "storeId", "createdAt", "lastUpdated");
+                "pctCode", "description", "unitPrice", "stockQuantity", "status", "taxBasis",
+                "retailPrice", "taxClassification", "sroScheduleNo", "fedApplicable", "fedRate",
+                "fedCalculationType", "unitOfMeasureId", "taxCategoryIds", "storeId", "createdAt", "lastUpdated");
     }
 
     protected static BigDecimal decimal(final String json, final String path) {

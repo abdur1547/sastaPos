@@ -13,9 +13,11 @@ import com.sastapos.sasta_pos.payment.PaymentRepository;
 import com.sastapos.sasta_pos.product.dto.PageResponse;
 import com.sastapos.sasta_pos.store.RowStatus;
 import com.sastapos.sasta_pos.user.User;
+import com.sastapos.sasta_pos.customer.AtlStatus;
 import com.sastapos.sasta_pos.util.BadRequestException;
 import com.sastapos.sasta_pos.util.ConflictException;
 import com.sastapos.sasta_pos.util.NotFoundException;
+import com.sastapos.sasta_pos.util.TaxValidator;
 import com.sastapos.sasta_pos.vendor.dto.CreateVendorRequestDTO;
 import com.sastapos.sasta_pos.vendor.dto.DeleteVendorResponse;
 import com.sastapos.sasta_pos.vendor.dto.RecordSettlementRequestDTO;
@@ -132,18 +134,25 @@ public class VendorService {
                 ? request.getSalesTaxRegistrationStatus()
                 : TaxRegistrationStatus.UNREGISTERED;
 
-        final String strn = trimToNull(request.getStrn());
-        if (regStatus == TaxRegistrationStatus.REGISTERED && !StringUtils.hasText(strn)) {
-            throw new BadRequestException("STRN is required when salesTaxRegistrationStatus is REGISTERED");
-        }
+        final String ntn = TaxValidator.validateNtn(request.getNtn(), false);
+        final String strn = TaxValidator.validateStrn(request.getStrn(), regStatus == TaxRegistrationStatus.REGISTERED);
+        final boolean isWithholdingAgent = Boolean.TRUE.equals(request.getIsWithholdingAgent());
+        final AtlStatus atlStatus = request.getAtlStatus() != null ? request.getAtlStatus() : AtlStatus.ACTIVE;
+        final VendorType vendorType = request.getVendorType() != null ? request.getVendorType() : VendorType.DISTRIBUTOR;
+        final String provinceCode = TaxValidator.validateProvinceCode(request.getProvinceCode(), false) == null
+                ? "PB" : TaxValidator.validateProvinceCode(request.getProvinceCode(), true);
 
         final Vendor vendor = new Vendor();
         vendor.setName(name);
         vendor.setPhoneNumber(phone);
-        vendor.setNtn(trimToNull(request.getNtn()));
+        vendor.setNtn(ntn);
         vendor.setStrn(strn);
         vendor.setSalesTaxRegistrationStatus(regStatus);
         vendor.setAddress(trimToNull(request.getAddress()));
+        vendor.setIsWithholdingAgent(isWithholdingAgent);
+        vendor.setAtlStatus(atlStatus);
+        vendor.setVendorType(vendorType);
+        vendor.setProvinceCode(provinceCode);
         vendor.setAccountBalance(BigDecimal.ZERO.setScale(2));
         vendor.setStatus(RowStatus.ACTIVE);
         vendor.setStore(user.getStore());
@@ -176,7 +185,7 @@ public class VendorService {
         }
 
         if (request.getNtn() != null) {
-            vendor.setNtn(trimToNull(request.getNtn()));
+            vendor.setNtn(TaxValidator.validateNtn(request.getNtn(), false));
         }
 
         final TaxRegistrationStatus targetRegStatus = request.getSalesTaxRegistrationStatus() != null
@@ -185,15 +194,26 @@ public class VendorService {
 
         final String targetStrn = request.getStrn() != null ? trimToNull(request.getStrn()) : vendor.getStrn();
 
-        if (targetRegStatus == TaxRegistrationStatus.REGISTERED && !StringUtils.hasText(targetStrn)) {
-            throw new BadRequestException("STRN is required when salesTaxRegistrationStatus is REGISTERED");
-        }
+        TaxValidator.validateStrn(targetStrn, targetRegStatus == TaxRegistrationStatus.REGISTERED);
 
         if (request.getSalesTaxRegistrationStatus() != null) {
             vendor.setSalesTaxRegistrationStatus(targetRegStatus);
         }
         if (request.getStrn() != null) {
             vendor.setStrn(targetStrn);
+        }
+
+        if (request.getIsWithholdingAgent() != null) {
+            vendor.setIsWithholdingAgent(request.getIsWithholdingAgent());
+        }
+        if (request.getAtlStatus() != null) {
+            vendor.setAtlStatus(request.getAtlStatus());
+        }
+        if (request.getVendorType() != null) {
+            vendor.setVendorType(request.getVendorType());
+        }
+        if (request.getProvinceCode() != null) {
+            vendor.setProvinceCode(TaxValidator.validateProvinceCode(request.getProvinceCode(), true));
         }
 
         if (request.getAddress() != null) {
@@ -367,6 +387,10 @@ public class VendorService {
         dto.setStrn(vendor.getStrn());
         dto.setSalesTaxRegistrationStatus(vendor.getSalesTaxRegistrationStatus());
         dto.setAddress(vendor.getAddress());
+        dto.setIsWithholdingAgent(vendor.getIsWithholdingAgent());
+        dto.setAtlStatus(vendor.getAtlStatus());
+        dto.setVendorType(vendor.getVendorType());
+        dto.setProvinceCode(vendor.getProvinceCode());
         dto.setAccountBalance(vendor.getAccountBalance());
         dto.setBalanceAmount(vendor.getAccountBalance() == null ? BigDecimal.ZERO.setScale(2) : vendor.getAccountBalance().abs().setScale(2));
         if (vendor.getAccountBalance() == null || vendor.getAccountBalance().signum() == 0) {

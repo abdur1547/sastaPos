@@ -121,7 +121,9 @@ public abstract class CustomerApiTestBase extends StoreApiTestBase {
 
     protected static void assertCustomerShape(final Map<String, Object> customer) {
         assertThat(customer.keySet()).containsExactlyInAnyOrder("id", "name", "phoneNumber", "ntn",
-                "accountBalance", "status", "storeId", "createdAt", "lastUpdated");
+                "strn", "cnic", "salesTaxRegistrationStatus", "buyerType", "isWithholdingAgent",
+                "atlStatus", "provinceCode", "address", "accountBalance", "status", "storeId",
+                "createdAt", "lastUpdated");
     }
 
     protected static BigDecimal decimal(final String json, final String path) {

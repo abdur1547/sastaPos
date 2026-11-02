@@ -58,6 +58,43 @@ class UpdateStoreApiTests extends StoreApiTestBase {
     }
 
     @Test
+    void shouldUpdateStoreTaxProfileAndEnforceStrnRule() {
+        final StoreOwner owner = createStore();
+
+        // 1. Updating to REGISTERED without STRN fails
+        final ResponseEntity<String> invalid = patchJson(STORE_URL, """
+                {"salesTaxRegistrationStatus": "REGISTERED"}""", owner.token());
+        assertErrorMessage(invalid, HttpStatus.BAD_REQUEST, "STRN is required when salesTaxRegistrationStatus is REGISTERED");
+
+        // 2. Updating with valid STRN and tax profiles succeeds
+        final ResponseEntity<String> valid = patchJson(STORE_URL, """
+                {"salesTaxRegistrationStatus": "REGISTERED", "strn": "3277876123456",
+                 "taxpayerCategory": "AOP", "sellerProvinceCode": "KP", "isWithholdingAgent": true}""", owner.token());
+        assertThat(valid.getStatusCode()).isEqualTo(HttpStatus.OK);
+        final Map<String, Object> store = JsonPath.read(valid.getBody(), "$");
+        assertThat(store)
+                .containsEntry("salesTaxRegistrationStatus", "REGISTERED")
+                .containsEntry("strn", "3277876123456")
+                .containsEntry("taxpayerCategory", "AOP")
+                .containsEntry("sellerProvinceCode", "KP")
+                .containsEntry("isWithholdingAgent", true);
+
+        // 3. Updating other fields while remaining REGISTERED preserves STRN
+        final ResponseEntity<String> updateName = patchJson(STORE_URL, """
+                {"name": "New Name"}""", owner.token());
+        assertThat(updateName.getStatusCode()).isEqualTo(HttpStatus.OK);
+        final Map<String, Object> storeAfterName = JsonPath.read(updateName.getBody(), "$");
+        assertThat(storeAfterName)
+                .containsEntry("salesTaxRegistrationStatus", "REGISTERED")
+                .containsEntry("strn", "3277876123456");
+
+        // 4. Attempting to clear STRN while still REGISTERED fails
+        final ResponseEntity<String> clearStrn = patchJson(STORE_URL, """
+                {"strn": "   "}""", owner.token());
+        assertErrorMessage(clearStrn, HttpStatus.BAD_REQUEST, "STRN is required when salesTaxRegistrationStatus is REGISTERED");
+    }
+
+    @Test
     void shouldApplyEmptyPatchWithoutChanges() {
         final StoreOwner owner = createStore();
         final Store before = requireStoreById(owner.storeId());

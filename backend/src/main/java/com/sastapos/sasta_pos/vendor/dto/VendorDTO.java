@@ -21,6 +21,10 @@ public class VendorDTO {
     private String strn;
     private TaxRegistrationStatus salesTaxRegistrationStatus;
     private String address;
+    private Boolean isWithholdingAgent;
+    private com.sastapos.sasta_pos.customer.AtlStatus atlStatus;
+    private com.sastapos.sasta_pos.vendor.VendorType vendorType;
+    private String provinceCode;
 
     @Schema(description = "> 0: vendor owes the store (advance); < 0: store owes the vendor; 0: settled")
     private BigDecimal accountBalance;

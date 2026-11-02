@@ -31,7 +31,8 @@ class ListProductsApiTests extends ProductApiTestBase {
     private UUID add(final StoreOwner owner, final String name, final String sku, final String barCode,
             final String pct, final String price, final String stock, final UnitsOfMeasure unit,
             final String taxIds) {
-        return createProduct(owner.token(), productJson(name, sku, barCode, pct, price, stock, unit.getId(), taxIds));
+        final String effectivePct = (pct != null && pct.matches("\\d{4}\\.?\\d{4}")) ? pct : uniquePct();
+        return createProduct(owner.token(), productJson(name, sku, barCode, effectivePct, price, stock, unit.getId(), taxIds));
     }
 
     @Test
@@ -90,12 +91,12 @@ class ListProductsApiTests extends ProductApiTestBase {
         final UnitsOfMeasure unit = seedUnit(true);
         add(owner, "Coca Cola", "SKU-111", null, "p1", "1", null, unit, null);
         add(owner, "Pepsi", "ZZZ", "BAR-222", "p2", "1", null, unit, null);
-        add(owner, "Water", "yyy", null, "HS-3333", "1", null, unit, null);
+        add(owner, "Water", "yyy", null, "0902.3333", "1", null, unit, null);
 
         assertThat(names(list(owner, "search=coca"))).containsExactly("Coca Cola");
         assertThat(names(list(owner, "search=sku-111"))).containsExactly("Coca Cola");
         assertThat(names(list(owner, "search=bar-22"))).containsExactly("Pepsi");
-        assertThat(names(list(owner, "search=hs-33"))).containsExactly("Water");
+        assertThat(names(list(owner, "search=0902.33"))).containsExactly("Water");
         assertThat(names(list(owner, "search=nomatch"))).isEmpty();
         assertThat(names(list(owner, "search="))).hasSize(3);
     }

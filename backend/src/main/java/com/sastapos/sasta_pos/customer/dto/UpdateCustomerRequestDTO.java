@@ -28,6 +28,26 @@ public class UpdateCustomerRequestDTO extends StrictRequestDTO {
     @Schema(description = "New NTN. A blank value clears it.")
     private String ntn;
 
+    @Size(max = 255)
+    private String strn;
+
+    @Size(max = 50)
+    private String cnic;
+
+    private com.sastapos.sasta_pos.vendor.TaxRegistrationStatus salesTaxRegistrationStatus;
+
+    private com.sastapos.sasta_pos.customer.BuyerType buyerType;
+
+    private Boolean isWithholdingAgent;
+
+    private com.sastapos.sasta_pos.customer.AtlStatus atlStatus;
+
+    @Size(max = 10)
+    private String provinceCode;
+
+    @Size(max = 5000)
+    private String address;
+
     @Schema(description = "ACTIVE reactivates the customer; INACTIVE hides it (balance is left untouched)")
     private RowStatus status;
 

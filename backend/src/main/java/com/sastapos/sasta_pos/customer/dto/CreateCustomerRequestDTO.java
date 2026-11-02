@@ -27,4 +27,24 @@ public class CreateCustomerRequestDTO extends StrictRequestDTO {
     @Schema(description = "Optional National Tax Number. A blank value is stored as null.", example = "1234567-8")
     private String ntn;
 
+    @Size(max = 255)
+    private String strn;
+
+    @Size(max = 50)
+    private String cnic;
+
+    private com.sastapos.sasta_pos.vendor.TaxRegistrationStatus salesTaxRegistrationStatus;
+
+    private com.sastapos.sasta_pos.customer.BuyerType buyerType;
+
+    private Boolean isWithholdingAgent;
+
+    private com.sastapos.sasta_pos.customer.AtlStatus atlStatus;
+
+    @Size(max = 10)
+    private String provinceCode;
+
+    @Size(max = 5000)
+    private String address;
+
 }

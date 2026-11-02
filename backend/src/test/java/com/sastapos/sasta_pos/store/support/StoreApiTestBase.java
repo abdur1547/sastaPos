@@ -125,7 +125,8 @@ public abstract class StoreApiTestBase extends AuthApiTestBase {
     protected static void assertStoreShape(final Map<String, Object> store) {
         assertThat(store.keySet())
                 .containsExactlyInAnyOrder("id", "name", "ntn", "address", "currencyCode",
-                        "timezone", "status", "storeSettings");
+                        "timezone", "status", "storeSettings", "salesTaxRegistrationStatus",
+                        "strn", "taxpayerCategory", "sellerProvinceCode", "isWithholdingAgent");
         assertThat((Map<String, Object>) store.get("storeSettings"))
                 .containsKeys("id", "invoicePrefix", "invoiceNumberStart", "nextInvoiceNumber",
                         "receiptFooter");

@@ -31,4 +31,16 @@ public class UpdateStoreRequest {
 
     private RowStatus status;
 
+    private com.sastapos.sasta_pos.vendor.TaxRegistrationStatus salesTaxRegistrationStatus;
+
+    @Size(max = 255)
+    private String strn;
+
+    private com.sastapos.sasta_pos.store.TaxpayerCategory taxpayerCategory;
+
+    @Size(max = 10)
+    private String sellerProvinceCode;
+
+    private Boolean isWithholdingAgent;
+
 }

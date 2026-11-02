@@ -26,6 +26,15 @@ public class UpdateVendorRequestDTO {
 
     private String address;
 
+    private Boolean isWithholdingAgent;
+
+    private com.sastapos.sasta_pos.customer.AtlStatus atlStatus;
+
+    private com.sastapos.sasta_pos.vendor.VendorType vendorType;
+
+    @Size(max = 10)
+    private String provinceCode;
+
     private RowStatus status;
 
 }

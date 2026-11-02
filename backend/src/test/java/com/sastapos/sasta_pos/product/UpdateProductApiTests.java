@@ -28,22 +28,34 @@ class UpdateProductApiTests extends ProductApiTestBase {
         final UnitsOfMeasure oldUnit = seedUnit(true);
         final UnitsOfMeasure newUnit = seedUnit(true);
         final TaxCategory tax = seedTaxCategory(10.0);
-        final UUID id = createProduct(owner.token(), productJson("Old", "old-sku", "old-bc", "old-pct",
+        final String oldPct = uniquePct();
+        final String newPct = uniquePct();
+        final UUID id = createProduct(owner.token(), productJson("Old", "old-sku", "old-bc", oldPct,
                 "1.00", "7", oldUnit.getId(), null));
 
         final ResponseEntity<String> response = patch(owner, id, """
-                {"name": " New ", "sku": "new-sku", "barCode": "new-bc", "pctCode": "new-pct",
+                {"name": " New ", "sku": "new-sku", "barCode": "new-bc", "pctCode": "%s",
                  "description": "desc", "unitPrice": 25.25, "unitOfMeasureId": "%s",
-                 "taxCategoryIds": ["%s"], "status": "INACTIVE"}""".formatted(newUnit.getId(), tax.getId()));
+                 "taxCategoryIds": ["%s"], "status": "INACTIVE", "taxBasis": "RETAIL_PRICE",
+                 "retailPrice": 50.00, "taxClassification": "THIRD_SCHEDULE", "sroScheduleNo": "SRO-123",
+                 "fedApplicable": true, "fedRate": 5.5, "fedCalculationType": "PERCENTAGE_OF_RETAIL_PRICE"}"""
+                .formatted(newPct, newUnit.getId(), tax.getId()));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertProductShape(JsonPath.read(response.getBody(), "$"));
         assertThat((String) JsonPath.read(response.getBody(), "$.name")).isEqualTo("New");
         assertThat((String) JsonPath.read(response.getBody(), "$.sku")).isEqualTo("new-sku");
         assertThat((String) JsonPath.read(response.getBody(), "$.barCode")).isEqualTo("new-bc");
-        assertThat((String) JsonPath.read(response.getBody(), "$.pctCode")).isEqualTo("new-pct");
+        assertThat((String) JsonPath.read(response.getBody(), "$.pctCode")).isEqualTo(newPct);
         assertThat((String) JsonPath.read(response.getBody(), "$.description")).isEqualTo("desc");
         assertThat((String) JsonPath.read(response.getBody(), "$.status")).isEqualTo("INACTIVE");
+        assertThat((String) JsonPath.read(response.getBody(), "$.taxBasis")).isEqualTo("RETAIL_PRICE");
+        assertDecimal(response.getBody(), "$.retailPrice", "50.00");
+        assertThat((String) JsonPath.read(response.getBody(), "$.taxClassification")).isEqualTo("THIRD_SCHEDULE");
+        assertThat((String) JsonPath.read(response.getBody(), "$.sroScheduleNo")).isEqualTo("SRO-123");
+        assertThat((Boolean) JsonPath.read(response.getBody(), "$.fedApplicable")).isTrue();
+        assertDecimal(response.getBody(), "$.fedRate", "5.5000");
+        assertThat((String) JsonPath.read(response.getBody(), "$.fedCalculationType")).isEqualTo("PERCENTAGE_OF_RETAIL_PRICE");
         assertThat((String) JsonPath.read(response.getBody(), "$.unitOfMeasureId")).isEqualTo(newUnit.getId().toString());
         assertThat((List<String>) JsonPath.read(response.getBody(), "$.taxCategoryIds"))
                 .containsExactly(tax.getId().toString());
@@ -55,7 +67,7 @@ class UpdateProductApiTests extends ProductApiTestBase {
     void shouldLeaveUntouchedFieldsUnchangedOnPartialUpdate() {
         final StoreOwner owner = createStore();
         final UnitsOfMeasure unit = seedUnit(true);
-        final UUID id = createProduct(owner.token(), productJson("Keep", "keep-sku", null, "keep-pct",
+        final UUID id = createProduct(owner.token(), productJson("Keep", "keep-sku", null, uniquePct(),
                 "3.00", "4", unit.getId(), null));
 
         final ResponseEntity<String> response = patch(owner, id, "{\"unitPrice\": 4}");
@@ -108,11 +120,12 @@ class UpdateProductApiTests extends ProductApiTestBase {
     @Test
     void shouldAllowResendingOwnUniqueValues() {
         final StoreOwner owner = createStore();
-        final UUID id = createProduct(owner.token(), productJson("n", "my-sku", "my-bc", "my-pct", "1", null,
+        final String pct = uniquePct();
+        final UUID id = createProduct(owner.token(), productJson("n", "my-sku", "my-bc", pct, "1", null,
                 seedUnit(true).getId(), null));
 
         final ResponseEntity<String> response = patch(owner, id,
-                "{\"sku\": \"MY-SKU\", \"barCode\": \"my-bc\", \"pctCode\": \"my-pct\"}");
+                "{\"sku\": \"MY-SKU\", \"barCode\": \"my-bc\", \"pctCode\": \"%s\"}".formatted(pct));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     }
@@ -224,15 +237,17 @@ class UpdateProductApiTests extends ProductApiTestBase {
     void shouldRejectDuplicateSkuBarCodeAndPctCode() {
         final StoreOwner owner = createStore();
         final UnitsOfMeasure unit = seedUnit(true);
-        createProduct(owner.token(), productJson("a", "sku-a", "bc-a", "pct-a", "1", null, unit.getId(), null));
-        final UUID b = createProduct(owner.token(), productJson("b", "sku-b", "bc-b", "pct-b", "1", null,
+        final String pctA = "0902.1000";
+        final String pctB = "0902.2000";
+        createProduct(owner.token(), productJson("a", "sku-a", "bc-a", pctA, "1", null, unit.getId(), null));
+        final UUID b = createProduct(owner.token(), productJson("b", "sku-b", "bc-b", pctB, "1", null,
                 unit.getId(), null));
 
         assertErrorMessage(patch(owner, b, "{\"sku\": \"SKU-A\"}"), HttpStatus.CONFLICT,
                 "A product with this sku already exists");
         assertErrorMessage(patch(owner, b, "{\"barCode\": \"bc-a\"}"), HttpStatus.CONFLICT,
                 "A product with this barCode already exists");
-        assertErrorMessage(patch(owner, b, "{\"pctCode\": \"Pct-A\"}"), HttpStatus.CONFLICT,
+        assertErrorMessage(patch(owner, b, "{\"pctCode\": \"%s\"}".formatted(pctA)), HttpStatus.CONFLICT,
                 "A product with this pctCode already exists");
         assertThat(productRepository.findById(b).orElseThrow().getSku()).isEqualTo("sku-b");
     }
@@ -242,10 +257,40 @@ class UpdateProductApiTests extends ProductApiTestBase {
         final StoreOwner owner = createStore();
         final StoreOwner other = createStore();
         final UnitsOfMeasure unit = seedUnit(true);
-        createProduct(other.token(), productJson("a", "shared", null, "pct-x", "1", null, unit.getId(), null));
+        createProduct(other.token(), productJson("a", "shared", null, uniquePct(), "1", null, unit.getId(), null));
         final UUID mine = createProduct(owner.token(), unit.getId());
 
         assertThat(patch(owner, mine, "{\"sku\": \"shared\"}").getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    void shouldRejectSwitchingToRetailPriceWithoutPositiveRetailPrice() {
+        final StoreOwner owner = createStore();
+        final UUID id = createProduct(owner.token(), seedUnit(true).getId());
+
+        assertErrorMessage(patch(owner, id, "{\"taxBasis\": \"RETAIL_PRICE\"}"), HttpStatus.BAD_REQUEST,
+                "retailPrice must be greater than zero when taxBasis is RETAIL_PRICE");
+        assertErrorMessage(patch(owner, id, "{\"taxBasis\": \"RETAIL_PRICE\", \"retailPrice\": 0.0}"), HttpStatus.BAD_REQUEST,
+                "retailPrice must be greater than zero when taxBasis is RETAIL_PRICE");
+    }
+
+    @Test
+    void shouldRejectInvalidUomUpdateForPctCode() {
+        final StoreOwner owner = createStore();
+        final UnitsOfMeasure pcs = seedUnit(true);
+        final UnitsOfMeasure kwh = new UnitsOfMeasure();
+        kwh.setName("kwh-" + UUID.randomUUID());
+        kwh.setCode("KWH-" + UUID.randomUUID());
+        kwh.setAllowsFraction(true);
+        kwh.setIsActive(true);
+        kwh.setFbrUomDescription("Kilowatt Hour");
+        kwh.setFbrUomCode("U1000045");
+        unitsOfMeasureRepository.save(kwh);
+
+        final UUID id = createProduct(owner.token(), productJson("Tea", null, null, "0902.3000", "50.0", null, pcs.getId(), null));
+
+        assertErrorMessage(patch(owner, id, "{\"unitOfMeasureId\": \"%s\"}".formatted(kwh.getId())),
+                HttpStatus.BAD_REQUEST, "Unit of measure '" + kwh.getName() + "' (Kilowatt Hour) is not permitted for PCT code '0902.3000' under the FBR schedule");
     }
 
 }

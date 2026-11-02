@@ -31,6 +31,13 @@ public class ProductBulkService extends AbstractBulkEntityService {
             BulkColumn.numeric("unit_price", 2).required().nonNegative(),
             BulkColumn.numeric("stock_quantity", 2).required().nonNegative().defaultTo(0),
             BulkColumn.text("status").required().oneOf(RowStatus.class).defaultTo(RowStatus.ACTIVE.name()),
+            BulkColumn.text("tax_basis").oneOf(TaxBasis.class).defaultTo(TaxBasis.TRANSACTION_VALUE.name()),
+            BulkColumn.numeric("retail_price", 2),
+            BulkColumn.text("tax_classification").oneOf(TaxClassification.class).defaultTo(TaxClassification.STANDARD_RATED.name()),
+            BulkColumn.text("sro_schedule_no"),
+            BulkColumn.bool("fed_applicable").defaultTo(false),
+            BulkColumn.numeric("fed_rate", 4).defaultTo(0),
+            BulkColumn.text("fed_calculation_type").oneOf(FedCalculationType.class).defaultTo(FedCalculationType.PERCENTAGE_OF_VALUE.name()),
             BulkColumn.uuid("units_of_measure_id").required(),
             BulkColumn.timestamp("date_created").required().immutable().defaultToNow(),
             BulkColumn.timestamp("last_updated").required().defaultToNow());

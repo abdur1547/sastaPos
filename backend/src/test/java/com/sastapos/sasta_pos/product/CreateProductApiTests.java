@@ -46,11 +46,18 @@ class CreateProductApiTests extends ProductApiTestBase {
                 .containsEntry("barCode", null)
                 .containsEntry("description", null)
                 .containsEntry("status", "ACTIVE")
+                .containsEntry("taxBasis", "TRANSACTION_VALUE")
+                .containsEntry("retailPrice", null)
+                .containsEntry("taxClassification", "STANDARD_RATED")
+                .containsEntry("sroScheduleNo", null)
+                .containsEntry("fedApplicable", false)
+                .containsEntry("fedCalculationType", "PERCENTAGE_OF_VALUE")
                 .containsEntry("unitOfMeasureId", unit.getId().toString())
                 .containsEntry("storeId", owner.storeId().toString());
         assertThat((List<?>) product.get("taxCategoryIds")).isEmpty();
         assertDecimal(response.getBody(), "$.unitPrice", "10.50");
         assertDecimal(response.getBody(), "$.stockQuantity", "0");
+        assertDecimal(response.getBody(), "$.fedRate", "0.0000");
         assertThat((String) product.get("createdAt")).isNotBlank();
         assertThat(stockMovementRepository.count()).isZero();
     }
@@ -189,8 +196,8 @@ class CreateProductApiTests extends ProductApiTestBase {
         final UnitsOfMeasure unit = seedUnit(true);
 
         assertBadRequest(owner, """
-                {"name": %s, "pctCode": "p", "unitPrice": 1, "unitOfMeasureId": "%s"}"""
-                .formatted(value, unit.getId()));
+                {"name": %s, "pctCode": "%s", "unitPrice": 1, "unitOfMeasureId": "%s"}"""
+                .formatted(value, uniquePct(), unit.getId()));
         assertBadRequest(owner, """
                 {"name": "n", "pctCode": %s, "unitPrice": 1, "unitOfMeasureId": "%s"}"""
                 .formatted(value, unit.getId()));
@@ -203,11 +210,11 @@ class CreateProductApiTests extends ProductApiTestBase {
         final UnitsOfMeasure unit = seedUnit(true);
 
         assertBadRequest(owner, """
-                {"name": "n", "sku": %s, "pctCode": "p", "unitPrice": 1, "unitOfMeasureId": "%s"}"""
-                .formatted(value, unit.getId()));
+                {"name": "n", "sku": %s, "pctCode": "%s", "unitPrice": 1, "unitOfMeasureId": "%s"}"""
+                .formatted(value, uniquePct(), unit.getId()));
         assertBadRequest(owner, """
-                {"name": "n", "barCode": %s, "pctCode": "p", "unitPrice": 1, "unitOfMeasureId": "%s"}"""
-                .formatted(value, unit.getId()));
+                {"name": "n", "barCode": %s, "pctCode": "%s", "unitPrice": 1, "unitOfMeasureId": "%s"}"""
+                .formatted(value, uniquePct(), unit.getId()));
     }
 
     @Test
@@ -216,13 +223,13 @@ class CreateProductApiTests extends ProductApiTestBase {
         final UnitsOfMeasure unit = seedUnit(true);
         final String tooLong = "x".repeat(256);
 
-        assertBadRequest(owner, productJson(tooLong, null, null, "p", "1", null, unit.getId(), null));
-        assertBadRequest(owner, productJson("n", tooLong, null, "p", "1", null, unit.getId(), null));
-        assertBadRequest(owner, productJson("n", null, tooLong, "p", "1", null, unit.getId(), null));
+        assertBadRequest(owner, productJson(tooLong, null, null, uniquePct(), "1", null, unit.getId(), null));
+        assertBadRequest(owner, productJson("n", tooLong, null, uniquePct(), "1", null, unit.getId(), null));
+        assertBadRequest(owner, productJson("n", null, tooLong, uniquePct(), "1", null, unit.getId(), null));
         assertBadRequest(owner, productJson("n", null, null, tooLong, "1", null, unit.getId(), null));
         assertBadRequest(owner, """
-                {"name": "n", "pctCode": "p", "unitPrice": 1, "unitOfMeasureId": "%s",
-                 "description": "%s"}""".formatted(unit.getId(), "d".repeat(5001)));
+                {"name": "n", "pctCode": "%s", "unitPrice": 1, "unitOfMeasureId": "%s",
+                 "description": "%s"}""".formatted(uniquePct(), unit.getId(), "d".repeat(5001)));
     }
 
     @ParameterizedTest
@@ -231,7 +238,7 @@ class CreateProductApiTests extends ProductApiTestBase {
         final StoreOwner owner = createStore();
         final UnitsOfMeasure unit = seedUnit(true);
 
-        assertBadRequest(owner, productJson("n", null, null, "p", price, null, unit.getId(), null));
+        assertBadRequest(owner, productJson("n", null, null, uniquePct(), price, null, unit.getId(), null));
     }
 
     @ParameterizedTest
@@ -240,7 +247,7 @@ class CreateProductApiTests extends ProductApiTestBase {
         final StoreOwner owner = createStore();
         final UnitsOfMeasure unit = seedUnit(true);
 
-        assertBadRequest(owner, productJson("n", null, null, "p", "1", stock, unit.getId(), null));
+        assertBadRequest(owner, productJson("n", null, null, uniquePct(), "1", stock, unit.getId(), null));
     }
 
     @Test
@@ -248,7 +255,7 @@ class CreateProductApiTests extends ProductApiTestBase {
         final StoreOwner owner = createStore();
         final UnitsOfMeasure unit = seedUnit(true);
 
-        createProduct(owner.token(), productJson("free", null, null, "p", "0", null, unit.getId(), null));
+        createProduct(owner.token(), productJson("free", null, null, uniquePct(), "0", null, unit.getId(), null));
     }
 
     @Test
@@ -351,18 +358,88 @@ class CreateProductApiTests extends ProductApiTestBase {
     void shouldRejectDuplicateSkuBarCodeAndPctCodeWithinStoreIgnoringCase() {
         final StoreOwner owner = createStore();
         final UnitsOfMeasure unit = seedUnit(true);
-        createProduct(owner.token(), productJson("a", "Sku-1", "Bar-1", "Pct-1", "1", null, unit.getId(), null));
+        final String pct1 = "0902.1000";
+        final String pct2 = "0902.2000";
+        final String pct3 = "0902.3000";
+        createProduct(owner.token(), productJson("a", "Sku-1", "Bar-1", pct1, "1", null, unit.getId(), null));
 
         assertErrorMessage(postJson(PRODUCTS_URL,
-                productJson("b", "SKU-1", null, "p2", "1", null, unit.getId(), null), owner.token()),
+                productJson("b", "SKU-1", null, pct2, "1", null, unit.getId(), null), owner.token()),
                 HttpStatus.CONFLICT, "A product with this sku already exists");
         assertErrorMessage(postJson(PRODUCTS_URL,
-                productJson("b", null, "BAR-1", "p3", "1", null, unit.getId(), null), owner.token()),
+                productJson("b", null, "BAR-1", pct3, "1", null, unit.getId(), null), owner.token()),
                 HttpStatus.CONFLICT, "A product with this barCode already exists");
         assertErrorMessage(postJson(PRODUCTS_URL,
-                productJson("b", null, null, "PCT-1", "1", null, unit.getId(), null), owner.token()),
+                productJson("b", null, null, pct1, "1", null, unit.getId(), null), owner.token()),
                 HttpStatus.CONFLICT, "A product with this pctCode already exists");
         assertThat(productRepository.count()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldRejectRetailPriceTaxBasisWithoutRetailPrice() {
+        final StoreOwner owner = createStore();
+        final UnitsOfMeasure unit = seedUnit(true);
+
+        assertErrorMessage(postJson(PRODUCTS_URL, """
+                {"name": "Juice", "pctCode": "%s", "unitPrice": 100.0, "unitOfMeasureId": "%s",
+                 "taxBasis": "RETAIL_PRICE"}""".formatted(uniquePct(), unit.getId()), owner.token()),
+                HttpStatus.BAD_REQUEST, "retailPrice must be greater than zero when taxBasis is RETAIL_PRICE");
+
+        assertErrorMessage(postJson(PRODUCTS_URL, """
+                {"name": "Juice", "pctCode": "%s", "unitPrice": 100.0, "unitOfMeasureId": "%s",
+                 "taxBasis": "RETAIL_PRICE", "retailPrice": 0.00}""".formatted(uniquePct(), unit.getId()), owner.token()),
+                HttpStatus.BAD_REQUEST, "retailPrice must be greater than zero when taxBasis is RETAIL_PRICE");
+    }
+
+    @Test
+    void shouldCreateProductWithRetailPriceTaxBasisAndFed() {
+        final StoreOwner owner = createStore();
+        final UnitsOfMeasure unit = seedUnit(true);
+
+        final ResponseEntity<String> response = postJson(PRODUCTS_URL, """
+                {"name": "Beverage", "pctCode": "%s", "unitPrice": 100.0, "unitOfMeasureId": "%s",
+                 "taxBasis": "RETAIL_PRICE", "retailPrice": 120.00, "fedApplicable": true,
+                 "fedRate": 5.0, "fedCalculationType": "PERCENTAGE_OF_RETAIL_PRICE"}"""
+                .formatted(uniquePct(), unit.getId()), owner.token());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        final Map<String, Object> product = JsonPath.read(response.getBody(), "$");
+        assertThat(product).containsEntry("taxBasis", "RETAIL_PRICE");
+        assertThat(product).containsEntry("taxClassification", "THIRD_SCHEDULE");
+        assertThat(product).containsEntry("fedApplicable", true);
+        assertThat(product).containsEntry("fedCalculationType", "PERCENTAGE_OF_RETAIL_PRICE");
+        assertDecimal(response.getBody(), "$.retailPrice", "120.00");
+        assertDecimal(response.getBody(), "$.fedRate", "5.0000");
+    }
+
+    @Test
+    void shouldRejectInvalidPctCode() {
+        final StoreOwner owner = createStore();
+        final UnitsOfMeasure unit = seedUnit(true);
+
+        assertErrorMessage(postJson(PRODUCTS_URL, """
+                {"name": "Tea", "pctCode": "12345", "unitPrice": 50.0, "unitOfMeasureId": "%s"}"""
+                .formatted(unit.getId()), owner.token()),
+                HttpStatus.BAD_REQUEST, "pctCode must be an 8-digit Pakistan Customs Tariff code (e.g. 0902.4010 or 09024010)");
+    }
+
+    @Test
+    void shouldEnforceHsUomValidation() {
+        final StoreOwner owner = createStore();
+        final UnitsOfMeasure kwh = new UnitsOfMeasure();
+        kwh.setName("kwh-" + UUID.randomUUID());
+        kwh.setCode("KWH-" + UUID.randomUUID());
+        kwh.setAllowsFraction(true);
+        kwh.setIsActive(true);
+        kwh.setFbrUomDescription("Kilowatt Hour");
+        kwh.setFbrUomCode("U1000045");
+        unitsOfMeasureRepository.save(kwh);
+
+        // PCT 0902.3000 is for tea (Chapter 09 -> KG, G, PCS). KWH is not permitted.
+        assertErrorMessage(postJson(PRODUCTS_URL, """
+                {"name": "Tea", "pctCode": "0902.3000", "unitPrice": 50.0, "unitOfMeasureId": "%s"}"""
+                .formatted(kwh.getId()), owner.token()),
+                HttpStatus.BAD_REQUEST, "Unit of measure '" + kwh.getName() + "' (Kilowatt Hour) is not permitted for PCT code '0902.3000' under the FBR schedule");
     }
 
     @Test

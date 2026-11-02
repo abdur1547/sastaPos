@@ -38,7 +38,12 @@ class CreateStoreApiTests extends StoreApiTestBase {
                 .containsEntry("address", null)
                 .containsEntry("currencyCode", "PKR")
                 .containsEntry("timezone", "Asia/Karachi")
-                .containsEntry("status", "ACTIVE");
+                .containsEntry("status", "ACTIVE")
+                .containsEntry("salesTaxRegistrationStatus", "UNREGISTERED")
+                .containsEntry("strn", null)
+                .containsEntry("taxpayerCategory", "INDIVIDUAL")
+                .containsEntry("sellerProvinceCode", "PB")
+                .containsEntry("isWithholdingAgent", false);
         assertThat((String) store.get("id")).isNotBlank();
         assertThat((Map<String, Object>) store.get("storeSettings"))
                 .containsEntry("invoicePrefix", "")
@@ -81,6 +86,73 @@ class CreateStoreApiTests extends StoreApiTestBase {
                 .containsEntry("currencyCode", "USD")
                 .containsEntry("timezone", "UTC")
                 .containsEntry("status", "ACTIVE");
+    }
+
+    @Test
+    void shouldCreateRegisteredStoreWithValidStrnAndTaxProfiles() {
+        final String token = signupAndGetToken(TestDataFactory.personName(),
+                TestDataFactory.uniqueEmail(), TestDataFactory.validPassword());
+        final String name = TestDataFactory.storeName();
+        final String ntn = "1234567-8";
+        final String strn = "3277876123456";
+
+        final ResponseEntity<String> response = postJson(STORE_URL, """
+                {"name": "%s", "ntn": "%s", "salesTaxRegistrationStatus": "REGISTERED",
+                 "strn": "%s", "taxpayerCategory": "COMPANY", "sellerProvinceCode": "SD",
+                 "isWithholdingAgent": true}""".formatted(name, ntn, strn), token);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        final Map<String, Object> store = JsonPath.read(response.getBody(), "$.store");
+        assertThat(store)
+                .containsEntry("name", name)
+                .containsEntry("ntn", ntn)
+                .containsEntry("salesTaxRegistrationStatus", "REGISTERED")
+                .containsEntry("strn", strn)
+                .containsEntry("taxpayerCategory", "COMPANY")
+                .containsEntry("sellerProvinceCode", "SD")
+                .containsEntry("isWithholdingAgent", true);
+    }
+
+    @Test
+    void shouldRejectCreatingRegisteredStoreWithoutStrn() {
+        final String token = signupAndGetToken(TestDataFactory.personName(),
+                TestDataFactory.uniqueEmail(), TestDataFactory.validPassword());
+        final String name = TestDataFactory.storeName();
+        final String ntn = "1234567-8";
+
+        final ResponseEntity<String> response = postJson(STORE_URL, """
+                {"name": "%s", "ntn": "%s", "salesTaxRegistrationStatus": "REGISTERED"}"""
+                .formatted(name, ntn), token);
+
+        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "STRN is required when salesTaxRegistrationStatus is REGISTERED");
+    }
+
+    @Test
+    void shouldRejectCreatingRegisteredStoreWithBlankStrn() {
+        final String token = signupAndGetToken(TestDataFactory.personName(),
+                TestDataFactory.uniqueEmail(), TestDataFactory.validPassword());
+        final String name = TestDataFactory.storeName();
+        final String ntn = "1234567-8";
+
+        final ResponseEntity<String> response = postJson(STORE_URL, """
+                {"name": "%s", "ntn": "%s", "salesTaxRegistrationStatus": "REGISTERED", "strn": "   "}"""
+                .formatted(name, ntn), token);
+
+        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "STRN is required when salesTaxRegistrationStatus is REGISTERED");
+    }
+
+    @Test
+    void shouldRejectInvalidSellerProvinceCode() {
+        final String token = signupAndGetToken(TestDataFactory.personName(),
+                TestDataFactory.uniqueEmail(), TestDataFactory.validPassword());
+        final String name = TestDataFactory.storeName();
+        final String ntn = "1234567-8";
+
+        final ResponseEntity<String> response = postJson(STORE_URL, """
+                {"name": "%s", "ntn": "%s", "sellerProvinceCode": "INVALID"}"""
+                .formatted(name, ntn), token);
+
+        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "Invalid province code 'INVALID'");
     }
 
     @Test

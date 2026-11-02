@@ -33,11 +33,11 @@ class ListVendorsApiTests extends VendorApiTestBase {
     void shouldFilterBySearch() {
         final StoreOwner owner = createStore();
         final String phone = uniquePhone();
-        createVendor(owner.token(), vendorJson("Alpha Ltd", phone, "1122334-5", "STRN-999", "REGISTERED", null));
+        createVendor(owner.token(), vendorJson("Alpha Ltd", phone, "1122334-5", "3277876123456", "REGISTERED", null));
         createVendor(owner.token(), vendorJson("Beta Traders"));
 
         final ResponseEntity<String> response = restTemplate.exchange(
-                VENDORS_URL + "?search=STRN-999", org.springframework.http.HttpMethod.GET,
+                VENDORS_URL + "?search=3277876123456", org.springframework.http.HttpMethod.GET,
                 new org.springframework.http.HttpEntity<>(null, authHeaders(owner.token())), String.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);

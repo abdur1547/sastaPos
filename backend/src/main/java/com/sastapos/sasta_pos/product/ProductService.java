@@ -24,6 +24,7 @@ import com.sastapos.sasta_pos.util.BadRequestException;
 import com.sastapos.sasta_pos.util.ConflictException;
 import com.sastapos.sasta_pos.util.NotFoundException;
 import com.sastapos.sasta_pos.util.ReferencedException;
+import com.sastapos.sasta_pos.util.TaxValidator;
 import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -67,6 +68,7 @@ public class ProductService {
     private final StoreRepository storeRepository;
     private final StockMovementRepository stockMovementRepository;
     private final SaleItemRepository saleItemRepository;
+    private final HsUomSchedule hsUomSchedule;
 
     public record ProductFilter(String search, RowStatus status, UUID unitOfMeasureId, UUID taxCategoryId,
                                 BigDecimal minStock, BigDecimal maxStock, BigDecimal minPrice,
@@ -112,7 +114,7 @@ public class ProductService {
         final UUID storeId = requireStoreId(user);
         final String sku = trimToNull(request.getSku());
         final String barcode = trimToNull(request.getBarCode());
-        final String pctCode = request.getPctCode().trim();
+        final String pctCode = TaxValidator.validatePctCode(request.getPctCode());
 
         if (sku != null && productRepository.existsByStoreIdAndSkuIgnoreCase(storeId, sku)) {
             throw new ConflictException("A product with this sku already exists");
@@ -125,9 +127,35 @@ public class ProductService {
         }
 
         final UnitsOfMeasure unit = requireActiveUnit(request.getUnitOfMeasureId());
+        hsUomSchedule.validatePermitted(pctCode, unit);
+
         final BigDecimal stock = request.getStockQuantity() == null
                 ? BigDecimal.ZERO : request.getStockQuantity();
         requireQuantityAllowedFor(unit, stock, "stockQuantity");
+
+        final TaxBasis taxBasis = request.getTaxBasis() != null
+                ? request.getTaxBasis() : TaxBasis.TRANSACTION_VALUE;
+        final BigDecimal retailPrice = request.getRetailPrice();
+        if (taxBasis == TaxBasis.RETAIL_PRICE) {
+            if (retailPrice == null || retailPrice.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new BadRequestException("retailPrice must be greater than zero when taxBasis is RETAIL_PRICE");
+            }
+        } else if (retailPrice != null && retailPrice.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BadRequestException("retailPrice must be >= 0");
+        }
+
+        final TaxClassification taxClassification = request.getTaxClassification() != null
+                ? request.getTaxClassification()
+                : (taxBasis == TaxBasis.RETAIL_PRICE ? TaxClassification.THIRD_SCHEDULE : TaxClassification.STANDARD_RATED);
+        final String sroScheduleNo = trimToNull(request.getSroScheduleNo());
+        final boolean fedApplicable = Boolean.TRUE.equals(request.getFedApplicable());
+        final BigDecimal fedRate = request.getFedRate() != null
+                ? request.getFedRate().setScale(4) : BigDecimal.ZERO.setScale(4);
+        if (fedApplicable && fedRate.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BadRequestException("fedRate must be >= 0");
+        }
+        final FedCalculationType fedCalculationType = request.getFedCalculationType() != null
+                ? request.getFedCalculationType() : FedCalculationType.PERCENTAGE_OF_VALUE;
 
         final Product product = new Product();
         product.setName(request.getName().trim());
@@ -138,6 +166,13 @@ public class ProductService {
         product.setUnitPrice(request.getUnitPrice().setScale(2));
         product.setStockQuantity(stock.setScale(2));
         product.setStatus(RowStatus.ACTIVE);
+        product.setTaxBasis(taxBasis);
+        product.setRetailPrice(retailPrice != null ? retailPrice.setScale(2) : null);
+        product.setTaxClassification(taxClassification);
+        product.setSroScheduleNo(sroScheduleNo);
+        product.setFedApplicable(fedApplicable);
+        product.setFedRate(fedRate);
+        product.setFedCalculationType(fedCalculationType);
         product.setUnitsOfMeasure(unit);
         product.setTaxCategories(resolveTaxCategories(request.getTaxCategoryIds(), storeId));
         product.setStore(storeRepository.getReferenceById(storeId));
@@ -172,24 +207,76 @@ public class ProductService {
             }
             product.setBarcode(barcode);
         }
+        UnitsOfMeasure unit = product.getUnitsOfMeasure();
+        boolean unitChanged = false;
+        if (request.getUnitOfMeasureId() != null
+                && !request.getUnitOfMeasureId().equals(product.getUnitsOfMeasure().getId())) {
+            unit = requireActiveUnit(request.getUnitOfMeasureId());
+            requireQuantityAllowedFor(unit, product.getStockQuantity(), "stockQuantity");
+            product.setUnitsOfMeasure(unit);
+            unitChanged = true;
+        }
+
+        String targetPctCode = product.getPctCode();
+        boolean pctChanged = false;
         if (request.getPctCode() != null) {
-            final String pctCode = request.getPctCode().trim();
+            final String pctCode = TaxValidator.validatePctCode(request.getPctCode());
             if (productRepository.existsByStoreIdAndPctCodeIgnoreCaseAndIdNot(storeId, pctCode, id)) {
                 throw new ConflictException("A product with this pctCode already exists");
             }
             product.setPctCode(pctCode);
+            targetPctCode = pctCode;
+            pctChanged = true;
         }
+
+        if (pctChanged || unitChanged) {
+            hsUomSchedule.validatePermitted(targetPctCode, unit);
+        }
+
         if (request.getDescription() != null) {
             product.setDescription(request.getDescription());
         }
         if (request.getUnitPrice() != null) {
             product.setUnitPrice(request.getUnitPrice().setScale(2));
         }
-        if (request.getUnitOfMeasureId() != null
-                && !request.getUnitOfMeasureId().equals(product.getUnitsOfMeasure().getId())) {
-            final UnitsOfMeasure unit = requireActiveUnit(request.getUnitOfMeasureId());
-            requireQuantityAllowedFor(unit, product.getStockQuantity(), "stockQuantity");
-            product.setUnitsOfMeasure(unit);
+
+        TaxBasis taxBasis = product.getTaxBasis();
+        if (request.getTaxBasis() != null) {
+            taxBasis = request.getTaxBasis();
+            product.setTaxBasis(taxBasis);
+        }
+
+        BigDecimal retailPrice = product.getRetailPrice();
+        if (request.getRetailPrice() != null) {
+            retailPrice = request.getRetailPrice().setScale(2);
+            product.setRetailPrice(retailPrice);
+        }
+
+        if (taxBasis == TaxBasis.RETAIL_PRICE) {
+            if (retailPrice == null || retailPrice.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new BadRequestException("retailPrice must be greater than zero when taxBasis is RETAIL_PRICE");
+            }
+        } else if (retailPrice != null && retailPrice.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BadRequestException("retailPrice must be >= 0");
+        }
+
+        if (request.getTaxClassification() != null) {
+            product.setTaxClassification(request.getTaxClassification());
+        }
+        if (request.getSroScheduleNo() != null) {
+            product.setSroScheduleNo(trimToNull(request.getSroScheduleNo()));
+        }
+        if (request.getFedApplicable() != null) {
+            product.setFedApplicable(request.getFedApplicable());
+        }
+        if (request.getFedRate() != null) {
+            if (request.getFedRate().compareTo(BigDecimal.ZERO) < 0) {
+                throw new BadRequestException("fedRate must be >= 0");
+            }
+            product.setFedRate(request.getFedRate().setScale(4));
+        }
+        if (request.getFedCalculationType() != null) {
+            product.setFedCalculationType(request.getFedCalculationType());
         }
         if (request.getTaxCategoryIds() != null) {
             product.setTaxCategories(resolveTaxCategories(request.getTaxCategoryIds(), storeId));
@@ -393,6 +480,13 @@ public class ProductService {
         dto.setUnitPrice(product.getUnitPrice());
         dto.setStockQuantity(product.getStockQuantity());
         dto.setStatus(product.getStatus());
+        dto.setTaxBasis(product.getTaxBasis());
+        dto.setRetailPrice(product.getRetailPrice());
+        dto.setTaxClassification(product.getTaxClassification());
+        dto.setSroScheduleNo(product.getSroScheduleNo());
+        dto.setFedApplicable(product.getFedApplicable());
+        dto.setFedRate(product.getFedRate());
+        dto.setFedCalculationType(product.getFedCalculationType());
         dto.setUnitOfMeasureId(product.getUnitsOfMeasure().getId());
         dto.setTaxCategoryIds(product.getTaxCategories().stream().map(TaxCategory::getId)
                 .collect(Collectors.toCollection(java.util.TreeSet::new)));

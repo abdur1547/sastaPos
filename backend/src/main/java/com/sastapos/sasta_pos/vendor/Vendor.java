@@ -53,6 +53,20 @@ public class Vendor {
     @Column(columnDefinition = "text")
     private String address;
 
+    @Column(nullable = false)
+    private Boolean isWithholdingAgent = false;
+
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private com.sastapos.sasta_pos.customer.AtlStatus atlStatus = com.sastapos.sasta_pos.customer.AtlStatus.ACTIVE;
+
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private VendorType vendorType = VendorType.DISTRIBUTOR;
+
+    @Column(nullable = false, length = 10)
+    private String provinceCode = "PB";
+
     /** Positive: vendor owes the store (advance); negative: the store owes the vendor. */
     @Column(nullable = false, precision = 18, scale = 2)
     private BigDecimal accountBalance = BigDecimal.ZERO.setScale(2);

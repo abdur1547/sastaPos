@@ -52,4 +52,23 @@ public class CreateProductRequestDTO extends StrictRequestDTO {
     @Size(max = 50)
     private Set<@NotNull UUID> taxCategoryIds;
 
+    private com.sastapos.sasta_pos.product.TaxBasis taxBasis;
+
+    @DecimalMin("0.00")
+    @Digits(integer = 16, fraction = 2)
+    private BigDecimal retailPrice;
+
+    private com.sastapos.sasta_pos.product.TaxClassification taxClassification;
+
+    @Size(max = 100)
+    private String sroScheduleNo;
+
+    private Boolean fedApplicable;
+
+    @DecimalMin("0.0000")
+    @Digits(integer = 14, fraction = 4)
+    private BigDecimal fedRate;
+
+    private com.sastapos.sasta_pos.product.FedCalculationType fedCalculationType;
+
 }

@@ -87,5 +87,55 @@ class UpdateVendorApiTests extends VendorApiTestBase {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
 
+    @Test
+    void shouldUpdateWithholdingProfile() {
+        final StoreOwner owner = createStore();
+        final UUID vendorId = createVendor(owner.token());
+
+        final String updateBody = """
+                {
+                    "isWithholdingAgent": true,
+                    "atlStatus": "INACTIVE",
+                    "vendorType": "MANUFACTURER",
+                    "provinceCode": "KP"
+                }
+                """;
+
+        final ResponseEntity<String> response = patchJson(vendorUrl(vendorId), updateBody, owner.token());
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        final Map<String, Object> vendor = JsonPath.read(response.getBody(), "$");
+        assertThat(vendor).containsEntry("isWithholdingAgent", true)
+                .containsEntry("atlStatus", "INACTIVE")
+                .containsEntry("vendorType", "MANUFACTURER")
+                .containsEntry("provinceCode", "KP");
+    }
+
+    @Test
+    void shouldRejectInvalidProvinceCodeOnUpdate() {
+        final StoreOwner owner = createStore();
+        final UUID vendorId = createVendor(owner.token());
+
+        final ResponseEntity<String> response = patchJson(vendorUrl(vendorId), "{\"provinceCode\": \"BAD\"}", owner.token());
+        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "Invalid province code 'BAD'");
+    }
+
+    @Test
+    void shouldRejectInvalidNtnOnUpdate() {
+        final StoreOwner owner = createStore();
+        final UUID vendorId = createVendor(owner.token());
+
+        final ResponseEntity<String> response = patchJson(vendorUrl(vendorId), "{\"ntn\": \"BAD\"}", owner.token());
+        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "Invalid NTN format 'BAD'. Expected 7-8 numeric digits (e.g. 1234567-8)");
+    }
+
+    @Test
+    void shouldRejectInvalidStrnOnUpdate() {
+        final StoreOwner owner = createStore();
+        final UUID vendorId = createVendor(owner.token());
+
+        final ResponseEntity<String> response = patchJson(vendorUrl(vendorId), "{\"strn\": \"BAD\"}", owner.token());
+        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "Invalid STRN format 'BAD'. Expected 7 to 13 digits (e.g. 9876543-2 or 3277876123456)");
+    }
+
 }
 

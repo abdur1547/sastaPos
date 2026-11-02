@@ -63,6 +63,23 @@ public class Store {
     @Enumerated(EnumType.STRING)
     private RowStatus status;
 
+    @Column
+    private String strn;
+
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private com.sastapos.sasta_pos.vendor.TaxRegistrationStatus salesTaxRegistrationStatus = com.sastapos.sasta_pos.vendor.TaxRegistrationStatus.UNREGISTERED;
+
+    @Column(nullable = false)
+    @Enumerated(EnumType.STRING)
+    private TaxpayerCategory taxpayerCategory = TaxpayerCategory.INDIVIDUAL;
+
+    @Column(nullable = false, length = 10)
+    private String sellerProvinceCode = "PB";
+
+    @Column(nullable = false)
+    private Boolean isWithholdingAgent = false;
+
     @OneToMany(mappedBy = "store")
     private Set<User> users = new HashSet<>();
 

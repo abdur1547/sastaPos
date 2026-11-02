@@ -29,7 +29,16 @@ class CreateCustomerApiTests extends CustomerApiTestBase {
         final Map<String, Object> customer = JsonPath.read(response.getBody(), "$");
         assertCustomerShape(customer);
         assertThat(customer).containsEntry("name", name).containsEntry("phoneNumber", null)
-                .containsEntry("ntn", null).containsEntry("status", "ACTIVE")
+                .containsEntry("ntn", null)
+                .containsEntry("strn", null)
+                .containsEntry("cnic", null)
+                .containsEntry("salesTaxRegistrationStatus", "UNREGISTERED")
+                .containsEntry("buyerType", "BUSINESS")
+                .containsEntry("isWithholdingAgent", false)
+                .containsEntry("atlStatus", "ACTIVE")
+                .containsEntry("provinceCode", "PB")
+                .containsEntry("address", null)
+                .containsEntry("status", "ACTIVE")
                 .containsEntry("storeId", owner.storeId().toString());
         assertDecimal(response.getBody(), "$.accountBalance", "0");
         assertThat((String) customer.get("createdAt")).isNotBlank();
@@ -169,6 +178,66 @@ class CreateCustomerApiTests extends CustomerApiTestBase {
         assertThat(postJson(CUSTOMERS_URL, customerJson("Reserved"), owner.token()).getStatusCode())
                 .isEqualTo(HttpStatus.CONFLICT);
         assertThat(requireCustomerById(id).getStatus()).isEqualTo(RowStatus.INACTIVE);
+    }
+
+    @Test
+    void shouldCreateCustomerWithFullTaxProfile() {
+        final StoreOwner owner = createStore();
+        final String body = """
+                {
+                    "name": "Wholesale Buyer Ltd",
+                    "salesTaxRegistrationStatus": "REGISTERED",
+                    "strn": "32-77-8761-234-56",
+                    "ntn": "1234567-8",
+                    "cnic": "35201-1234567-1",
+                    "buyerType": "BUSINESS",
+                    "isWithholdingAgent": true,
+                    "atlStatus": "ACTIVE",
+                    "provinceCode": "SD",
+                    "address": "Karachi Industrial Area"
+                }
+                """;
+        final ResponseEntity<String> response = postJson(CUSTOMERS_URL, body, owner.token());
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        final Map<String, Object> customer = JsonPath.read(response.getBody(), "$");
+        assertCustomerShape(customer);
+        assertThat(customer).containsEntry("name", "Wholesale Buyer Ltd")
+                .containsEntry("salesTaxRegistrationStatus", "REGISTERED")
+                .containsEntry("strn", "32-77-8761-234-56")
+                .containsEntry("ntn", "1234567-8")
+                .containsEntry("cnic", "35201-1234567-1")
+                .containsEntry("buyerType", "BUSINESS")
+                .containsEntry("isWithholdingAgent", true)
+                .containsEntry("atlStatus", "ACTIVE")
+                .containsEntry("provinceCode", "SD")
+                .containsEntry("address", "Karachi Industrial Area");
+    }
+
+    @Test
+    void shouldRejectRegisteredCustomerWithoutStrn() {
+        final StoreOwner owner = createStore();
+        final String body = """
+                {"name": "No Strn", "salesTaxRegistrationStatus": "REGISTERED"}""";
+        final ResponseEntity<String> response = postJson(CUSTOMERS_URL, body, owner.token());
+        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "STRN is required when salesTaxRegistrationStatus is REGISTERED");
+    }
+
+    @Test
+    void shouldRejectInvalidCnic() {
+        final StoreOwner owner = createStore();
+        final String body = """
+                {"name": "Bad Cnic", "cnic": "12345"}""";
+        final ResponseEntity<String> response = postJson(CUSTOMERS_URL, body, owner.token());
+        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "CNIC must be exactly 13 numeric digits (e.g. 35202-1234567-1 or 3520212345671)");
+    }
+
+    @Test
+    void shouldRejectInvalidProvinceCode() {
+        final StoreOwner owner = createStore();
+        final String body = """
+                {"name": "Bad Province", "provinceCode": "INVALID"}""";
+        final ResponseEntity<String> response = postJson(CUSTOMERS_URL, body, owner.token());
+        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "Invalid province code 'INVALID'");
     }
 
 }

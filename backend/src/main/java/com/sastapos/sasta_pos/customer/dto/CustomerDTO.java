@@ -17,6 +17,14 @@ public class CustomerDTO {
     private String name;
     private String phoneNumber;
     private String ntn;
+    private String strn;
+    private String cnic;
+    private com.sastapos.sasta_pos.vendor.TaxRegistrationStatus salesTaxRegistrationStatus;
+    private com.sastapos.sasta_pos.customer.BuyerType buyerType;
+    private Boolean isWithholdingAgent;
+    private com.sastapos.sasta_pos.customer.AtlStatus atlStatus;
+    private String provinceCode;
+    private String address;
 
     @Schema(description = "> 0: customer owes the store; < 0: store owes the customer; 0: settled")
     private BigDecimal accountBalance;
