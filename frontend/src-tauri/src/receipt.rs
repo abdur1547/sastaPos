@@ -112,6 +112,16 @@ pub struct ReceiptData {
   tax_minor: ReceiptNumber,
   paid_minor: ReceiptNumber,
   pub is_copy: bool,
+  #[serde(default)]
+  pub fbr_invoice_number: Option<String>,
+  #[serde(default)]
+  pub fbr_status: Option<String>,
+  #[serde(default)]
+  pub is_provisional: Option<bool>,
+  #[serde(default)]
+  pub pos_strn: Option<String>,
+  #[serde(default)]
+  pub qr_code_data: Option<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -310,6 +320,28 @@ pub fn render(data: &ReceiptData, config: &ReceiptConfig) -> Result<ReceiptLayou
     &format!("{} {}", data.currency, amount(balance)),
     columns,
   );
+  if let Some(status) = &data.fbr_status {
+    lines.push("-".repeat(columns));
+    if data.is_provisional.unwrap_or(false) {
+      for line in wrap("*** PROVISIONAL FISCAL INVOICE ***", columns) {
+        lines.push(format!("{}{line}", " ".repeat((columns.saturating_sub(line.len())) / 2)));
+      }
+      lines.extend(wrap(&format!("Status: {status} (Awaiting Sync)"), columns));
+    } else {
+      for line in wrap("*** OFFICIAL FBR FISCAL INVOICE ***", columns) {
+        lines.push(format!("{}{line}", " ".repeat((columns.saturating_sub(line.len())) / 2)));
+      }
+      if let Some(inv) = &data.fbr_invoice_number {
+        lines.extend(wrap(&format!("FBR Inv #: {inv}"), columns));
+      }
+    }
+    if let Some(strn) = &data.pos_strn {
+      lines.extend(wrap(&format!("POS STRN: {strn}"), columns));
+    }
+    if let Some(qr) = &data.qr_code_data {
+      lines.extend(wrap(&format!("QR: {qr}"), columns));
+    }
+  }
   if !config.footer.is_empty() {
     lines.push(String::new());
     lines.extend(wrap(&config.footer, columns));
@@ -350,6 +382,11 @@ mod tests {
         tax_minor: 500.into(),
         paid_minor: 10000.into(),
         is_copy: false,
+        fbr_invoice_number: None,
+        fbr_status: None,
+        is_provisional: None,
+        pos_strn: None,
+        qr_code_data: None,
       },
       ReceiptConfig {
         version: 1,
@@ -507,5 +544,44 @@ mod tests {
       .any(|line| { line.as_str().unwrap().contains("PKR 246.00") }));
     args["config"]["version"] = serde_json::json!(2);
     assert!(invoke(args).is_err());
+  }
+
+  #[test]
+  fn renders_official_fbr_fiscal_addendum_when_accepted() {
+    let (mut data, config) = fixture();
+    data.fbr_status = Some("ACCEPTED".into());
+    data.is_provisional = Some(false);
+    data.fbr_invoice_number = Some("FBR-2026-INV-998811".into());
+    data.pos_strn = Some("1234567890123".into());
+    data.qr_code_data = Some("FBR_INV:FBR-2026-INV-998811|STRN:1234567890123|TOTAL:246.00".into());
+
+    let layout = render(&data, &config).unwrap();
+    let text = layout.lines.join("\n");
+    assert!(text.contains("OFFICIAL FBR FISCAL INVOICE"), "Expected official FBR header");
+    assert!(text.contains("FBR Inv #: FBR-2026-INV-998811"), "Expected FBR invoice number");
+    assert!(text.contains("POS STRN: 1234567890123"), "Expected POS STRN");
+    assert!(text.contains("QR:"), "Expected QR code label");
+    assert!(text.contains("FBR_INV:"), "Expected QR code payload prefix");
+    assert!(text.contains("FBR-2026-INV-998811"), "Expected QR payload to contain invoice id");
+    assert!(!text.contains("PROVISIONAL"), "Accepted invoice must not be marked provisional");
+  }
+
+  #[test]
+  fn renders_provisional_fiscal_addendum_when_unaccepted_or_offline() {
+    let (mut data, config) = fixture();
+    data.fbr_status = Some("READY".into());
+    data.is_provisional = Some(true);
+    data.pos_strn = Some("1234567890123".into());
+    data.qr_code_data = Some("PROVISIONAL_FBR|INV:SAMPLE-001|STRN:1234567890123|STATUS:READY".into());
+
+    let layout = render(&data, &config).unwrap();
+    let text = layout.lines.join("\n");
+    assert!(text.contains("PROVISIONAL FISCAL INVOICE"), "Expected provisional header");
+    assert!(text.contains("Status: READY (Awaiting Sync)"), "Expected awaiting sync status");
+    assert!(text.contains("POS STRN: 1234567890123"), "Expected POS STRN");
+    assert!(text.contains("QR:"), "Expected provisional QR label");
+    assert!(text.contains("PROVISIONAL_FBR|"), "Expected provisional QR prefix");
+    assert!(text.contains("INV:SAMPLE-001"), "Expected QR payload to contain local invoice");
+    assert!(!text.contains("OFFICIAL FBR FISCAL INVOICE"), "Provisional invoice must not claim official acceptance");
   }
 }

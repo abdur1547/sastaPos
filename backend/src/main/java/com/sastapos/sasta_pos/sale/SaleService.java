@@ -5,6 +5,13 @@ import com.sastapos.sasta_pos.customer.Customer;
 import com.sastapos.sasta_pos.customer.CustomerService;
 import com.sastapos.sasta_pos.events.BeforeDeleteStore;
 import com.sastapos.sasta_pos.events.BeforeDeleteUser;
+import com.sastapos.sasta_pos.fbr.FbrActionCommand;
+import com.sastapos.sasta_pos.fbr.FbrActionCommandRepository;
+import com.sastapos.sasta_pos.fbr.FbrDocument;
+import com.sastapos.sasta_pos.fbr.FbrDocumentRepository;
+import com.sastapos.sasta_pos.fbr.FbrDocumentService;
+import com.sastapos.sasta_pos.fbr.FbrDocumentState;
+import com.sastapos.sasta_pos.fbr.FbrReservationStatus;
 import com.sastapos.sasta_pos.ledger_entry.LedgerEntry;
 import com.sastapos.sasta_pos.ledger_entry.LedgerEntryMapper;
 import com.sastapos.sasta_pos.ledger_entry.LedgerEntryService;
@@ -53,6 +60,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -94,6 +102,9 @@ public class SaleService {
     private final SaleMapper saleMapper;
     private final SaleSummaryQuery saleSummaryQuery;
     private final EntityManager entityManager;
+    private final FbrDocumentRepository fbrDocumentRepository;
+    private final FbrActionCommandRepository fbrActionCommandRepository;
+    private final FbrDocumentService fbrDocumentService;
 
     @Transactional(readOnly = true)
     public PageResponse<SaleDTO> findAll(final User user, final SaleFilter filter, final int page,
@@ -231,6 +242,56 @@ public class SaleService {
         if (reason.isEmpty()) {
             throw new BadRequestException("voidReason must not be blank");
         }
+
+        // FBR Void/Reversal Gate (UC 14e, UC 5b, Plan 6.6)
+        final Optional<FbrDocument> fbrDocOpt = fbrDocumentRepository.findSaleDocument(store.getId(), sale.getId());
+        if (fbrDocOpt.isPresent()) {
+            final FbrDocument fbrDoc = fbrDocOpt.get();
+            if (fbrDoc.getState() == FbrDocumentState.SENDING || fbrDoc.getState() == FbrDocumentState.OUTCOME_UNKNOWN) {
+                throw new ConflictException("Sale FBR submission is in " + fbrDoc.getState()
+                        + " state. Must be resolved/reconciled before voiding.");
+            }
+            if (fbrDoc.getState() == FbrDocumentState.ACCEPTED) {
+                if (request.getReservationId() == null) {
+                    throw new ConflictException("Sale has an accepted FBR invoice (" + fbrDoc.getFbrInvoiceId()
+                            + "). An online void reservation (VOID_PREPARE) is required to generate a fiscal reversal.");
+                }
+                final FbrActionCommand reservation = fbrActionCommandRepository.findByReservationIdAndStoreId(
+                                request.getReservationId(), store.getId())
+                        .orElseThrow(() -> new NotFoundException("Invalid void reservation ID: " + request.getReservationId()));
+                if (reservation.getDocument() == null || !reservation.getDocument().getId().equals(fbrDoc.getId())) {
+                    throw new ConflictException("Void reservation does not match this sale's FBR invoice");
+                }
+                if (reservation.getReservationStatus() != FbrReservationStatus.ACTIVE) {
+                    throw new ConflictException("Void reservation is not ACTIVE (status: " + reservation.getReservationStatus() + ")");
+                }
+                if (reservation.getReservedDocumentVersion() != null
+                        && !reservation.getReservedDocumentVersion().equals(fbrDoc.getStateVersion())) {
+                    throw new ConflictException("Void reservation document version is stale");
+                }
+                reservation.setReservationStatus(FbrReservationStatus.CONSUMED);
+                reservation.setProcessedAt(OffsetDateTime.now());
+                fbrActionCommandRepository.save(reservation);
+
+                // Generate verified, separately linked FBR reversal document (Debit/Credit Note)
+                fbrDocumentService.createReversalDocument(sale, fbrDoc, reason, user, request.getBusinessOperationId());
+            } else if (fbrDoc.getState() != FbrDocumentState.CANCELLED_BEFORE_SEND
+                    && fbrDoc.getState() != FbrDocumentState.NOT_REGISTERED
+                    && fbrDoc.getState() != FbrDocumentState.REPORTING_OFF
+                    && fbrDoc.getState() != FbrDocumentState.EVIDENCE_ONLY) {
+                // Document is unaccepted (READY, PAUSED, FAILED_NOT_SENT, REJECTED, NEEDS_ATTENTION)
+                if (request.getReservationId() != null) {
+                    fbrActionCommandRepository.findByReservationIdAndStoreId(request.getReservationId(), store.getId())
+                            .ifPresent(res -> {
+                                res.setReservationStatus(FbrReservationStatus.CONSUMED);
+                                res.setProcessedAt(OffsetDateTime.now());
+                                fbrActionCommandRepository.save(res);
+                            });
+                }
+                fbrDocumentService.cancelUnacceptedDocument(fbrDoc, reason);
+            }
+        }
+
         final List<StockMovement> movements = new ArrayList<>();
         final List<LedgerEntry> entries = new ArrayList<>();
         if (sale.getStatus() == SaleStatus.COMPLETED) {

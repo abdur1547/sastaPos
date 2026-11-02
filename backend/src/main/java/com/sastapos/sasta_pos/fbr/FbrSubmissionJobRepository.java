@@ -18,6 +18,8 @@ public interface FbrSubmissionJobRepository extends JpaRepository<FbrSubmissionJ
 
     Optional<FbrSubmissionJob> findFirstByDocumentIdAndStatusIn(UUID documentId, Collection<FbrJobStatus> statuses);
 
+    List<FbrSubmissionJob> findByDocumentIdAndStatusIn(UUID documentId, Collection<FbrJobStatus> statuses);
+
     List<FbrSubmissionJob> findByStoreIdAndStatus(UUID storeId, FbrJobStatus status);
 
     @Query(value = """

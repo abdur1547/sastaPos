@@ -29,6 +29,11 @@ export interface ReceiptData {
   readonly taxMinor: number;
   readonly paidMinor: number;
   readonly isCopy: boolean;
+  readonly fbrInvoiceNumber?: string | null;
+  readonly fbrStatus?: string | null;
+  readonly isProvisional?: boolean | null;
+  readonly posStrn?: string | null;
+  readonly qrCodeData?: string | null;
 }
 
 export interface ReceiptLayout {
