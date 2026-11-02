@@ -14,6 +14,7 @@ interface ProductRow {
   readonly name: string;
   readonly sku: string | null;
   readonly barcode: string | null;
+  readonly pct_code: string | null;
   readonly unit_price: string;
   readonly stock_quantity: string | null;
   readonly allows_fraction: number | null;
@@ -39,7 +40,7 @@ interface DraftRow {
 
 // Sums every linked tax category rate, exactly like the backend's SaleCalculator.
 const PRODUCT_SELECT = `
-  SELECT p.id, p.name, p.sku, p.barcode, p.unit_price, p.stock_quantity,
+  SELECT p.id, p.name, p.sku, p.barcode, p.pct_code, p.unit_price, p.stock_quantity,
          u.allows_fraction AS allows_fraction, u.name AS unit_name,
          COALESCE((SELECT SUM(CAST(t.rate AS REAL))
                    FROM product_tax_categories ptc
@@ -54,6 +55,7 @@ export function mapProduct(row: ProductRow): SellProduct {
     name: row.name,
     sku: row.sku,
     barcode: row.barcode,
+    pctCode: (row.pct_code as string) ?? null,
     unitPrice: row.unit_price,
     stockQuantity: row.stock_quantity ?? "0",
     allowsFraction: Boolean(row.allows_fraction),

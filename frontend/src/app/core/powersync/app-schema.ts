@@ -4,6 +4,11 @@ import { column, Schema, Table } from '@powersync/common';
 const stores = new Table({
   name: column.text,
   ntn: column.text,
+  strn: column.text,
+  sales_tax_registration_status: column.text,
+  taxpayer_category: column.text,
+  seller_province_code: column.text,
+  is_withholding_agent: column.integer,
   address: column.text,
   currency_code: column.text,
   timezone: column.text,
@@ -169,6 +174,14 @@ const customers = new Table(
     name: column.text,
     phone_number: column.text,
     ntn: column.text,
+    strn: column.text,
+    cnic: column.text,
+    sales_tax_registration_status: column.text,
+    buyer_type: column.text,
+    is_withholding_agent: column.integer,
+    atl_status: column.text,
+    address: column.text,
+    province_code: column.text,
     account_balance: column.text,
     status: column.text,
     store_id: column.text,
@@ -253,6 +266,18 @@ const sales = new Table(
     status: column.text,
     total_paid: column.text,
     remaining: column.text,
+    further_tax_amount: column.text,
+    extra_tax_amount: column.text,
+    fed_amount: column.text,
+    sales_tax_withheld_amount: column.text,
+    income_tax_withheld_amount: column.text,
+    net_payable_amount: column.text,
+    tax_pricing_mode: column.text,
+    customer_registration_status_snapshot: column.text,
+    customer_strn_snapshot: column.text,
+    customer_ntn_cnic_snapshot: column.text,
+    store_registration_status_snapshot: column.text,
+    store_strn_snapshot: column.text,
     description: column.text,
     void_reason: column.text,
     voided_at: column.text,
@@ -281,6 +306,27 @@ const saleItems = new Table(
     tax_rate: column.text,
     taxable_amount: column.text,
     line_total: column.text,
+    pct_code: column.text,
+    uo_m: column.text,
+    tax_mode: column.text,
+    tax_basis: column.text,
+    retail_price: column.text,
+    tax_base: column.text,
+    discount_amount: column.text,
+    sales_tax_rate: column.text,
+    sales_tax_amount: column.text,
+    further_tax_rate: column.text,
+    further_tax_amount: column.text,
+    extra_tax_rate: column.text,
+    extra_tax_amount: column.text,
+    fed_rate: column.text,
+    fed_amount: column.text,
+    sales_tax_withheld_amount: column.text,
+    income_tax_withheld_amount: column.text,
+    total_tax_amount: column.text,
+    tax_classification: column.text,
+    sro_schedule_no: column.text,
+    fbr_quantity: column.text,
     sale_id: column.text,
     product_id: column.text,
     date_created: column.text,
@@ -362,6 +408,76 @@ const businessSettings = new Table({
   last_updated: column.text,
 });
 
+// FBR Phase 5: Local reporting intents captured at checkout
+const fbrReportingIntents = new Table(
+  {
+    store_id: column.text,
+    source_kind: column.text,
+    sale_id: column.text,
+    purchase_id: column.text,
+    return_id: column.text,
+    origin_terminal_id: column.text,
+    original_actor_id: column.text,
+    business_operation_id: column.text,
+    source_snapshot_json: column.text,
+    source_hash: column.text,
+    snapshot_schema_version: column.integer,
+    posting_config_json: column.text,
+    posting_config_version: column.integer,
+    posting_dispatch_generation: column.integer,
+    eligibility_proposal: column.text,
+    eligibility_reason: column.text,
+    environment: column.text,
+    taxpayer_identity: column.text,
+    created_at: column.text,
+  },
+  {
+    indexes: {
+      fbr_intents_store: ['store_id'],
+      fbr_intents_sale: ['sale_id'],
+      fbr_intents_operation: ['business_operation_id'],
+    },
+  },
+);
+
+// FBR Phase 5: Backend-owned canonical reporting documents downloaded read-only
+const fbrDocuments = new Table(
+  {
+    store_id: column.text,
+    intent_id: column.text,
+    source_kind: column.text,
+    sale_id: column.text,
+    purchase_id: column.text,
+    return_id: column.text,
+    original_document_id: column.text,
+    origin_terminal_id: column.text,
+    original_actor_id: column.text,
+    source_snapshot_json: column.text,
+    source_hash: column.text,
+    snapshot_schema_version: column.integer,
+    posting_config_json: column.text,
+    contract_profile: column.text,
+    eligibility: column.text,
+    environment: column.text,
+    taxpayer_identity: column.text,
+    state: column.text,
+    state_version: column.integer,
+    fbr_invoice_id: column.text,
+    fbr_dated_raw: column.text,
+    accepted_at: column.text,
+    created_at: column.text,
+    updated_at: column.text,
+  },
+  {
+    indexes: {
+      fbr_documents_store: ['store_id'],
+      fbr_documents_intent: ['intent_id'],
+      fbr_documents_sale: ['sale_id'],
+      fbr_documents_state: ['state'],
+    },
+  },
+);
+
 export const AppSchema = new Schema({
   stores,
   users,
@@ -381,6 +497,8 @@ export const AppSchema = new Schema({
   payments,
   ledger_entries: ledgerEntries,
   business_settings: businessSettings,
+  fbr_reporting_intents: fbrReportingIntents,
+  fbr_documents: fbrDocuments,
 });
 
 export type Database = (typeof AppSchema)['types'];
@@ -399,3 +517,5 @@ export type SaleRecord = Database['sales'];
 export type SaleItemRecord = Database['sale_items'];
 export type PaymentRecord = Database['payments'];
 export type LedgerEntryRecord = Database['ledger_entries'];
+export type FbrReportingIntentRecord = Database['fbr_reporting_intents'];
+export type FbrDocumentRecord = Database['fbr_documents'];

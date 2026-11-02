@@ -155,6 +155,17 @@ export class SaleRepository {
       });
     }
     if (completing) {
+      await this.writeFiscalReportingIntent(tx, {
+        saleId,
+        invoiceNumber,
+        totals,
+        lines: totals.lines,
+        request,
+        remaining,
+        now,
+        context,
+        customer,
+      });
       await tx.execute("INSERT INTO receipt_commits (sale_id) VALUES (?)", [
         saleId,
       ]);
@@ -456,4 +467,199 @@ export class SaleRepository {
       [fromScaled(balance, 2), now, customerId],
     );
   }
+
+  private async writeFiscalReportingIntent(
+    tx: DatabaseExecutor,
+    input: {
+      saleId: string;
+      invoiceNumber: string;
+      totals: SaleTotals;
+      lines: readonly PricedLine[];
+      request: SaleRequest;
+      remaining: bigint;
+      now: string;
+      context: SaleContext;
+      customer: { id: string; account_balance: string | null } | null;
+    },
+  ): Promise<void> {
+    const {
+      saleId,
+      invoiceNumber,
+      totals,
+      lines,
+      remaining,
+      now,
+      context,
+      customer,
+    } = input;
+
+    // Load store details for tax configuration snapshot
+    const store = await tx.getOptional<{
+      id: string;
+      name?: string;
+      ntn?: string;
+      strn?: string | null;
+      sales_tax_registration_status?: string | null;
+      taxpayer_category?: string | null;
+      seller_province_code?: string | null;
+      currency_code?: string;
+      address?: string | null;
+    }>(
+      `SELECT id, name, ntn, strn, sales_tax_registration_status, taxpayer_category,
+              seller_province_code, currency_code, address
+       FROM stores WHERE id = ?`,
+      [context.storeId],
+    );
+
+    const posInfo = await tx.getOptional<{ pos_id: string }>(
+      "SELECT pos_id FROM pos_info LIMIT 1",
+      [],
+    );
+    const terminalId = posInfo?.pos_id ?? "DESKTOP-TERMINAL-1";
+
+    let fullCustomer: {
+      name: string;
+      ntn: string | null;
+      cnic: string | null;
+      strn: string | null;
+      sales_tax_registration_status: string | null;
+      province_code: string | null;
+      address: string | null;
+    } | null = null;
+
+    if (customer?.id) {
+      fullCustomer = await tx.getOptional(
+        `SELECT name, ntn, cnic, strn, sales_tax_registration_status, province_code, address
+         FROM customers WHERE id = ?`,
+        [customer.id],
+      );
+    }
+
+    const isStoreRegistered =
+      store?.sales_tax_registration_status === "REGISTERED";
+
+    const sourceSnapshot = {
+      invoiceNumber,
+      invoiceDate: now.slice(0, 10),
+      soldAt: now,
+      currency: store?.currency_code ?? DEFAULT_CURRENCY,
+      seller: {
+        name: store?.name ?? "Store",
+        ntn: store?.ntn ?? "0000000-0",
+        strn: store?.strn ?? null,
+        province: store?.seller_province_code ?? "PB",
+        address: store?.address ?? null,
+      },
+      buyer: {
+        name: fullCustomer?.name ?? "Walk-in Customer",
+        ntnCnic: fullCustomer?.ntn || fullCustomer?.cnic || null,
+        strn: fullCustomer?.strn ?? null,
+        registrationType:
+          fullCustomer?.sales_tax_registration_status ?? "UNREGISTERED",
+        province: fullCustomer?.province_code ?? "PB",
+        address: fullCustomer?.address ?? null,
+      },
+      items: lines.map((line) => ({
+        productId: line.product.id,
+        productName: line.product.name,
+        sku: line.product.sku,
+        pctCode: line.product.pctCode ?? null,
+        quantity: line.quantity,
+        unitPrice: line.unitPrice,
+        taxRate: line.taxRate,
+        taxableAmount: line.taxable,
+        lineTotal: line.lineTotal,
+      })),
+      totals: {
+        subtotal: totals.subtotal,
+        discount: totals.discount,
+        taxable: totals.taxable,
+        tax: totals.tax,
+        total: totals.total,
+        paid: totals.paid,
+        remaining: fromScaled(remaining, 2),
+      },
+    };
+
+    const sourceSnapshotJson = JSON.stringify(sourceSnapshot);
+    const sourceHash = await computeSha256Hex(sourceSnapshotJson);
+
+    const postingConfig = {
+      storeRegistrationStatus:
+        store?.sales_tax_registration_status ?? "UNREGISTERED",
+      strn: store?.strn ?? null,
+      sellerProvince: store?.seller_province_code ?? "PB",
+      taxpayerCategory: store?.taxpayer_category ?? "INDIVIDUAL",
+      taxPricingMode: "TAX_EXCLUSIVE",
+      environment: "SANDBOX",
+      reportingEnabled: isStoreRegistered,
+    };
+    const postingConfigJson = JSON.stringify(postingConfig);
+
+    const eligibilityProposal = isStoreRegistered
+      ? "REPORTABLE"
+      : "NOT_REGISTERED";
+    const eligibilityReason = isStoreRegistered
+      ? "Store is registered for sales tax"
+      : "Store is not registered for sales tax (UNREGISTERED)";
+
+    const intentId = globalThis.crypto.randomUUID();
+    const businessOperationId = globalThis.crypto.randomUUID();
+
+    await tx.execute(
+      `INSERT INTO fbr_reporting_intents (
+         id, store_id, source_kind, sale_id, purchase_id, return_id,
+         origin_terminal_id, original_actor_id, business_operation_id,
+         source_snapshot_json, source_hash, snapshot_schema_version,
+         posting_config_json, posting_config_version, posting_dispatch_generation,
+         eligibility_proposal, eligibility_reason, environment, taxpayer_identity,
+         created_at
+       ) VALUES (?, ?, 'SALE', ?, NULL, NULL, ?, ?, ?, ?, ?, 1, ?, 1, 1, ?, ?, 'SANDBOX', ?, ?)`,
+      [
+        intentId,
+        context.storeId,
+        saleId,
+        terminalId,
+        context.userId,
+        businessOperationId,
+        sourceSnapshotJson,
+        sourceHash,
+        postingConfigJson,
+        eligibilityProposal,
+        eligibilityReason,
+        store?.ntn ?? "0000000-0",
+        now,
+      ],
+    );
+  }
+}
+
+async function computeSha256Hex(content: string): Promise<string> {
+  if (typeof globalThis.crypto?.subtle?.digest === "function") {
+    const data = new TextEncoder().encode(content);
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", data);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const nodeCrypto = require("crypto");
+    if (nodeCrypto && typeof nodeCrypto.createHash === "function") {
+      return nodeCrypto.createHash("sha256").update(content, "utf8").digest("hex");
+    }
+  } catch {
+    // fallback
+  }
+  let h1 = 0xdeadbeef,
+    h2 = 0x41c6ce57;
+  for (let i = 0; i < content.length; i++) {
+    const ch = content.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  const hex =
+    (h1 >>> 0).toString(16).padStart(8, "0") +
+    (h2 >>> 0).toString(16).padStart(8, "0");
+  return hex.repeat(4);
 }

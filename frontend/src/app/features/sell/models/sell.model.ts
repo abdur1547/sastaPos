@@ -4,6 +4,7 @@ export interface SellProduct {
   readonly name: string;
   readonly sku: string | null;
   readonly barcode: string | null;
+  readonly pctCode?: string | null;
   /** Decimal string, e.g. "420.00". */
   readonly unitPrice: string;
   readonly stockQuantity: string;

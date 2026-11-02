@@ -136,6 +136,18 @@ public abstract class AuthApiTestBase {
     protected PasswordResetTokenRepository passwordResetTokenRepository;
 
     @Autowired
+    protected com.sastapos.sasta_pos.fbr.FbrSubmissionJobRepository fbrSubmissionJobRepository;
+
+    @Autowired
+    protected com.sastapos.sasta_pos.fbr.FbrDocumentRepository fbrDocumentRepository;
+
+    @Autowired
+    protected com.sastapos.sasta_pos.fbr.FbrReportingIntentRepository fbrReportingIntentRepository;
+
+    @Autowired
+    protected com.sastapos.sasta_pos.sync.SyncTransactionRepository syncTransactionRepository;
+
+    @Autowired
     protected RecordingPasswordResetNotifier passwordResetNotifier;
 
     protected static final Set<String> STATUTORY_TAX_CATEGORY_CODES = java.util.Set.of(
@@ -167,6 +179,10 @@ public abstract class AuthApiTestBase {
      */
     @BeforeEach
     void resetDatabaseState() {
+        fbrSubmissionJobRepository.deleteAll();
+        fbrDocumentRepository.deleteAll();
+        fbrReportingIntentRepository.deleteAll();
+        syncTransactionRepository.deleteAll();
         passwordResetTokenRepository.deleteAll();
         ledgerEntryRepository.deleteAll();
         stockMovementRepository.deleteAll();

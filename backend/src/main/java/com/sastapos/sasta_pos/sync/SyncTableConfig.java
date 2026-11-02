@@ -2,6 +2,7 @@ package com.sastapos.sasta_pos.sync;
 
 import com.sastapos.sasta_pos.customer.CustomerBulkService;
 import com.sastapos.sasta_pos.business_setting.BusinessSettingBulkService;
+import com.sastapos.sasta_pos.fbr.FbrReportingIntentBulkService;
 import com.sastapos.sasta_pos.ledger_entry.LedgerEntryBulkService;
 import com.sastapos.sasta_pos.payment.PaymentBulkService;
 import com.sastapos.sasta_pos.product.ProductBulkService;
@@ -27,7 +28,8 @@ public class SyncTableConfig {
             final ProductTaxCategoryBulkService productTaxCategories,
             final StockMovementBulkService stockMovements, final BusinessSettingBulkService businessSettings,
             final SaleBulkService sales, final SaleItemBulkService saleItems, final PaymentBulkService payments,
-            final LedgerEntryBulkService ledgerEntries) {
+            final LedgerEntryBulkService ledgerEntries,
+            final FbrReportingIntentBulkService fbrReportingIntents) {
         return new SyncTableRegistry()
                 .register("business_settings", 0, businessSettings)
                 .register("customers", 10, customers)
@@ -38,7 +40,8 @@ public class SyncTableConfig {
                 .register("sale_items", 30, saleItems)
                 .register("payments", 30, payments)
                 .register("ledger_entries", 35, ledgerEntries)
-                .register("stock_movements", 40, stockMovements);
+                .register("stock_movements", 40, stockMovements)
+                .register("fbr_reporting_intents", 50, fbrReportingIntents);
     }
 
 }

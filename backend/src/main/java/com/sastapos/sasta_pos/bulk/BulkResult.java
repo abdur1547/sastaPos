@@ -17,11 +17,11 @@ public final class BulkResult {
         return rejections;
     }
 
-    void addApplied(final int count) {
+    public void addApplied(final int count) {
         applied += count;
     }
 
-    void reject(final String id, final String reason) {
+    public void reject(final String id, final String reason) {
         rejections.add(new BulkRejection(id, reason));
     }
 

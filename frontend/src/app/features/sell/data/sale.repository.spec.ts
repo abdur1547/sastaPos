@@ -320,4 +320,145 @@ describe("SaleRepository invoice allocation", () => {
       expect.arrayContaining(["INV-123", "draft-a"]),
     );
   });
+
+  describe("Phase 5: Local Fiscal Snapshot & Reporting Intent", () => {
+    it("writes an immutable fbr_reporting_intent in the same transaction on completing a sale", async () => {
+      getOptional.mockImplementation(async (sql: string) => {
+        if (sql.includes("FROM stores")) {
+          return {
+            id: context.storeId,
+            name: "Al-Madina Wholesale",
+            ntn: "1234567-8",
+            strn: "1234567890123",
+            sales_tax_registration_status: "REGISTERED",
+            taxpayer_category: "COMPANY",
+            seller_province_code: "PB",
+            currency_code: "PKR",
+            address: "Plot 42 Wholesale Market, Lahore",
+          };
+        }
+        if (sql.includes("FROM pos_info")) {
+          return { pos_id: "POS-TERMINAL-01" };
+        }
+        return null;
+      });
+
+      await repository.submit(request, context);
+
+      const intentCall = execute.mock.calls.find((call) =>
+        call[0].includes("INSERT INTO fbr_reporting_intents"),
+      );
+      expect(intentCall).toBeDefined();
+
+      const [sql, params] = intentCall;
+      expect(sql).toContain("source_kind");
+      expect(sql).toContain("source_snapshot_json");
+      expect(sql).toContain("source_hash");
+      expect(sql).toContain("posting_config_json");
+
+      // Verify parameters
+      const [
+        intentId,
+        storeId,
+        saleId,
+        terminalId,
+        actorId,
+        businessOperationId,
+        snapshotJson,
+        hash,
+        postingConfigJson,
+        eligibility,
+        reason,
+        taxpayerIdentity,
+        createdAt,
+      ] = params;
+
+      expect(intentId).toBeDefined();
+      expect(storeId).toBe(context.storeId);
+      expect(saleId).toBeDefined();
+      expect(terminalId).toBe("POS-TERMINAL-01");
+      expect(actorId).toBe(context.userId);
+      expect(businessOperationId).toBeDefined();
+      expect(eligibility).toBe("REPORTABLE");
+      expect(taxpayerIdentity).toBe("1234567-8");
+      expect(hash).toMatch(/^[a-f0-9]{64}$/);
+
+      // Verify posting config snapshot
+      const parsedConfig = JSON.parse(postingConfigJson);
+      expect(parsedConfig).toMatchObject({
+        storeRegistrationStatus: "REGISTERED",
+        strn: "1234567890123",
+        sellerProvince: "PB",
+        taxpayerCategory: "COMPANY",
+        environment: "SANDBOX",
+        reportingEnabled: true,
+      });
+
+      // Verify source snapshot contents
+      const parsedSnapshot = JSON.parse(snapshotJson);
+      expect(parsedSnapshot).toMatchObject({
+        invoiceNumber: "INV-123",
+        currency: "PKR",
+        seller: {
+          name: "Al-Madina Wholesale",
+          ntn: "1234567-8",
+          strn: "1234567890123",
+          province: "PB",
+        },
+        buyer: {
+          name: "Walk-in Customer",
+          registrationType: "UNREGISTERED",
+          province: "PB",
+        },
+        totals: {
+          total: "100.00",
+          paid: "100.00",
+        },
+      });
+      expect(parsedSnapshot.items).toHaveLength(1);
+    });
+
+    it("proposes NOT_REGISTERED eligibility when store is not registered for sales tax", async () => {
+      getOptional.mockImplementation(async (sql: string) => {
+        if (sql.includes("FROM stores")) {
+          return {
+            id: context.storeId,
+            name: "Small Retailer",
+            ntn: "7654321-0",
+            strn: null,
+            sales_tax_registration_status: "UNREGISTERED",
+            seller_province_code: "SD",
+          };
+        }
+        return null;
+      });
+
+      await repository.submit(request, context);
+
+      const intentCall = execute.mock.calls.find((call) =>
+        call[0].includes("INSERT INTO fbr_reporting_intents"),
+      );
+      expect(intentCall).toBeDefined();
+      const params = intentCall[1];
+      const eligibility = params[9]; // index of eligibility_proposal
+      expect(eligibility).toBe("NOT_REGISTERED");
+    });
+
+    it("does not write fbr_reporting_intent when saving a draft", async () => {
+      await repository.submit(
+        {
+          ...request,
+          saleStatus: "IN_PROGRESS",
+          payments: [],
+          totalPaidPrice: "0.00",
+        },
+        context,
+      );
+
+      const intentCall = execute.mock.calls.find((call) =>
+        call[0].includes("INSERT INTO fbr_reporting_intents"),
+      );
+      expect(intentCall).toBeUndefined();
+    });
+  });
 });
