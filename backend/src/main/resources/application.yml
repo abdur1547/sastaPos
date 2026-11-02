@@ -79,3 +79,18 @@ app:
   store:
     default-currency-code: ${DEFAULT_CURRENCY_CODE:PKR}
     default-timezone: ${DEFAULT_TIMEZONE:Asia/Karachi}
+
+fbr:
+  api:
+    base-url: ${FBR_API_BASE_URL:https://gw.fbr.gov.pk}
+    sandbox-submit-path: ${FBR_SANDBOX_SUBMIT_PATH:/di_data/v1/di/postinvoicedata_sb}
+    production-submit-path: ${FBR_PRODUCTION_SUBMIT_PATH:/di_data/v1/di/postinvoicedata}
+    sandbox-validate-path: ${FBR_SANDBOX_VALIDATE_PATH:/di_data/v1/di/validateinvoicedata_sb}
+    production-validate-path: ${FBR_PRODUCTION_VALIDATE_PATH:/di_data/v1/di/validateinvoicedata}
+    request-timeout-ms: ${FBR_REQUEST_TIMEOUT_MS:10000}
+  vault:
+    master-key: ${FBR_VAULT_MASTER_KEY:sasta-pos-default-fbr-vault-master-key-2026-32}
+  outbox:
+    enabled: ${FBR_OUTBOX_ENABLED:true}
+    poll-interval-ms: ${FBR_OUTBOX_POLL_INTERVAL_MS:5000}
+    batch-size: ${FBR_OUTBOX_BATCH_SIZE:10}

@@ -35,3 +35,18 @@ app:
     expiration-seconds: 3600
   password-reset:
     token-expiration-minutes: 15
+
+fbr:
+  api:
+    base-url: http://localhost:8244
+    sandbox-submit-path: /di_data/v1/di/postinvoicedata_sb
+    production-submit-path: /di_data/v1/di/postinvoicedata
+    sandbox-validate-path: /di_data/v1/di/validateinvoicedata_sb
+    production-validate-path: /di_data/v1/di/validateinvoicedata
+    request-timeout-ms: 5000
+  vault:
+    master-key: test-fbr-vault-master-key-2026-32-chars!
+  outbox:
+    enabled: false
+    poll-interval-ms: 5000
+    batch-size: 10

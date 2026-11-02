@@ -145,6 +145,12 @@ public abstract class AuthApiTestBase {
     protected com.sastapos.sasta_pos.fbr.FbrReportingIntentRepository fbrReportingIntentRepository;
 
     @Autowired
+    protected com.sastapos.sasta_pos.fbr.FbrApiExchangeRepository fbrApiExchangeRepository;
+
+    @Autowired
+    protected com.sastapos.sasta_pos.fbr.FbrCredentialBindingRepository fbrCredentialBindingRepository;
+
+    @Autowired
     protected com.sastapos.sasta_pos.sync.SyncTransactionRepository syncTransactionRepository;
 
     @Autowired
@@ -179,6 +185,8 @@ public abstract class AuthApiTestBase {
      */
     @BeforeEach
     void resetDatabaseState() {
+        fbrApiExchangeRepository.deleteAll();
+        fbrCredentialBindingRepository.deleteAll();
         fbrSubmissionJobRepository.deleteAll();
         fbrDocumentRepository.deleteAll();
         fbrReportingIntentRepository.deleteAll();

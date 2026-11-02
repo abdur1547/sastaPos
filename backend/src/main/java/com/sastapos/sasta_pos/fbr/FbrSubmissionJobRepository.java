@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -18,5 +20,20 @@ public interface FbrSubmissionJobRepository extends JpaRepository<FbrSubmissionJ
 
     List<FbrSubmissionJob> findByStoreIdAndStatus(UUID storeId, FbrJobStatus status);
 
-}
+    @Query(value = """
+            SELECT * FROM fbr_submission_jobs
+            WHERE status = 'PENDING'
+            ORDER BY created_at ASC
+            LIMIT :limit
+            FOR UPDATE SKIP LOCKED
+            """, nativeQuery = true)
+    List<FbrSubmissionJob> claimPendingJobsForUpdate(@Param("limit") int limit);
 
+    @Query(value = """
+            SELECT * FROM fbr_submission_jobs
+            WHERE id = :id AND status = 'PENDING'
+            FOR UPDATE NOWAIT
+            """, nativeQuery = true)
+    Optional<FbrSubmissionJob> findPendingJobForUpdate(@Param("id") UUID id);
+
+}

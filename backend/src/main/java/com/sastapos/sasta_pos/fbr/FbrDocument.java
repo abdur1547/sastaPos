@@ -107,6 +107,9 @@ public class FbrDocument {
     @Column
     private OffsetDateTime acceptedAt;
 
+    @Column(columnDefinition = "text")
+    private String actionableError;
+
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private OffsetDateTime createdAt;
