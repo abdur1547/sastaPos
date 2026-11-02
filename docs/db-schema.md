@@ -780,7 +780,7 @@ To guarantee that desktop and mobile terminals can perform legal, deterministic 
 - `units_of_measures`: All rows (`SELECT * FROM units_of_measures`).
 - `pos_info`: Singleton row (`SELECT * FROM pos_info`).
 - `tax_categories`: All global rows (`store_id IS NULL`) plus store custom overrides (`SELECT * FROM tax_categories WHERE store_id IS NULL OR store_id = auth.parameter('store_id')`).
-- `tax_rules`: All global statutory rules (`SELECT * FROM tax_rules WHERE effective_to IS NULL OR effective_to >= CURRENT_DATE`).
+- `tax_rules`: All global statutory rules (`SELECT * FROM tax_rules`).
 - `products` & `product_tax_categories`: Store scoped with tax basis, retail price, and UoM references.
 - `customers` & `vendors`: Store scoped with registration status, STRN, NTN, CNIC, ATL status, and WHT agent flags.
 
