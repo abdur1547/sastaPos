@@ -59,6 +59,8 @@ streams:
       # FBR Phase 5: local fiscal reporting intents and canonical downloaded documents
       - SELECT * FROM fbr_reporting_intents WHERE store_id = auth.parameter('store_id')
       - SELECT * FROM fbr_documents WHERE store_id = auth.parameter('store_id')
+      # FBR Phase 8: statutory tax ledgers for store
+      - SELECT * FROM tax_ledgers WHERE store_id = auth.parameter('store_id')
 
   # Example of a per-user stream (not auto-subscribed): uncomment and adapt
   # once you have JWTs including a user id claim.

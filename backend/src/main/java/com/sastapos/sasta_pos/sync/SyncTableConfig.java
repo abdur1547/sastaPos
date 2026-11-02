@@ -10,6 +10,7 @@ import com.sastapos.sasta_pos.product.ProductTaxCategoryBulkService;
 import com.sastapos.sasta_pos.stock_movement.StockMovementBulkService;
 import com.sastapos.sasta_pos.sale.SaleBulkService;
 import com.sastapos.sasta_pos.sale_item.SaleItemBulkService;
+import com.sastapos.sasta_pos.tax_ledger.TaxLedgerBulkService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -29,6 +30,7 @@ public class SyncTableConfig {
             final StockMovementBulkService stockMovements, final BusinessSettingBulkService businessSettings,
             final SaleBulkService sales, final SaleItemBulkService saleItems, final PaymentBulkService payments,
             final LedgerEntryBulkService ledgerEntries,
+            final TaxLedgerBulkService taxLedgers,
             final FbrReportingIntentBulkService fbrReportingIntents) {
         return new SyncTableRegistry()
                 .register("business_settings", 0, businessSettings)
@@ -41,6 +43,7 @@ public class SyncTableConfig {
                 .register("payments", 30, payments)
                 .register("ledger_entries", 35, ledgerEntries)
                 .register("stock_movements", 40, stockMovements)
+                .register("tax_ledgers", 45, taxLedgers)
                 .register("fbr_reporting_intents", 50, fbrReportingIntents);
     }
 

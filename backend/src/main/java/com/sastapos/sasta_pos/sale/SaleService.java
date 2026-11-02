@@ -105,6 +105,7 @@ public class SaleService {
     private final FbrDocumentRepository fbrDocumentRepository;
     private final FbrActionCommandRepository fbrActionCommandRepository;
     private final FbrDocumentService fbrDocumentService;
+    private final com.sastapos.sasta_pos.tax_ledger.TaxLedgerService taxLedgerService;
 
     @Transactional(readOnly = true)
     public PageResponse<SaleDTO> findAll(final User user, final SaleFilter filter, final int page,
@@ -323,6 +324,7 @@ public class SaleService {
             customerService.adjustBalance(customer, sale.getRemaining().negate());
             entries.addAll(ledgerEntryService.recordSaleReversal(customer, sale, reason));
         }
+        taxLedgerService.recordSaleVoidReversal(sale, store, reason);
     }
 
     // ---------- create / replace core ----------
@@ -554,6 +556,7 @@ public class SaleService {
             customerService.adjustBalance(customer, sale.getRemaining());
             ledgerEntryService.recordSale(customer, sale);
         }
+        taxLedgerService.recordSale(sale, customer, totals);
         saleRepository.flush();
     }
 
