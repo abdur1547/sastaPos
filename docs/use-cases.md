@@ -17,7 +17,16 @@
 - Manual adjustments never change customer/vendor balances. An actual commercial return must use the return flow, not a manual adjustment.
 - Posted records are financially immutable. Preserve original rows and link any reversal to the exact original row; require a reason and prevent duplicate reversals.
 - Zero financial effects create no zero-amount ledger/payment rows. Free goods may still create positive-quantity stock movements.
-- Money uses decimal arithmetic rounded half-up to 2 decimals; quantity has 2 decimals; unit/average costs have 6 decimals. Use exact decimal/scaled-integer handling in SQLite as well as PostgreSQL.
+- Money uses decimal arithmetic rounded half-up to 2 decimals; quantity has 2 decimals; unit/average costs have 6 decimals; tax rates, withholding percentages, and fractional allocation factors use 4 to 6 decimals. Use exact decimal/scaled-integer handling in SQLite as well as PostgreSQL.
+- Pakistan Wholesale Taxation and FBR Compliance rules:
+  - **Store Tax Registration Check**: An UNREGISTERED store (without active STRN) cannot charge sales tax, further tax, extra tax, or issue a tax invoice under Section 3(1) and Section 23 of the Sales Tax Act, 1990.
+  - **Trade Discounts (Section 2(46))**: Trade discounts shown on the tax invoice reduce the taxable value of supply before sales tax is calculated. Settlement/cash discounts given at payment time do not alter statutory taxable value.
+  - **Third Schedule Goods (Section 3(2)(a))**: Items specified in the Third Schedule (such as tea, soap, detergents, beverages) are taxed on Printed Maximum Retail Price (MRP), regardless of wholesale discounted selling prices.
+  - **Further Tax (Section 3(1A))**: A statutory 4% Further Tax is levied on taxable supplies made to unregistered buyers (without STRN), except for Third Schedule items, zero-rated goods, exempt goods, or supplies to end consumers in retail. Further Tax cannot be adjusted against input tax and must be paid in full to FBR.
+  - **Federal Excise Duty (FED)**: Where applicable in duty mode, FED forms part of the taxable value for sales tax under Section 2(46)(a).
+  - **Withholding Taxes**: Sales Tax Withholding (11th Schedule) and Income Tax Withholding (Section 153 of Income Tax Ordinance, 2001) deducted by corporate/withholding buyers reduce net receivable cash (`netPayableAmount`), but do not reduce statutory invoice total (`totalAmount`) or tax liability.
+  - **Input Tax Admissibility & Section 8B**: Input tax on purchases from unregistered suppliers, exempt goods, or cash payments exceeding PKR 50,000 (violating Section 73 banking channel) is inadmissible under Section 8. Admissible input tax adjustment is capped at 90% of output tax for non-corporate taxpayers under Section 8B.
+  - **Sales and Purchase Returns (Section 9)**: Actual returns reverse sales tax, further tax, FED, and withholding tax proportionally and must occur within the statutory 180-day limitation window under Sales Tax Rules Chapter III.
 - Date/time fields are UTC; date presets and calendar filters use the store timezone. All list filters are optional, AND-ed, and identically supported locally and by the API. Unknown fields/enums/sort keys, invalid ranges, negative pages, or sizes outside 1–100 return a clear validation error; never silently ignore an invalid filter.
 
 ## Authentication
@@ -211,7 +220,10 @@ Since each user can belong to only one store, the store resource is always addre
   "currencyCode": "string, optional, defaults to \"PKR\" if not sent",
   "timezone": "string, optional, defaults to \"Asia/Karachi\" if not sent",
   "salesTaxRegistrationStatus": "REGISTERED | UNREGISTERED, default UNREGISTERED",
-  "strn": "string, required when REGISTERED"
+  "strn": "string, required when REGISTERED",
+  "taxpayerCategory": "INDIVIDUAL | AOP | COMPANY, optional, default INDIVIDUAL",
+  "sellerProvinceCode": "string, optional, defaults to \"PB\" (PB, SD, KP, BA, ICT)",
+  "isWithholdingAgent": "boolean, optional, default false"
 }
 ```
 `status` is never accepted from the client on create — it always starts as `ACTIVE`.
@@ -221,10 +233,11 @@ Since each user can belong to only one store, the store resource is always addre
 2. `ntn` must not be blank and must be globally unique; an existing `ntn` returns `409 Conflict`.
 3. The authenticated user must not already have a store (`user.storeId != null`) — reject with `409 Conflict` (a user creates at most one store; use case 3d covers deactivating it, there is no delete-and-recreate flow).
 4. REGISTERED requires a nonblank STRN; NTN alone does not imply sales-tax registration.
+5. If taxpayerCategory is omitted, defaults to INDIVIDUAL. Non-corporate categories (INDIVIDUAL, AOP) are subject to Section 8B 90% input tax adjustment caps.
 
 ### Write steps
 1. Create a default `store_settings` row: `invoicePrefix = ""`, `invoiceNumberStart = 1`, `nextInvoiceNumber = 1`, `receiptFooter = ""`, `purchaseInvoicePrefix = "PUR-"`, `purchaseInvoiceNumberStart = 1`, `nextPurchaseInvoiceNumber = 1`, `returnInvoicePrefix = "RET-"`, `nextReturnInvoiceNumber = 1`, `costingMethod = MOVING_WEIGHTED_AVERAGE`.
-2. Create the store with request identity/currency/timezone, tax registration status/STRN, status ACTIVE and settings from step 1; use the documented defaults for omitted optional fields.
+2. Create the store with request identity/currency/timezone, tax registration status/STRN, taxpayer category, seller province code, withholding agent flag, status ACTIVE and settings from step 1; use the documented defaults for omitted optional fields.
 3. Set `user.storeId = store.id`.
 4. Set `user.role = OWNER`.
 
@@ -238,7 +251,7 @@ Return the created `store` (including nested `store_settings`) and the updated `
 - `404 Not Found` if the authenticated user has no store yet (hasn't completed use case 3).
 
 ### Response (`200 OK`)
-Return the `store` with its nested `store_settings`.
+Return the `store` with its nested `store_settings`, including salesTaxRegistrationStatus, strn, taxpayerCategory, sellerProvinceCode, and isWithholdingAgent.
 
 ## 3b. Update store (require auth, OWNER only)
 
@@ -252,6 +265,9 @@ Return the `store` with its nested `store_settings`.
   "timezone": "string, optional",
   "salesTaxRegistrationStatus": "REGISTERED | UNREGISTERED, optional",
   "strn": "string, optional; required on the resulting REGISTERED record",
+  "taxpayerCategory": "INDIVIDUAL | AOP | COMPANY, optional",
+  "sellerProvinceCode": "string, optional",
+  "isWithholdingAgent": "boolean, optional",
   "status": "ACTIVE | IN_ACTIVE, optional"
 }
 ```
@@ -306,10 +322,27 @@ Return the updated `store` with `status = IN_ACTIVE`.
 > **Existing implementation notes (4–4d):** the API uses camelCase (`unitOfMeasureId`, `taxCategoryIds`); the enum value is `INACTIVE` (the `IN_ACTIVE` spelling below describes the same state). Unknown JSON properties return `400`; sku/barCode/pctCode conflicts return `409`. The planned list contract below validates page size 1–100 consistently; preserve existing enum serialization when implementing these additions.
 
 ## 4. Add Products to store
-- user send name string (required), sku string optional, barCode string optional, pctCode string (required), description string optional, unitPrice NUMERIC(18,2) required, stockQuantity NUMERIC(18,2) optional, unit_of_measure required (it will be a drop down in UI), taxCategoryIds optional list
-- get store from logedin user
-- create the product locally with status ACTIVE; zero stock starts with known zero inventoryValue/averageCost. Upload under use case 13.
-- if stockQuantity > 0, require `openingUnitCost` (decimal >= 0, 6 decimals), create an `ADJUSTMENT_IN` with reason `OPENING_STOCK`, and initialize inventory value/average cost under use case 12. Zero cost must be explicitly supplied, never inferred from missing data. Initial stock is a manual adjustment and is OWNER only; CASHIER may create a product with zero stock.
+- User sends:
+  - `name`: string, required.
+  - `sku`: string, optional, unique within store.
+  - `barCode`: string, optional, unique within store.
+  - `pctCode`: string, required (8-digit Pakistan Customs Tariff PCT / HS code, e.g. "0902.4010"), unique within store.
+  - `description`: string, optional.
+  - `unitPrice`: NUMERIC(18,2), required (wholesale default selling price).
+  - `stockQuantity`: NUMERIC(18,2), optional, default 0.0.
+  - `unitOfMeasureId`: UUID, required (must exist in global `unit_of_measures`; provides commercial symbol, fraction rules, and FBR statutory UoM mapping).
+  - `taxCategoryIds`: UUID[], optional list of linked tax categories.
+  - `taxBasis`: `TRANSACTION_VALUE | RETAIL_PRICE | FIXED_RATE_WEIGHT`, optional, default `TRANSACTION_VALUE` (`RETAIL_PRICE` is required for Third Schedule goods).
+  - `retailPrice`: NUMERIC(18,2), required if `taxBasis == RETAIL_PRICE` (Printed Maximum Retail Price MRP).
+  - `taxClassification`: `STANDARD_RATED | REDUCED_RATED | ZERO_RATED | EXEMPT | THIRD_SCHEDULE`, optional, default `STANDARD_RATED`.
+  - `sroScheduleNo`: string, optional statutory reference (e.g. "Third Schedule", "Fifth Schedule", "Sixth Schedule Table-1", "Eighth Schedule").
+  - `fedApplicable`: boolean, optional, default false (Federal Excise Duty applicability).
+  - `fedRate`: NUMERIC(18,4), optional, default 0.0 (percentage, e.g. 10.0 for 10%).
+  - `fedCalculationType`: `PERCENTAGE_OF_RETAIL_PRICE | PERCENTAGE_OF_VALUE | SPECIFIC_FIXED`, optional, default `PERCENTAGE_OF_VALUE`.
+- Resolve `store` from logged in user.
+- FBR HS-UoM Validation: Ensure the selected unit of measure's `fbrUomDescription` is permitted for the given `pctCode` against FBR's official `HS_UOM` schedule.
+- Create the product locally with status `ACTIVE`; zero stock starts with known zero `inventoryValue`/`averageCost`.
+- If `stockQuantity > 0`, require `openingUnitCost` (decimal >= 0, 6 decimals), create an `ADJUSTMENT_IN` with reason `OPENING_STOCK`, and initialize inventory value/average cost under use case 12. Initial stock is a manual adjustment and is OWNER only; CASHIER may create a product with zero stock.
 
 ## 4a. Update Product (require auth)
 
@@ -324,12 +357,20 @@ Return the updated `store` with `status = IN_ACTIVE`.
   "unitPrice": "decimal, optional",
   "unitOfMeasureId": "uuid, optional",
   "taxCategoryIds": "uuid[], optional",
+  "taxBasis": "TRANSACTION_VALUE | RETAIL_PRICE | FIXED_RATE_WEIGHT, optional",
+  "retailPrice": "decimal, optional (mandatory if taxBasis is RETAIL_PRICE)",
+  "taxClassification": "STANDARD_RATED | REDUCED_RATED | ZERO_RATED | EXEMPT | THIRD_SCHEDULE, optional",
+  "sroScheduleNo": "string, optional",
+  "fedApplicable": "boolean, optional",
+  "fedRate": "decimal, optional",
+  "fedCalculationType": "PERCENTAGE_OF_RETAIL_PRICE | PERCENTAGE_OF_VALUE | SPECIFIC_FIXED, optional",
   "status": "ACTIVE | IN_ACTIVE, optional"
 }
 ```
 - `stockQuantity`, `averageCost`, `inventoryValue`, and `costStatus` are never editable through this endpoint. Stock changes only through stock movements; cost changes follow use case 12.
 - Product must belong to the current store, else 404/403.
 - `sku`/`pctCode`/`barCode` uniqueness rules from the products table still apply on change.
+- `retailPrice` must be greater than zero when `taxBasis == RETAIL_PRICE`.
 - `status = IN_ACTIVE` hides the product from POS/sale screens (see use case 5 pre-conditions: only `ACTIVE` products can be added to a new sale) but keeps it fully intact for historical sales/reports.
 - Response: the updated `product`.
 
@@ -412,12 +453,16 @@ Covers non-commercial stock changes: opening stock, stocktake corrections, damag
   "sale_type": "DEBIT | CREDIT",
   "saleStatus": "COMPLETED | IN_PROGRESS, default COMPLETED",
   "customer_id": "uuid, required for CREDIT, optional for DEBIT",
-  "discount": "decimal, optional, default 0.0",
+  "taxPricingMode": "TAX_EXCLUSIVE | TAX_INCLUSIVE, optional, default TAX_EXCLUSIVE",
+  "discount": "decimal, optional, default 0.0 (overall invoice trade discount)",
   "sale_items": [
     {
       "product_id": "uuid, required",
       "quantity": "decimal, must respect product.unit_of_measure.allowsFraction",
-      "unit_price": "decimal >= 0, optional, defaults to current product.unitPrice; sale-only price override",
+      "unit_price": "decimal >= 0, optional, defaults to product.unitPrice; quoted unit price",
+      "line_discount": "decimal >= 0, optional, default 0.0 (line-level trade discount under Section 2(46))",
+      "tax_basis": "TRANSACTION_VALUE | RETAIL_PRICE | FIXED_RATE_WEIGHT, optional, defaults to product.taxBasis",
+      "retail_price": "decimal, optional, defaults to product.retailPrice (Printed MRP for Third Schedule items)",
       "item_total": "decimal, client-computed, used only for validation"
     }
   ],
@@ -430,17 +475,24 @@ Covers non-commercial stock changes: opening stock, stocktake corrections, damag
     }
   ],
   "total_items": "integer, for validation",
-  "total_price": "decimal, for validation",
+  "total_price": "decimal, for validation (must match totalAmount)",
+  "net_payable": "decimal, for validation (must match netPayableAmount after withholdings)",
   "total_paid_price": "decimal, for validation"
 }
 ```
 
 ### Pre-conditions / lookups
 - Resolve `store` from the authenticated user.
-- Resolve `store_settings` for the store (`invoicePrefix`, `nextInvoiceNumber`); sales remain tax-exclusive.
+- Resolve store tax status: `salesTaxRegistrationStatus` and `strn`.
+  - **Unregistered Store Rule**: If the store is `UNREGISTERED`, it cannot charge sales tax, further tax, or extra tax (all rates set to 0.0); the document is generated as an ordinary commercial bill without STRN/tax invoice credentials (Sales Tax Act 1990 Section 3(1), Section 23).
+- Resolve `store_settings` for the store (`invoicePrefix`, `nextInvoiceNumber`).
 - Resolve all `product`s referenced in `sale_items`, must belong to the same store and have `status = ACTIVE`, else 404/403.
-- If customer_id is present, resolve an ACTIVE customer from the same store; otherwise reject. Existing inactive customers may still receive returns and settlements against their history.
-- IN_PROGRESS saves an incomplete draft in draftData without posting effects; completion executes all validations and writes below.
+- If `customer_id` is present:
+  - Resolve an `ACTIVE` customer from the same store.
+  - Snapshot customer tax profile: `salesTaxRegistrationStatus`, `strn`, `ntn`, `cnic`, `buyerType`, `isWithholdingAgent`, `atlStatus`.
+- If `customer_id` is null (anonymous cash sale):
+  - Customer is treated as `UNREGISTERED`, `buyerType = BUSINESS` (in wholesale POS), `isWithholdingAgent = false`.
+- `IN_PROGRESS` saves an incomplete draft in `draftData` without posting effects; completion executes all validations and writes below.
 
 ### Validations (reject whole request if any fails, no partial writes)
 1. `sale_items` must not be empty; `sale_items.length == total_items`.
@@ -448,46 +500,177 @@ Covers non-commercial stock changes: opening stock, stocktake corrections, damag
 3. For each sale_item: `quantity > 0`; if `product.unit_of_measure.allowsFraction == false` then `quantity` must be a whole number.
 4. For each sale_item: selected `unit_price * quantity == item_total` at 2-decimal precision. Omitted price uses current product.unitPrice. Snapshot the selected price; never change the product default as a side effect.
 5. `sale_type == CREDIT` requires `customer_id` to be present; `sale_type == DEBIT` does not require it.
-6. `discount >= 0` and `discount <= subtotal` (computed subtotal, see below).
-7. `total_price == totalAmount` after discount and tax, not just the pre-tax subtotal. Compare final money at 2-decimal precision.
-8. `total_paid_price == sum of all payments.amount` (2-decimal precision).
-9. If `sale_type == DEBIT`: `sum(payments.amount) == total_price` (fully paid, remaining must be 0), 2-decimal precision.
-10. If `sale_type == CREDIT`: `sum(payments.amount) <= total_price` (partial or zero payment allowed, remainder goes to customer's ledger).
-11. `payments.method` only accepts `CASH` or `BANK` from the client; backend never accepts `CREDIT` as an input method.
-12. For each sale_item, stock check: `product.stockQuantity >= quantity`, else reject with insufficient-stock error (identify which product).
-13. Payment amounts are positive; a zero-total sale uses no payment or zero-value ledger rows.
+6. `discount >= 0` and total discount (`discount + sum(line_discount)`) must not exceed the pre-discount subtotal.
+7. Third Schedule Validation: If `tax_basis == RETAIL_PRICE`, `retail_price` must be > 0.
+8. Unregistered Store Validation: If store is `UNREGISTERED` and client attempts to claim output sales tax, reject with `400 Bad Request`.
+9. `total_price == totalAmount` after discount and statutory taxes (2-decimal precision).
+10. `net_payable == netPayableAmount` after withholding deductions (2-decimal precision).
+11. `total_paid_price == sum of all payments.amount` (2-decimal precision).
+12. If `sale_type == DEBIT`: `sum(payments.amount) == netPayableAmount` (fully paid now, remaining must be 0), 2-decimal precision.
+13. If `sale_type == CREDIT`: `sum(payments.amount) <= netPayableAmount` (partial or zero payment allowed, remainder added to customer's account balance).
+14. `payments.method` only accepts `CASH` or `BANK` from the client; backend never accepts `CREDIT` as an input method.
+15. For each sale_item, stock check: `product.stockQuantity >= quantity`, else reject with insufficient-stock error (`409 Conflict`).
+16. Payment amounts are positive; a zero-total sale uses no payment or zero-value ledger rows.
 
-### Calculation (per sale_item, then aggregated to sale)
-- Determine applicable tax rate for the product: sum of `rate` of all linked `tax_categories` (0 if product has none, i.e. tax free products just carry `taxRate = 0.0`).
-- Taxes are always exclusive (added on top of price), there is no tax-inclusive pricing concept.
-- This restriction applies to sales only; purchases support inclusive/exclusive invoice prices under use case 9.
-- Allocate invoice discount proportionally to pre-discount line values, using stable item order to distribute leftover paisas; allocations sum exactly to discount. Each line: `taxableAmount = unitPrice * quantity - allocated discount`, `taxAmount = round(taxableAmount * taxRate / 100, 2)`, `lineTotal = taxableAmount + taxAmount`. Percentage rates use 18 for 18%.
-- Sale level aggregation:
-  - `subtotal = sum(unitPrice * quantity)` across all sale_items (before tax, before discount).
-  - `discountAmount = discount` from request.
-  - `taxableAmount = subtotal - discountAmount` (discount reduces taxable base).
-  - `taxAmount = sum(sale_item.taxAmount)`.
-  - `totalAmount = taxableAmount + taxAmount`.
-  - All monetary values rounded to 2 decimal places (`NUMERIC(18,2)`).
+### Calculation (Pakistan Wholesale Tax Engine)
+Tax calculations follow Pakistan Sales Tax Act, 1990, Income Tax Ordinance, 2001, and FBR Digital Invoicing specifications:
+
+1. **Price Normalization & Inclusive Derivation**:
+   - For `TAX_EXCLUSIVE`: Line unit price is exclusive of tax. $\text{lineSubtotal} = \text{unitPrice} \times \text{quantity}$.
+   - For `TAX_INCLUSIVE`:
+     - Line quote includes standard sales tax at rate $r$.
+     - Derive exclusive unit price: $\text{exclusiveUnitPrice} = \text{round}\left(\frac{\text{quotedUnitPrice}}{1 + r / 100}, 4\right)$.
+     - $\text{lineSubtotal} = \text{exclusiveUnitPrice} \times \text{quantity}$.
+
+2. **Trade Discounts (Section 2(46))**:
+   - Line-level trade discounts: $\text{netLineValue} = \text{lineSubtotal} - \text{lineDiscount}$.
+   - Invoice-level discount: Allocated proportionally across items based on $\text{netLineValue}$, using stable item order to absorb fractional paisa remainders.
+   - Line taxable value: $\text{taxableAmount} = \text{netLineValue} - \text{allocatedInvoiceDiscount}$.
+
+3. **Tax Base Determination**:
+   - **Third Schedule Items (Section 3(2)(a))**: If product has `taxBasis == RETAIL_PRICE`, tax is calculated on the Printed Maximum Retail Price (MRP):
+     $$\text{taxBase} = \text{retailPrice} \times \text{quantity}$$
+     Trade discounts reduce the selling value, but do NOT reduce the tax base for Third Schedule goods.
+   - **Transaction Value**: For all other goods:
+     $$\text{taxBase} = \text{taxableAmount}$$
+
+4. **Tax Component Calculations**:
+   - **Standard / Reduced Sales Tax**:
+     - If store is `UNREGISTERED` or product `taxClassification == EXEMPT`: rate is 0.0%, tax is 0.00.
+     - If product `taxClassification == ZERO_RATED`: rate is 0.0%, tax is 0.00.
+     - Standard rated (18%) or reduced rated (8th Schedule, e.g. 1%, 10%):
+       $$\text{salesTaxAmount} = \text{round}\left(\frac{\text{taxBase} \times \text{salesTaxRate}}{100}, 2\right)$$
+   - **Federal Excise Duty (FED)**:
+     - If `fedApplicable == true`, $\text{fedAmount} = \text{round}\left(\frac{\text{taxBase} \times \text{fedRate}}{100}, 2\right)$.
+     - Under Section 2(46)(a), when FED is in duty mode, sales tax base includes FED: $\text{taxBase for ST} = \text{taxBase} + \text{fedAmount}$.
+   - **Further Tax (Section 3(1A))**:
+     - Applicable when: Store is `REGISTERED` AND Customer is `UNREGISTERED` AND product is NOT Third Schedule AND NOT Exempt AND NOT Zero-Rated AND `buyerType != END_CONSUMER`.
+     - Statutory rate is 4.0%:
+       $$\text{furtherTaxAmount} = \text{round}\left(\frac{\text{taxableAmount} \times 4.0000}{100}, 2\right)$$
+     - Note: Further Tax is always calculated on the discounted taxable selling value (`taxableAmount`), not on retail price, and is non-adjustable against input tax.
+   - **Extra Tax (Section 3(5))**:
+     - If applicable under notified SRO: $\text{extraTaxAmount} = \text{round}\left(\frac{\text{taxableAmount} \times \text{extraTaxRate}}{100}, 2\right)$.
+   - **Line Total**:
+     $$\text{totalTaxAmount} = \text{salesTaxAmount} + \text{furtherTaxAmount} + \text{extraTaxAmount} + \text{fedAmount}$$
+     $$\text{lineTotal} = \text{taxableAmount} + \text{totalTaxAmount}$$
+
+5. **Withholding Tax Deductions (at source by customer)**:
+   - When customer `isWithholdingAgent == true`:
+     - **Sales Tax Withholding (11th Schedule)**: Standard rate is 1/5th (20%) of sales tax for registered suppliers:
+       $$\text{salesTaxWithheldAmount} = \text{round}(\text{salesTaxAmount} \times 0.20, 2)$$
+     - **Income Tax Withholding (Section 153, Income Tax Ordinance 2001)**:
+       - Prescribed rate on supply of goods (e.g. 5.5% for Company on ATL; FMCG dealers 2.0%; doubled for non-ATL):
+       $$\text{incomeTaxWithheldAmount} = \text{round}\left(\frac{\text{taxableAmount} \times \text{whtRate}}{100}, 2\right)$$
+
+6. **Invoice Aggregations**:
+   - $\text{subtotal} = \sum \text{lineSubtotal}$
+   - $\text{discountAmount} = \text{discount} + \sum \text{lineDiscount}$
+   - $\text{taxableAmount} = \text{subtotal} - \text{discountAmount}$
+   - $\text{taxAmount} = \sum \text{salesTaxAmount}$
+   - $\text{furtherTaxAmount} = \sum \text{furtherTaxAmount}$
+   - $\text{extraTaxAmount} = \sum \text{extraTaxAmount}$
+   - $\text{fedAmount} = \sum \text{fedAmount}$
+   - $\text{salesTaxWithheldAmount} = \sum \text{salesTaxWithheldAmount}$
+   - $\text{incomeTaxWithheldAmount} = \sum \text{incomeTaxWithheldAmount}$
+   - **Statutory Total (Invoice Amount)**:
+     $$\text{totalAmount} = \text{taxableAmount} + \text{taxAmount} + \text{furtherTaxAmount} + \text{extraTaxAmount} + \text{fedAmount}$$
+   - **Net Payable (Receivable from Customer)**:
+     $$\text{netPayableAmount} = \text{totalAmount} - \text{salesTaxWithheldAmount} - \text{incomeTaxWithheldAmount}$$
+   - $\text{remaining} = \text{netPayableAmount} - \text{totalPaid}$
 
 ### Transactional write steps (all-or-nothing)
 1. Generate `invoiceNumber` from `store_settings.invoicePrefix + store_settings.nextInvoiceNumber`; increment and persist `store_settings.nextInvoiceNumber`.
-2. Create `Sale` row: `invoiceNumber`, `subtotal`, `discountAmount`, `taxableAmount`, `taxAmount`, `totalAmount`, `currencyCode = store.currencyCode`, `soldAt = now()`, `saleStatus = COMPLETED`, `totalPaid = sum(payments.amount)`, `remaining = totalAmount - totalPaid`, `customer` (nullable), `user = current logged in user`, `store`.
-   - soldAt is UTC posting time, including finalized drafts. Normalize offline timestamps before PostgreSQL storage; zone-less synced timestamps are read as UTC and displayed using the store timezone.
-3. For each sale_item request entry:
-   - Snapshot `productName`, `sku` from product at time of sale.
-   - Compute and persist SaleItem with price, discount, tax, and the unitCost/costOfGoodsSold snapshots from use case 12; unknown legacy cost is explicitly flagged, not zero profit.
-   - Create StockMovement `type = SALE`, positive quantity, quantity/value/average-cost before/after, description, sale/item, product, user, store.
-   - Update product quantity and inventory value atomically.
-4. For each payment request entry: create Payment with `direction = INCOMING`, amount, method, references, sale, optional customer, user, store.
-5. If `customer` is present on the sale (both DEBIT and CREDIT):
-   - Create `LedgerEntry`: `direction = DEBIT`, `type = SALE`, `amount = totalAmount`, `reference_number = invoiceNumber`, `customer`, `sale`. (Full sale amount always recorded as a debit against the customer, for a complete history.)
-   - For each payment recorded in step 4: create `LedgerEntry`: `direction = CREDIT`, `type = PAYMENT`, `amount = payment.amount`, `reference_number = invoiceNumber`, `customer`, `sale` (the same sale as the SALE debit, including every split payment).
-   - Update `customer.accountBalance += totalAmount - sum(payments.amount)` (net effect equals `remaining`; for a fully-paid DEBIT sale this nets to 0 but the ledger history is preserved).
-6. Commit transaction; on any failure roll back everything (no partial stock/ledger/payment writes).
+2. Create `Sale` row:
+   - `invoiceNumber`, `subtotal`, `discountAmount`, `taxableAmount`, `taxAmount`, `furtherTaxAmount`, `extraTaxAmount`, `fedAmount`, `salesTaxWithheldAmount`, `incomeTaxWithheldAmount`, `totalAmount`, `netPayableAmount`, `taxPricingMode`.
+   - Snapshots: `customerRegistrationStatusSnapshot`, `customerStrnSnapshot`, `customerNtnCnicSnapshot`, `storeRegistrationStatusSnapshot`, `storeStrnSnapshot`.
+   - `currencyCode = store.currencyCode`, `soldAt = now()`, `saleStatus = COMPLETED`, `totalPaid = sum(payments.amount)`, `remaining = netPayableAmount - totalPaid`, `customer`, `user`, `store`.
+3. For each sale_item:
+   - Snapshot `productName`, `sku`, `pctCode`, `quantity`, `unitPrice`, `taxMode`, `taxBasis`, `retailPrice`, `taxBase`, `discountAmount`, `taxableAmount`.
+   - Snapshot rates and amounts: `salesTaxRate`, `salesTaxAmount`, `furtherTaxRate`, `furtherTaxAmount`, `extraTaxRate`, `extraTaxAmount`, `fedRate`, `fedAmount`, `salesTaxWithheldRate`, `salesTaxWithheldAmount`, `incomeTaxWithheldRate`, `incomeTaxWithheldAmount`, `totalTaxAmount`, `lineTotal`, `taxClassification`, `sroScheduleNo`.
+   - Store full structured JSON snapshot in `taxDetails`.
+   - Snapshot inventory unit cost and COGS from use case 12.
+   - Create `StockMovement` `type = SALE`, positive quantity, update stock quantity and valuation atomically.
+4. Record Tax Subledger Entries (`tax_ledgers` table):
+   - For each distinct tax component (`SALES_TAX`, `FURTHER_TAX`, `EXTRA_TAX`, `FED`):
+     - Append an append-only row to `tax_ledgers` with `direction = OUTPUT`, `taxPeriod = YYYY-MM`, `transactionType = SALE`, `documentId = sale.id`, `invoiceNumber = sale.invoiceNumber`, customer tax credentials, rate, base, and amount.
+   - If withholdings were deducted, record `SALES_TAX_WITHHELD` and `INCOME_TAX_WITHHELD` entries as tax credits/receivables.
+5. Create `Payment` rows for money actually paid (`CASH` or `BANK`).
+6. If `customer` is present (both DEBIT and CREDIT):
+   - Create `LedgerEntry`: `direction = DEBIT`, `type = SALE`, `amount = netPayableAmount`, `reference_number = invoiceNumber`, `customer`, `sale`. (Records the net legal receivable).
+   - If withholding taxes were deducted at source:
+     - Create `LedgerEntry`: `direction = CREDIT`, `type = ADJUSTMENT`, `amount = salesTaxWithheldAmount + incomeTaxWithheldAmount`, `description = "Tax withheld at source by customer (WHT Sec 153 / ST 11th Sched)"`, `customer`, `sale`.
+   - For each payment recorded in step 5: create `LedgerEntry`: `direction = CREDIT`, `type = PAYMENT`, `amount = payment.amount`, `reference_number = invoiceNumber`, `customer`, `sale`.
+   - Update `customer.accountBalance += netPayableAmount - sum(payments.amount)` (net effect equals `remaining`).
+7. Commit transaction; on any failure roll back everything (no partial stock/ledger/tax writes).
 
 ### Response
-- Return created `sale` with nested `sale_items`, `payments`, `invoiceNumber`, `totalPaid`, `remaining`, and `customer.accountBalance` whenever a `customer` is attached to the sale (regardless of DEBIT or CREDIT).
+- Return created `sale` with nested `sale_items`, `payments`, tax breakdown (`subtotal`, `discountAmount`, `taxableAmount`, `taxAmount`, `furtherTaxAmount`, `extraTaxAmount`, `fedAmount`, `salesTaxWithheldAmount`, `incomeTaxWithheldAmount`, `totalAmount`, `netPayableAmount`), `invoiceNumber`, `totalPaid`, `remaining`, and `customer.accountBalance`.
+
+## 5d. Calculate / Preview Sale Tax (require auth)
+
+### Request (`POST /api/sales/calculate`)
+Interactive pre-checkout calculation endpoint used by the POS UI terminal to display live price, discounts, sales tax, further tax, withholdings, and net payable before the user finalizes the sale:
+```json
+{
+  "sale_type": "DEBIT | CREDIT",
+  "customer_id": "uuid, optional",
+  "taxPricingMode": "TAX_EXCLUSIVE | TAX_INCLUSIVE, default TAX_EXCLUSIVE",
+  "discount": "decimal, optional, default 0.0",
+  "sale_items": [
+    {
+      "product_id": "uuid, required",
+      "quantity": "decimal, required",
+      "unit_price": "decimal, optional",
+      "line_discount": "decimal, optional",
+      "tax_basis": "TRANSACTION_VALUE | RETAIL_PRICE | FIXED_RATE_WEIGHT, optional",
+      "retail_price": "decimal, optional"
+    }
+  ]
+}
+```
+
+### Behavior
+- Runs the identical pure calculations as Use Case 5 without mutating database state, consuming invoice sequence numbers, modifying stock, or writing ledger rows.
+- Returns the complete itemized tax calculation preview for instant POS checkout rendering.
+
+### Response (`200 OK`)
+```json
+{
+  "taxPricingMode": "TAX_EXCLUSIVE",
+  "subtotal": "10000.00",
+  "discountAmount": "500.00",
+  "taxableAmount": "9500.00",
+  "taxAmount": "1710.00",
+  "furtherTaxAmount": "380.00",
+  "extraTaxAmount": "0.00",
+  "fedAmount": "0.00",
+  "salesTaxWithheldAmount": "0.00",
+  "incomeTaxWithheldAmount": "0.00",
+  "totalAmount": "11590.00",
+  "netPayableAmount": "11590.00",
+  "customerRegistrationStatus": "UNREGISTERED",
+  "furtherTaxApplies": true,
+  "lines": [
+    {
+      "productId": "uuid",
+      "productName": "Basmati Rice 25kg",
+      "pctCode": "1006.3010",
+      "quantity": "10.00",
+      "unitPrice": "1000.00",
+      "discountAmount": "500.00",
+      "taxableAmount": "9500.00",
+      "taxBasis": "TRANSACTION_VALUE",
+      "taxBase": "9500.00",
+      "salesTaxRate": "18.0000",
+      "salesTaxAmount": "1710.00",
+      "furtherTaxRate": "4.0000",
+      "furtherTaxAmount": "380.00",
+      "totalTaxAmount": "2090.00",
+      "lineTotal": "11590.00"
+    }
+  ]
+}
+```
 
 ### Decisions (previously open questions)
 - Duplicate `product_id` within one request: rejected outright (validation #2), no merging — avoids ambiguity/errors from the frontend.
@@ -615,20 +798,31 @@ The register is the store's sales journal, read from the local synced database s
 {
   "name": "string, required, unique per store",
   "phoneNumber": "string, optional, unique globally",
-  "ntn": "string, optional"
+  "ntn": "string, optional",
+  "strn": "string, optional (mandatory if salesTaxRegistrationStatus is REGISTERED)",
+  "salesTaxRegistrationStatus": "REGISTERED | UNREGISTERED, optional, default UNREGISTERED",
+  "cnic": "string, optional (13 digits, required for unregistered wholesale buyers under FBR rules)",
+  "buyerType": "BUSINESS | END_CONSUMER, optional, default BUSINESS",
+  "isWithholdingAgent": "boolean, optional, default false",
+  "atlStatus": "ACTIVE | INACTIVE, optional, default ACTIVE",
+  "address": "string, optional",
+  "provinceCode": "string, optional, default \"PB\" (PB, SD, KP, BA, ICT)"
 }
 ```
 
 ### Validations
 1. `name` required, not blank, unique within the current store.
 2. `phoneNumber`, if provided, unique globally across all stores.
+3. `salesTaxRegistrationStatus = REGISTERED` requires a non-blank `strn`.
+4. `cnic`, if provided, must be exactly 13 numeric digits (hyphens optional).
+5. Unknown `buyerType`, `atlStatus`, or `salesTaxRegistrationStatus` values rejected with 400.
 
 ### Write steps
 - Resolve `store` from the authenticated user.
-- Create `Customer`: `name`, `phoneNumber`, `ntn`, `accountBalance = 0.0`, `status = ACTIVE`, `store`.
+- Create `Customer`: `name`, `phoneNumber`, `ntn`, `strn`, `salesTaxRegistrationStatus`, `cnic`, `buyerType`, `isWithholdingAgent`, `atlStatus`, `address`, `provinceCode`, `accountBalance = 0.0`, `status = ACTIVE`, `store`.
 
 ### Response
-- Return the created `customer`.
+- Return the created `customer` with all profile and tax fields.
 
 ## 6a. Update customer (require auth)
 
@@ -638,6 +832,14 @@ The register is the store's sales journal, read from the local synced database s
   "name": "string, optional",
   "phoneNumber": "string, optional",
   "ntn": "string, optional",
+  "strn": "string, optional",
+  "salesTaxRegistrationStatus": "REGISTERED | UNREGISTERED, optional",
+  "cnic": "string, optional",
+  "buyerType": "BUSINESS | END_CONSUMER, optional",
+  "isWithholdingAgent": "boolean, optional",
+  "atlStatus": "ACTIVE | INACTIVE, optional",
+  "address": "string, optional",
+  "provinceCode": "string, optional",
   "status": "ACTIVE | IN_ACTIVE, optional"
 }
 ```
@@ -648,7 +850,8 @@ The register is the store's sales journal, read from the local synced database s
 ### Validations
 1. Customer must exist and belong to the current store, else 404/403.
 2. `name`, if changed, stays unique within the store; `phoneNumber`, if changed, stays unique globally.
-3. Unknown `status` values rejected with 400.
+3. Resulting record with `salesTaxRegistrationStatus = REGISTERED` must have a non-blank `strn`.
+4. Unknown `status`, `buyerType`, or `atlStatus` values rejected with 400.
 
 ### Response
 - Return the updated `customer`.
@@ -829,6 +1032,117 @@ All filters are optional except `from_date`, `to_date`, and `format`, and are AN
 - `Content-Disposition: attachment; filename="sales-report-<from_date>_to_<to_date>.csv|pdf"`.
 - No JSON envelope — the report file is the entire response body.
 
+## 7a. FBR Annexure C — Sales Tax Register (require auth)
+
+Generates the statutory Sales Tax Register in official FBR Annexure C format (prescribed under Section 22 of the Sales Tax Act, 1990 and Sales Tax Rules 2006).
+
+### Request (`GET /api/reports/annexure-c`)
+Query parameters:
+- `tax_period`: `YYYY-MM`, required (e.g. `2026-10`)
+- `format`: `CSV | PDF`, required (default `CSV`)
+
+### Content & Columns
+Reads directly from `tax_ledgers` (where `direction = OUTPUT` and `taxPeriod = tax_period`):
+1. **Buyer Registration Status**: Registered vs Unregistered.
+2. **Buyer NTN / CNIC / Passport**: Cleaned tax identifier.
+3. **Buyer STRN**: Mandatory for registered buyers.
+4. **Buyer Name**: Legal or business name.
+5. **Buyer Type**: Business, Retail End-Consumer, Withholding Agent.
+6. **Buyer Province**: PB, SD, KP, BA, ICT.
+7. **Document Type**: Invoice (Sale) vs Debit/Credit Note (Return).
+8. **Document Number & Date**: Store invoice number and UTC/local soldAt date.
+9. **HS / PCT Code**: 8-digit product code.
+10. **Sale Type**: Goods (Standard, Reduced, Third Schedule, Zero-Rated, Exempt).
+11. **Tax Rate**: Percentage (18%, 1%, 10%, 0%).
+12. **Taxable Value**: Net sales value excluding sales tax.
+13. **Sales Tax Applicable**: Standard/reduced sales tax amount.
+14. **Further Tax**: 4% Further Tax collected on supplies to unregistered persons under Section 3(1A).
+15. **Extra Tax**: Section 3(5) amount where applicable.
+16. **Sales Tax Withheld at Source**: Amount withheld by buyer under 11th Schedule.
+17. **Total Invoice Value**: Inclusive gross invoice total.
+
+### Summary Totals
+- Total Supplies to Registered Persons (Taxable Value & Sales Tax).
+- Total Supplies to Unregistered Persons (Taxable Value, Sales Tax, and Further Tax).
+- Total Third Schedule Supplies (Assessed on Retail Price).
+- Total Exempt & Zero-Rated Supplies.
+- Total Output Sales Tax Payable.
+- Total Further Tax Payable (non-adjustable).
+
+## 7b. FBR Annexure A — Purchase Tax Register (require auth)
+
+Generates the statutory Purchase Tax Register in official FBR Annexure A format for monthly input tax claim reconciliation.
+
+### Request (`GET /api/reports/annexure-a`)
+Query parameters:
+- `tax_period`: `YYYY-MM`, required (e.g. `2026-10`)
+- `format`: `CSV | PDF`, required
+
+### Content & Columns
+Reads from `tax_ledgers` (where `direction = INPUT` and `taxPeriod = tax_period`):
+1. **Supplier Registration Status**: Registered vs Unregistered.
+2. **Supplier NTN & STRN**.
+3. **Supplier Name**.
+4. **Supplier Invoice Number & Date**.
+5. **HS / PCT Code**.
+6. **Rate of Tax**: Percentage.
+7. **Value of Purchases**: Exclusive purchase value.
+8. **Sales Tax Paid (Input Tax)**.
+9. **Admissibility Status**: Admissible vs Inadmissible under Section 8.
+10. **Inadmissible Reason**: (Unregistered supplier, exempt goods, cash payment > 50,000 violating Section 73 banking channel).
+11. **Recoverable Input Tax**: Net input tax eligible for adjustment against output tax.
+
+## 7c. Monthly Sales Tax Return Summary & Reconciliation (require auth)
+
+Computes the monthly sales tax liability, input tax adjustments, statutory caps, and net payable to FBR.
+
+### Request (`GET /api/reports/tax-summary`)
+Query parameters:
+- `tax_period`: `YYYY-MM`, required
+
+### Calculation Logic
+1. **Total Output Tax (A)** = Sum of `taxAmount` on sales to registered and unregistered persons.
+2. **Total Eligible Input Tax (B)** = Sum of `recoverableTaxAmount` from registered suppliers on tax invoices paid through banking channels.
+3. **Section 8B 90% Restriction**:
+   - For non-corporate taxpayers (`store.taxpayerCategory IN ('INDIVIDUAL', 'AOP')`):
+     $$\text{Maximum Allowable Input Tax (C)} = \min(B, 0.90 \times A)$$
+     $$\text{Input Tax Carried Forward} = \max(0.00, B - C)$$
+   - For corporate taxpayers (`store.taxpayerCategory == 'COMPANY'`):
+     $$\text{Maximum Allowable Input Tax (C)} = B$$
+4. **Net Sales Tax Payable (D)** = $\max(0.00, A - C)$.
+5. **Further Tax Payable (E)** = Sum of `furtherTaxAmount` under Section 3(1A).
+   *(Statutory rule: Further Tax is completely non-adjustable against input tax and must be paid 100% in cash to FBR)*.
+6. **Sales Tax Withheld by Buyers (F)** = Sum of `salesTaxWithheldAmount` under 11th Schedule.
+7. **Net Sales Tax Payable to FBR (Challan Amount)** = $D + E - F$.
+
+### Response (`200 OK`)
+```json
+{
+  "taxPeriod": "2026-10",
+  "storeStrn": "1234567890123",
+  "taxpayerCategory": "INDIVIDUAL",
+  "totalOutputTax": "180000.00",
+  "totalEligibleInputTax": "170000.00",
+  "section8bCapPercentage": "90.00",
+  "maxAllowableInputTax": "162000.00",
+  "inputTaxCarriedForward": "8000.00",
+  "netSalesTaxPayable": "18000.00",
+  "furtherTaxPayable": "15200.00",
+  "salesTaxWithheldByBuyers": "3600.00",
+  "netPayableToFBR": "29600.00"
+}
+```
+
+## 7d. Withholding Tax Statement (require auth)
+
+Generates withholding tax deductions report under Section 153 (Income Tax) and 11th Schedule (Sales Tax) for monthly or biannual statutory compliance.
+
+### Request (`GET /api/reports/withholding-statement`)
+Query parameters:
+- `tax_period`: `YYYY-MM`, required
+- `type`: `ALL | INCOME_TAX | SALES_TAX`, optional, default ALL
+- `format`: `CSV | PDF`, required
+
 ## 8. Create vendor (require auth)
 
 ### Request (`POST /api/vendors`)
@@ -839,6 +1153,9 @@ All filters are optional except `from_date`, `to_date`, and `format`, and are AN
   "ntn": "string, optional",
   "strn": "string, required when REGISTERED",
   "salesTaxRegistrationStatus": "REGISTERED | UNREGISTERED, default UNREGISTERED",
+  "atlStatus": "ACTIVE | INACTIVE, optional, default ACTIVE",
+  "vendorType": "MANUFACTURER | DISTRIBUTOR | WHOLESALER | IMPORTER | SERVICE_PROVIDER, optional, default DISTRIBUTOR",
+  "provinceCode": "string, optional, default \"PB\"",
   "address": "string, optional"
 }
 ```
@@ -1221,24 +1538,28 @@ An actual return reverses some/all of a real transaction. It is not a void of an
 5. ACCOUNT_CREDIT requires the original customer/vendor and no money movement. IMMEDIATE_SETTLEMENT requires payment sum equal return total; MIXED requires a positive payment sum below the total and an original party for the retained account portion.
 6. For a customer sale return, refund only available customer credit after applying the return. An unpaid invoice return first reduces debt; it does not automatically refund money never received. Purchase-return incoming settlements similarly cannot exceed the amount the vendor owes after applying the return. Show the whole-account calculation because standalone settlements are unallocated.
 7. If the original document has no party, only full immediate settlement is allowed. It was fully paid originally; refund/receipt is recorded without inventing an account.
-8. Tax reversal uses original recoverability and invoice amounts. Purchase freight/handling are not automatically refunded; in this version they are not credited on a goods return. If a supplier credits such charges, record a separately specified future charge-credit workflow rather than silently changing item refunds.
+8. Tax reversal uses original recoverability and invoice amounts. Reverses sales tax, further tax (Section 3(1A)), extra tax (Section 3(5)), FED, and withholding taxes proportionally to the returned quantity. Purchase freight/handling are not automatically refunded; in this version they are not credited on a goods return. If a supplier credits such charges, record a separately specified future charge-credit workflow rather than silently changing item refunds.
 9. Preview quantities, money, account balance, tax reversal, stock value, and any cost variance; require confirmation.
+10. Statutory Return Window: In accordance with Section 9 of the Sales Tax Act, 1990 and Sales Tax Rules 2006 Chapter III, debit/credit note adjustments for sales/purchases must be issued within 180 days of the original invoice date. The backend verifies `returnedAt - originalInvoiceDate <= 180 days`; returns beyond 180 days require explicit Commissioner approval/audit override.
 
 ### Transactional write steps — sale return
-1. Allocate return invoice number, create immutable SALE_RETURN header/items with original sale/item links, reason and allocated original monetary amounts.
-2. If a customer exists, create CREDIT SALE_RETURN ledger for return total; decrease customer.accountBalance.
-3. For restock=true, append SALE_RETURN stock movement and add quantity at original sale-item unitCost/COGS allocation, not current purchase price. This restores the returned inventory cost and reverses that portion of COGS.
-4. For restock=false, create no stock movement and do not reverse COGS: the returned goods are not sellable inventory. Keep return quantity/reason for audit; do not also write off the same cost a second time.
-5. For an actual refund create OUTGOING payments and, with a customer, DEBIT PAYMENT entries; increase balance accordingly.
-6. Update original totalReturned/totalRefunded as system-managed aggregates. Do not rewrite original quantities, prices, totalPaid, or invoice remaining.
+1. Allocate return invoice number, create immutable SALE_RETURN header/items with original sale/item links, reason, original tax invoice date/FBR reference, and allocated original monetary amounts.
+2. Snapshot item tax reversals (`salesTaxReversal`, `furtherTaxReversal`, `extraTaxReversal`, `fedReversal`, `withholdingTaxReversal`).
+3. Append reversing entries to `tax_ledgers` (with negative tax amounts and `reversalOfTaxEntryId` referencing original sale tax ledger rows).
+4. If a customer exists, create CREDIT SALE_RETURN ledger for net return total (`totalAmount - withholdingReversal`); decrease customer.accountBalance.
+5. For restock=true, append SALE_RETURN stock movement and add quantity at original sale-item unitCost/COGS allocation, not current purchase price. This restores the returned inventory cost and reverses that portion of COGS.
+6. For restock=false, create no stock movement and do not reverse COGS: the returned goods are not sellable inventory. Keep return quantity/reason for audit; do not also write off the same cost a second time.
+7. For an actual refund create OUTGOING payments and, with a customer, DEBIT PAYMENT entries; increase balance accordingly.
+8. Update original totalReturned/totalRefunded as system-managed aggregates. Do not rewrite original quantities, prices, totalPaid, or invoice remaining.
 
 ### Transactional write steps — purchase return
-1. Create PURCHASE_RETURN header/items, original purchase/item links, credit-note reference and original proportional monetary/tax values.
-2. If a vendor exists, create DEBIT PURCHASE_RETURN ledger for return total; increase vendor.accountBalance.
-3. Append PURCHASE_RETURN stock movement removing quantity at current weighted-average carrying cost. Snapshot the original acquisition-cost credit and the variance separately (12).
-4. Reverse the original recoverable input-tax portion. Non-recoverable tax is part of the original acquisition-cost credit; no automatic freight/handling credit.
-5. Money actually received from vendor creates INCOMING payment and, with a vendor, CREDIT PAYMENT ledger, decreasing balance.
-6. Update original returned/refunded aggregates only. Commit every stock, valuation, tax, payment and ledger effect together locally, then upload atomically.
+1. Create PURCHASE_RETURN header/items, original purchase/item links, supplier credit-note reference and original proportional monetary/tax values.
+2. Append reversing entries to `tax_ledgers` for input tax reversals.
+3. If a vendor exists, create DEBIT PURCHASE_RETURN ledger for return total; increase vendor.accountBalance.
+4. Append PURCHASE_RETURN stock movement removing quantity at current weighted-average carrying cost. Snapshot the original acquisition-cost credit and the variance separately (12).
+5. Reverse the original recoverable input-tax portion. Non-recoverable tax is part of the original acquisition-cost credit; no automatic freight/handling credit.
+6. Money actually received from vendor creates INCOMING payment and, with a vendor, CREDIT PAYMENT ledger, decreasing balance.
+7. Update original returned/refunded aggregates only. Commit every stock, valuation, tax, payment and ledger effect together locally, then upload atomically.
 
 ### Response (`201 Created`)
 Return document/items, money settlements, tax/cost effects, movements, ledger entries, updated product values, and updated party balance/display.
@@ -1451,3 +1772,76 @@ Full implementation contract: [FBR integration design and milestones](./fbr-inte
 - Backend raw audit stays PG-only; safe original/adjustment IDs/status survive restart and replicate without changing money/stock/payment counts. Raw audit and secret material are inaccessible to desktop/replication role.
 - Re-enabling never reports off-period history; paused work requires a click. Unknown outcomes cannot be blindly retried.
 - See [milestones](./fbr-integration-plan.md#10-milestones-implementation-sized-dependency-ordered) and [verification matrix](./fbr-integration-plan.md#11-verification-and-rollout-checklist) for implementation order and failure tests.
+
+## 15. Tax Configuration and Versioned Rules Management (require auth)
+
+A configurable, historically versioned statutory tax rules engine that prevents hardcoded rates in application logic (as mandated in `tex_calculations.md` Section 7).
+
+> **Statutory Authority Rule**: Statutory tax rules and tax categories (Standard 18% GST, 4% Further Tax, 3rd Schedule Retail Price lists, Section 153 WHT rates) are defined by the Federal Government of Pakistan, Provincial Assemblies, and FBR SROs. They are **GLOBAL** and system-wide across all stores. Individual stores and store owners CANNOT create custom rates or alter statutory rules. Modifying statutory tax rules and categories is restricted to `GLOBAL_ADMIN` (or automated system migrations/FBR reference data sync). Store owners and cashiers have **read-only** access to query active categories and link products to them.
+
+### 15a. Tax Categories Reference Data (`GET /api/tax-categories`, write: GLOBAL_ADMIN only)
+
+Tax categories link products to statutory tax rates and exemptions:
+- `GET /api/tax-categories` (OWNER, CASHIER, GLOBAL_ADMIN): Lists all active global statutory tax categories for product configuration dropdowns.
+- `POST /api/tax-categories` (GLOBAL_ADMIN only):
+  ```json
+  {
+    "name": "Standard Sales Tax (Goods)",
+    "code": "GST_STANDARD",
+    "rate": 18.0000,
+    "calculationType": "PERCENTAGE",
+    "taxType": "SALES_TAX",
+    "scope": "FEDERAL_FBR",
+    "isExempt": false,
+    "isActive": true,
+    "effectiveFrom": "2024-07-01",
+    "effectiveTo": null
+  }
+  ```
+- `PATCH /api/tax-categories/{id}` (GLOBAL_ADMIN only): Edit category properties or deactivate. Updating a rate creates a historically versioned snapshot rather than rewriting past records.
+
+### 15b. Query Statutory Tax Rules (`GET /api/tax-rules/current`, `GET /api/tax-rules`, write: GLOBAL_ADMIN only)
+
+- `GET /api/tax-rules/current` (OWNER, CASHIER, GLOBAL_ADMIN): Returns the active statutory tax rules and rates for the current store context, including:
+  - Standard Sales Tax: 18.0000% (Sales Tax Act Section 3(1))
+  - Further Tax: 4.0000% (Sales Tax Act Section 3(1A), supplies to unregistered buyers)
+  - Extra Tax: Applicable rates under Section 3(5)
+  - Federal Excise Duty (FED) rates
+  - Sales Tax Withholding rates (11th Schedule: 1/5th or 20% of sales tax)
+  - Section 153 Income Tax Withholding rates (ATL: 5.5% company, 6.0% individual/AOP, 2.0% FMCG; non-ATL: 100% surcharge = 11.0% / 12.0% / 4.0%)
+- `GET /api/tax-rules?asOf=YYYY-MM-DD` (OWNER, CASHIER, GLOBAL_ADMIN): Returns historically effective tax rules as of a specific date, ensuring retroactive returns and audits evaluate against the statutory rate effective on the transaction date.
+- `POST /api/tax-rules`, `PATCH /api/tax-rules/{id}` (GLOBAL_ADMIN only): Add or version statutory tax rules following new Finance Acts or FBR SROs.
+
+### 15c. Units of Measure Reference Data and Packaging Conversions (`GET /api/units-of-measure`, write: GLOBAL_ADMIN only)
+
+- `GET /api/units-of-measure` (OWNER, CASHIER, GLOBAL_ADMIN): Returns all active units of measure available in the system.
+  - Lists the 30 statutory FBR units (marked `isFbrStandard = true`, carrying `fbrUomCode` and `fbrUomDescription`).
+  - Lists standardized wholesale packaging units (e.g. `ctn-24`, `tin-16l`, `bag-50kg`) carrying their `baseUnitId` and `conversionFactor`.
+- `POST /api/units-of-measure` (GLOBAL_ADMIN only): Create a new commercial packaging unit mapped to a statutory FBR base unit.
+  ```json
+  {
+    "name": "Carton of 24",
+    "code": "ctn-24",
+    "allowsFraction": false,
+    "isActive": true,
+    "isFbrStandard": false,
+    "fbrUomCode": "U1000069",
+    "fbrUomDescription": "Pieces",
+    "baseUnitId": "e9b2512a-0000-0000-0000-000000000001",
+    "conversionFactor": 24.000000
+  }
+  ```
+- Validation rules:
+  - Store owners cannot modify or delete statutory FBR base units (`isFbrStandard = true`).
+  - Every wholesale packaging unit must map to a valid statutory FBR base unit with `conversionFactor > 0`.
+  - When sale items are recorded using a packaging unit, the POS and FBR reporting pipeline automatically multiply `quantity * conversionFactor` to report the exact statutory `uoM` and `fbrQuantity` required on the wire.
+
+### 15d. System Reference Seeding & Environment Baseline
+All global catalogues (`units_of_measures`, `tax_categories`, `tax_rules`, `pos_info`) are seeded via automated migrations and version-controlled seed scripts:
+1. Production & Staging: Initialized through idempotent migrations (`V5`, `V8`, `V12`).
+2. Local Development & Integration Testing: Initialized via `backend/db/seeds/seed.sh` which executes:
+   - `01_tax_categories.sql`: All 13 statutory sales tax, FED, and provincial tax categories.
+   - `03_tax_rules.sql`: Versioned statutory tax engine rules (18% GST, 4% Further Tax, 11th Schedule WHT, Section 153 WHT).
+   - `04_units_of_measure.sql`: Complete 30 FBR statutory units + 11 wholesale packaging conversions.
+   - `05_dev_parties.sql`: 6 wholesale customer personas (registered filer, unregistered trader, end consumer, withholding agent, non-ATL) and 3 vendor personas (FMCG manufacturer, grain wholesaler, farmer).
+   - `02_products.sql`: 50 grocery and wholesale FMCG products pre-mapped to statutory PCT codes, tax categories, retail prices, and UoMs.
