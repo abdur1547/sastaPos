@@ -35,6 +35,8 @@ streams:
       - SELECT * FROM customers WHERE store_id = auth.parameter('store_id')
       - SELECT * FROM vendors WHERE store_id = auth.parameter('store_id')
       - SELECT * FROM tax_categories WHERE store_id IS NULL OR store_id = auth.parameter('store_id')
+      # Versioned statutory tax rules: global reference data synced to every device for offline calculations.
+      - SELECT * FROM tax_rules WHERE effective_to IS NULL OR effective_to >= CURRENT_DATE
       - SELECT * FROM sales WHERE store_id = auth.parameter('store_id')
       # sale_items has no store_id column directly, so scope it via its parent sale.
       - |
