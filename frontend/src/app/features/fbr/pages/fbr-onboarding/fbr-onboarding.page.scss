@@ -74,11 +74,11 @@ h1 {
 }
 
 .card {
-  background: #ffffff;
+  background: #fff;
   border: 1px solid var(--border-subtle, #e2e8f0);
   border-radius: 12px;
   padding: 24px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 4%);
 }
 
 .wizard-stepper {
@@ -97,24 +97,19 @@ h1 {
 
 .stepper-item {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
   border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.15s ease;
   white-space: nowrap;
 
-  &:hover {
-    background: #f8fafc;
-  }
-
   &.is-active {
-    background: #f0fdfa;
+    .stepper-button {
+      background: #f0fdfa;
+    }
+
     .step-circle {
       background: #0f766e;
-      color: #ffffff;
+      color: #fff;
     }
+
     .step-title {
       color: #0f766e;
       font-weight: 800;
@@ -126,6 +121,27 @@ h1 {
       background: #ccfbf1;
       color: #0f766e;
     }
+  }
+}
+
+.stepper-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  white-space: nowrap;
+
+  &:hover {
+    background: #f8fafc;
   }
 }
 
@@ -339,13 +355,13 @@ h1 {
 
 .primary-btn {
   background: #0f766e !important;
-  color: #ffffff !important;
+  color: #fff !important;
   font-weight: 700;
 }
 
 .activate-btn {
   background: #059669 !important;
-  color: #ffffff !important;
+  color: #fff !important;
   font-weight: 800;
 }
 

@@ -368,9 +368,8 @@ describe("SaleRepository invoice allocation", () => {
         hash,
         postingConfigJson,
         eligibility,
-        reason,
+        , // skip reason
         taxpayerIdentity,
-        createdAt,
       ] = params;
 
       expect(intentId).toBeDefined();

@@ -49,13 +49,18 @@
           class="stepper-item"
           [class.is-active]="currentStep() === st.number"
           [class.is-completed]="currentStep() > st.number"
-          (click)="goToStep(st.number)"
         >
-          <div class="step-circle">{{ st.number }}</div>
-          <div class="step-labels">
-            <span class="step-title">{{ st.title }}</span>
-            <span class="step-summary">{{ st.summary }}</span>
-          </div>
+          <button
+            type="button"
+            class="stepper-button"
+            (click)="goToStep(st.number)"
+          >
+            <span class="step-circle">{{ st.number }}</span>
+            <span class="step-labels">
+              <span class="step-title">{{ st.title }}</span>
+              <span class="step-summary">{{ st.summary }}</span>
+            </span>
+          </button>
         </li>
       }
     </ol>

@@ -15,56 +15,189 @@
           </a>
         </nav>
       } @else {
-        <nav class="navigation">
-          <p class="navigation-label">Workspace</p>
-          <a routerLink="/sell" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">
-            <mat-icon class="nav-icon" aria-hidden="true">point_of_sale</mat-icon>
-            Sell
-          </a>
-          <a routerLink="/sales" routerLinkActive="is-active">
-            <mat-icon class="nav-icon" aria-hidden="true">receipt_long</mat-icon>
-            Sales
-          </a>
-          <a routerLink="/receipts" routerLinkActive="is-active">
-            <mat-icon class="nav-icon" aria-hidden="true">print</mat-icon>
-            Receipts
-          </a>
-          <a routerLink="/customers" routerLinkActive="is-active">
-            <mat-icon class="nav-icon" aria-hidden="true">groups</mat-icon>
-            Customers
-          </a>
-          <a routerLink="/vendors" routerLinkActive="is-active">
-            <mat-icon class="nav-icon" aria-hidden="true">storefront</mat-icon>
-            Vendors
-          </a>
-          <a routerLink="/products" routerLinkActive="is-active">
-            <mat-icon class="nav-icon" aria-hidden="true">inventory_2</mat-icon>
-            Products
-          </a>
-          <a routerLink="/inventory" routerLinkActive="is-active">
-            <mat-icon class="nav-icon" aria-hidden="true">warehouse</mat-icon>
-            Inventory
-          </a>
+        <nav class="navigation" aria-label="Main menu">
+          <!-- Sales -->
+          <div class="nav-category" routerLinkActive="has-active-child" [routerLinkActiveOptions]="{ exact: false }">
+            <button
+              type="button"
+              class="nav-category-header"
+              (click)="toggleCategory('sales')"
+              [attr.aria-expanded]="isCategoryExpanded('sales')"
+              aria-controls="category-sales"
+            >
+              <span class="nav-category-header-main">
+                <mat-icon class="category-icon" aria-hidden="true">point_of_sale</mat-icon>
+                <span class="category-title">Sales</span>
+              </span>
+              <mat-icon class="category-chevron" [class.is-expanded]="isCategoryExpanded('sales')" aria-hidden="true">
+                chevron_right
+              </mat-icon>
+            </button>
+            <div
+              id="category-sales"
+              class="nav-category-items"
+              role="group"
+              aria-label="Sales"
+              [hidden]="!isCategoryExpanded('sales')"
+            >
+              <a routerLink="/sell" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">
+                <mat-icon class="nav-icon" aria-hidden="true">point_of_sale</mat-icon>
+                <span>Sell</span>
+              </a>
+              <a routerLink="/sales" routerLinkActive="is-active">
+                <mat-icon class="nav-icon" aria-hidden="true">receipt_long</mat-icon>
+                <span>Sales</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Inventory -->
+          <div class="nav-category" routerLinkActive="has-active-child" [routerLinkActiveOptions]="{ exact: false }">
+            <button
+              type="button"
+              class="nav-category-header"
+              (click)="toggleCategory('inventory')"
+              [attr.aria-expanded]="isCategoryExpanded('inventory')"
+              aria-controls="category-inventory"
+            >
+              <span class="nav-category-header-main">
+                <mat-icon class="category-icon" aria-hidden="true">inventory_2</mat-icon>
+                <span class="category-title">Inventory</span>
+              </span>
+              <mat-icon class="category-chevron" [class.is-expanded]="isCategoryExpanded('inventory')" aria-hidden="true">
+                chevron_right
+              </mat-icon>
+            </button>
+            <div
+              id="category-inventory"
+              class="nav-category-items"
+              role="group"
+              aria-label="Inventory"
+              [hidden]="!isCategoryExpanded('inventory')"
+            >
+              <a routerLink="/products" routerLinkActive="is-active">
+                <mat-icon class="nav-icon" aria-hidden="true">inventory_2</mat-icon>
+                <span>Products</span>
+              </a>
+              <a routerLink="/inventory" routerLinkActive="is-active">
+                <mat-icon class="nav-icon" aria-hidden="true">warehouse</mat-icon>
+                <span>Inventory</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Contacts -->
+          <div class="nav-category" routerLinkActive="has-active-child" [routerLinkActiveOptions]="{ exact: false }">
+            <button
+              type="button"
+              class="nav-category-header"
+              (click)="toggleCategory('contacts')"
+              [attr.aria-expanded]="isCategoryExpanded('contacts')"
+              aria-controls="category-contacts"
+            >
+              <span class="nav-category-header-main">
+                <mat-icon class="category-icon" aria-hidden="true">groups</mat-icon>
+                <span class="category-title">Contacts</span>
+              </span>
+              <mat-icon class="category-chevron" [class.is-expanded]="isCategoryExpanded('contacts')" aria-hidden="true">
+                chevron_right
+              </mat-icon>
+            </button>
+            <div
+              id="category-contacts"
+              class="nav-category-items"
+              role="group"
+              aria-label="Contacts"
+              [hidden]="!isCategoryExpanded('contacts')"
+            >
+              <a routerLink="/customers" routerLinkActive="is-active">
+                <mat-icon class="nav-icon" aria-hidden="true">groups</mat-icon>
+                <span>Customers</span>
+              </a>
+              <a routerLink="/vendors" routerLinkActive="is-active">
+                <mat-icon class="nav-icon" aria-hidden="true">storefront</mat-icon>
+                <span>Vendors</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Store settings -->
           @if (auth.user()?.role === 'OWNER') {
-            <a routerLink="/users" routerLinkActive="is-active">
-              <mat-icon class="nav-icon" aria-hidden="true">badge</mat-icon>
-              Staff
-            </a>
-            <a routerLink="/store-settings" routerLinkActive="is-active">
-              <mat-icon class="nav-icon" aria-hidden="true">settings</mat-icon>
-              Store settings
-            </a>
+            <div class="nav-category" routerLinkActive="has-active-child" [routerLinkActiveOptions]="{ exact: false }">
+              <button
+                type="button"
+                class="nav-category-header"
+                (click)="toggleCategory('store-settings')"
+                [attr.aria-expanded]="isCategoryExpanded('store-settings')"
+                aria-controls="category-store-settings"
+              >
+                <span class="nav-category-header-main">
+                  <mat-icon class="category-icon" aria-hidden="true">settings</mat-icon>
+                  <span class="category-title">Store settings</span>
+                </span>
+                <mat-icon class="category-chevron" [class.is-expanded]="isCategoryExpanded('store-settings')" aria-hidden="true">
+                  chevron_right
+                </mat-icon>
+              </button>
+              <div
+                id="category-store-settings"
+                class="nav-category-items"
+                role="group"
+                aria-label="Store settings"
+                [hidden]="!isCategoryExpanded('store-settings')"
+              >
+                <a routerLink="/store-settings" routerLinkActive="is-active">
+                  <mat-icon class="nav-icon" aria-hidden="true">store</mat-icon>
+                  <span>Store details</span>
+                </a>
+                <a routerLink="/users" routerLinkActive="is-active">
+                  <mat-icon class="nav-icon" aria-hidden="true">badge</mat-icon>
+                  <span>Staff</span>
+                </a>
+              </div>
+            </div>
           }
-          @if (development) {
-            <a routerLink="/dev/test-scan" routerLinkActive="is-active">
-              <mat-icon class="nav-icon" aria-hidden="true">qr_code_scanner</mat-icon>
-              Test Scan (dev)
-            </a>
-            <a routerLink="/dev/receipt-preview" routerLinkActive="is-active">
-              <mat-icon class="nav-icon" aria-hidden="true">receipt_long</mat-icon>
-              Receipt Preview (dev)
-            </a>
-          }
+
+          <!-- Testing Pages -->
+          <div class="nav-category" routerLinkActive="has-active-child" [routerLinkActiveOptions]="{ exact: false }">
+            <button
+              type="button"
+              class="nav-category-header"
+              (click)="toggleCategory('testing')"
+              [attr.aria-expanded]="isCategoryExpanded('testing')"
+              aria-controls="category-testing"
+            >
+              <span class="nav-category-header-main">
+                <mat-icon class="category-icon" aria-hidden="true">biotech</mat-icon>
+                <span class="category-title">Testing Pages</span>
+              </span>
+              <mat-icon class="category-chevron" [class.is-expanded]="isCategoryExpanded('testing')" aria-hidden="true">
+                chevron_right
+              </mat-icon>
+            </button>
+            <div
+              id="category-testing"
+              class="nav-category-items"
+              role="group"
+              aria-label="Testing Pages"
+              [hidden]="!isCategoryExpanded('testing')"
+            >
+              <a routerLink="/receipts" routerLinkActive="is-active">
+                <mat-icon class="nav-icon" aria-hidden="true">print</mat-icon>
+                <span>Receipts &amp; print jobs</span>
+              </a>
+              @if (development) {
+                <a routerLink="/dev/test-scan" routerLinkActive="is-active">
+                  <mat-icon class="nav-icon" aria-hidden="true">qr_code_scanner</mat-icon>
+                  <span>Test Scan</span>
+                </a>
+                <a routerLink="/dev/receipt-preview" routerLinkActive="is-active">
+                  <mat-icon class="nav-icon" aria-hidden="true">receipt_long</mat-icon>
+                  <span>Receipt Preview</span>
+                </a>
+              }
+            </div>
+          </div>
         </nav>
       }
 

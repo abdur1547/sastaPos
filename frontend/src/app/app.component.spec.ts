@@ -57,9 +57,80 @@ describe('AppComponent', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a[href="/dev/test-scan"]');
-    expect(link?.textContent).toContain('Test Scan (dev)');
+    expect(link?.textContent).toContain('Test Scan');
     const receipt: HTMLAnchorElement = fixture.nativeElement.querySelector('a[href="/dev/receipt-preview"]');
-    expect(receipt?.textContent).toContain('Receipt Preview (dev)');
+    expect(receipt?.textContent).toContain('Receipt Preview');
+  });
+
+  it('organizes sidebar navigation into categories with subcategories', () => {
+    user.update((current) => ({ ...current, role: 'OWNER' }));
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+
+    const categoryHeaders = fixture.nativeElement.querySelectorAll('.nav-category-header');
+    const headerTexts = Array.from(categoryHeaders).map((h) => (h as HTMLElement).textContent?.trim());
+    expect(headerTexts).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('Sales'),
+        expect.stringContaining('Inventory'),
+        expect.stringContaining('Contacts'),
+        expect.stringContaining('Store settings'),
+        expect.stringContaining('Testing Pages'),
+      ])
+    );
+
+    // Testing Pages subcategories
+    const testingCategory = fixture.nativeElement.querySelector('#category-testing');
+    expect(testingCategory.querySelector('a[href="/receipts"]')?.textContent).toContain('Receipts & print jobs');
+    expect(testingCategory.querySelector('a[href="/dev/test-scan"]')?.textContent).toContain('Test Scan');
+    expect(testingCategory.querySelector('a[href="/dev/receipt-preview"]')?.textContent).toContain('Receipt Preview');
+
+    // Store settings subcategories for owner
+    const storeCategory = fixture.nativeElement.querySelector('#category-store-settings');
+    expect(storeCategory.querySelector('a[href="/store-settings"]')?.textContent).toContain('Store details');
+    expect(storeCategory.querySelector('a[href="/users"]')?.textContent).toContain('Staff');
+  });
+
+  it('has categories closed by default and toggles them on header click', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+
+    const salesCategory: HTMLElement = fixture.nativeElement.querySelector('#category-sales');
+    const inventoryCategory: HTMLElement = fixture.nativeElement.querySelector('#category-inventory');
+    const contactsCategory: HTMLElement = fixture.nativeElement.querySelector('#category-contacts');
+    const testingCategory: HTMLElement = fixture.nativeElement.querySelector('#category-testing');
+
+    // All categories closed by default
+    expect(salesCategory.hidden).toBe(true);
+    expect(inventoryCategory.hidden).toBe(true);
+    expect(contactsCategory.hidden).toBe(true);
+    expect(testingCategory.hidden).toBe(true);
+
+    const salesHeader: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '.nav-category-header[aria-controls="category-sales"]'
+    );
+    expect(salesHeader.getAttribute('aria-expanded')).toBe('false');
+
+    salesHeader.click();
+    fixture.detectChanges();
+
+    expect(salesCategory.hidden).toBe(false);
+    expect(salesHeader.getAttribute('aria-expanded')).toBe('true');
+
+    salesHeader.click();
+    fixture.detectChanges();
+    expect(salesCategory.hidden).toBe(true);
+    expect(salesHeader.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('hides Store settings category from cashiers', () => {
+    user.update((current) => ({ ...current, role: 'CASHIER' }));
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('button[aria-controls="category-store-settings"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('a[href="/store-settings"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('a[href="/users"]')).toBeNull();
   });
 
   it('keeps storeless signup cashiers and newly promoted owners on setup navigation', () => {

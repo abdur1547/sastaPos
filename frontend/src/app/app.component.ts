@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -19,6 +19,24 @@ export class AppComponent {
   protected readonly auth = inject(AuthService);
   protected readonly onboarding = inject(OnboardingProgressService);
   protected readonly initial = computed(() => this.auth.user()?.name.trim().charAt(0).toUpperCase() ?? '');
+
+  protected readonly expandedCategories = signal<Set<string>>(new Set());
+
+  protected toggleCategory(categoryId: string): void {
+    this.expandedCategories.update((current) => {
+      const next = new Set(current);
+      if (next.has(categoryId)) {
+        next.delete(categoryId);
+      } else {
+        next.add(categoryId);
+      }
+      return next;
+    });
+  }
+
+  protected isCategoryExpanded(categoryId: string): boolean {
+    return this.expandedCategories().has(categoryId);
+  }
 
   protected signOut(): Promise<void> {
     return this.auth.logout();
