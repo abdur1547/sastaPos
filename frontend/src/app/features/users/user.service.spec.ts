@@ -51,7 +51,11 @@ describe("UserService", () => {
   it("trims input and validates before creating a staff member", async () => {
     repository.create.mockResolvedValue(OWNER_ID);
 
-    await service.create({ name: " Sara ", email: " sara@example.com ", password: "secret123" });
+    await service.create({
+      name: " Sara ",
+      email: " sara@example.com ",
+      password: "secret123",
+    });
 
     expect(repository.create).toHaveBeenCalledWith({
       name: "Sara",
@@ -59,14 +63,22 @@ describe("UserService", () => {
       password: "secret123",
     });
     await expect(
-      service.create({ name: "Sara", email: "sara@example.com", password: "letters-only" }),
+      service.create({
+        name: "Sara",
+        email: "sara@example.com",
+        password: "letters-only",
+      }),
     ).rejects.toThrow("Password must be");
   });
 
   it("rejects non-owners and self-deletion", async () => {
-    await expect(service.delete(OWNER_ID)).rejects.toThrow("cannot delete your own");
+    await expect(service.delete(OWNER_ID)).rejects.toThrow(
+      "cannot delete your own",
+    );
     role = "CASHIER";
-    await expect(service.findById(OWNER_ID)).rejects.toThrow("Only the store owner");
+    await expect(service.findById(OWNER_ID)).rejects.toThrow(
+      "Only the store owner",
+    );
   });
 
   it("filters, sorts and pages the staff list", async () => {

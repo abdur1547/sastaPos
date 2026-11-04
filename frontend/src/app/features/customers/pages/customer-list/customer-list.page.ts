@@ -43,7 +43,10 @@ const EMPTY_PAGE: CustomerPage = { items: [], total: 0 };
     CustomerTableComponent,
   ],
   templateUrl: "./customer-list.page.html",
-  styleUrl: "./customer-list.page.scss",
+  host: {
+    class:
+      "flex min-h-[640px] h-[calc(100dvh-76px-88px)] flex-col gap-4 max-[720px]:h-auto",
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomerListPage {
@@ -51,7 +54,9 @@ export class CustomerListPage {
   private readonly customers = inject(CustomerService);
 
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
-  protected readonly filters = signal<CustomerFilters>(DEFAULT_CUSTOMER_FILTERS);
+  protected readonly filters = signal<CustomerFilters>(
+    DEFAULT_CUSTOMER_FILTERS,
+  );
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(DEFAULT_PAGE_SIZE);
 
@@ -70,7 +75,10 @@ export class CustomerListPage {
             of<PageState>({
               page: EMPTY_PAGE,
               loading: false,
-              error: error instanceof Error ? error.message : "Could not load customers.",
+              error:
+                error instanceof Error
+                  ? error.message
+                  : "Could not load customers.",
             }),
           ),
         ),
@@ -88,7 +96,12 @@ export class CustomerListPage {
     // Deleting or filtering rows can leave the current page past the end.
     effect(() => {
       const state = this.state();
-      if (!state.loading && state.page.items.length === 0 && state.page.total === 0 && this.pageIndex() > 0) {
+      if (
+        !state.loading &&
+        state.page.items.length === 0 &&
+        state.page.total === 0 &&
+        this.pageIndex() > 0
+      ) {
         this.pageIndex.set(0);
       }
     });

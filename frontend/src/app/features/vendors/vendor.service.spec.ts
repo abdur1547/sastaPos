@@ -130,7 +130,8 @@ describe("VendorService", () => {
     it("validates payment direction and method", async () => {
       await expect(
         service.recordPayment("33333333-3333-3333-3333-333333333333", {
-          direction: "INVALID" as unknown as RecordVendorPaymentInput["direction"],
+          direction:
+            "INVALID" as unknown as RecordVendorPaymentInput["direction"],
           amount: "100.00",
           method: "CASH",
         }),
@@ -207,4 +208,3 @@ describe("VendorService", () => {
     });
   });
 });
-

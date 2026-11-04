@@ -1,4 +1,9 @@
-import { ChangeDetectionStrategy, Component, input, output } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  output,
+} from "@angular/core";
 import { DatePipe } from "@angular/common";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
 
@@ -10,7 +15,7 @@ export const LOW_STOCK_LIMIT = 5;
   selector: "app-product-table",
   imports: [DatePipe, MatProgressBarModule],
   templateUrl: "./product-table.component.html",
-  styleUrl: "./product-table.component.scss",
+  host: { class: "flex flex-col min-h-0" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductTableComponent {

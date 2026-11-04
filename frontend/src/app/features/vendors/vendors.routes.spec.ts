@@ -46,7 +46,13 @@ describe("vendor routes and navigation", () => {
             watchById: () => of(vendor),
             watch: () => of([vendor]),
             watchPage: () => of({ items: [vendor], total: 1 }),
-            watchLedger: () => of({ items: [], total: 0, totalDebit: "0.00", totalCredit: "0.00" }),
+            watchLedger: () =>
+              of({
+                items: [],
+                total: 0,
+                totalDebit: "0.00",
+                totalCredit: "0.00",
+              }),
             getLedgerSummary: async () => ({
               currentBalance: "-1000.00",
               openingBalance: "0.00",
@@ -100,4 +106,3 @@ describe("vendor routes and navigation", () => {
     expect(router.url).toBe(`/vendors/${vendor.id}`);
   });
 });
-

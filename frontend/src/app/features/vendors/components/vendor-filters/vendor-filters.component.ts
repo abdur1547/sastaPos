@@ -32,7 +32,7 @@ import {
     MatButtonModule,
   ],
   templateUrl: "./vendor-filters.component.html",
-  styleUrl: "./vendor-filters.component.scss",
+  host: { class: "block mb-4" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VendorFiltersComponent implements OnInit {
@@ -46,9 +46,7 @@ export class VendorFiltersComponent implements OnInit {
     salesTaxRegistrationStatus: [
       DEFAULT_VENDOR_FILTERS.salesTaxRegistrationStatus as TaxRegistrationFilter,
     ],
-    balanceState: [
-      DEFAULT_VENDOR_FILTERS.balanceState as BalanceStateFilter,
-    ],
+    balanceState: [DEFAULT_VENDOR_FILTERS.balanceState as BalanceStateFilter],
   });
 
   ngOnInit(): void {

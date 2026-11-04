@@ -93,7 +93,11 @@ export class SaleRegisterService {
     return {
       storeId: this.requireStoreId(),
       filters,
-      range: resolveSoldAtRange(filters.datePreset, filters.customFrom, filters.customTo),
+      range: resolveSoldAtRange(
+        filters.datePreset,
+        filters.customFrom,
+        filters.customTo,
+      ),
     };
   }
 

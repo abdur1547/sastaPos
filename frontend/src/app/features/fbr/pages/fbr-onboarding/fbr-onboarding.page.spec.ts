@@ -80,7 +80,9 @@ describe("FbrOnboardingPage", () => {
   beforeEach(async () => {
     fbrApi = {
       getSettings: jest.fn().mockReturnValue(of(MOCK_SETTINGS)),
-      updateSettings: jest.fn().mockReturnValue(of({ ...MOCK_SETTINGS, configVersion: 2 })),
+      updateSettings: jest
+        .fn()
+        .mockReturnValue(of({ ...MOCK_SETTINGS, configVersion: 2 })),
       getReadiness: jest.fn().mockReturnValue(of(MOCK_READINESS)),
     };
     storeApi = {
@@ -88,7 +90,9 @@ describe("FbrOnboardingPage", () => {
       updateStore: jest.fn().mockReturnValue(of(MOCK_STORE)),
     };
     snackBar = { open: jest.fn() };
-    auth = { user: jest.fn().mockReturnValue({ role: "OWNER", username: "owner1" }) };
+    auth = {
+      user: jest.fn().mockReturnValue({ role: "OWNER", username: "owner1" }),
+    };
     onlineService = { online: jest.fn().mockReturnValue(true) };
 
     await TestBed.configureTestingModule({
@@ -122,7 +126,9 @@ describe("FbrOnboardingPage", () => {
   });
 
   it("resumes wizard at persisted onboardingStep from backend", async () => {
-    fbrApi.getSettings.mockReturnValue(of({ ...MOCK_SETTINGS, onboardingStep: 4 }));
+    fbrApi.getSettings.mockReturnValue(
+      of({ ...MOCK_SETTINGS, onboardingStep: 4 }),
+    );
     await page.load();
     expect(page.currentStep()).toBe(4);
   });
@@ -256,7 +262,9 @@ describe("FbrOnboardingPage", () => {
 
   it("handles backend errors during step persistence gracefully", async () => {
     page.currentStep.set(1);
-    fbrApi.updateSettings.mockReturnValue(throwError(() => new Error("Optimistic locking conflict (409)")));
+    fbrApi.updateSettings.mockReturnValue(
+      throwError(() => new Error("Optimistic locking conflict (409)")),
+    );
 
     await page.saveAndContinue();
 

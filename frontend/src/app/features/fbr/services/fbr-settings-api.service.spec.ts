@@ -43,7 +43,9 @@ describe("FbrSettingsApiService", () => {
     const next = jest.fn();
     api.getSettings().subscribe(next);
 
-    const req = http.expectOne(`${environment.apiBaseUrl}/api/store/fbr-settings`);
+    const req = http.expectOne(
+      `${environment.apiBaseUrl}/api/store/fbr-settings`,
+    );
     expect(req.request.method).toBe("GET");
     req.flush(mockSettings);
     expect(next).toHaveBeenCalledWith(mockSettings);
@@ -74,7 +76,9 @@ describe("FbrSettingsApiService", () => {
     const next = jest.fn();
     api.updateSettings(updateReq).subscribe(next);
 
-    const req = http.expectOne(`${environment.apiBaseUrl}/api/store/fbr-settings`);
+    const req = http.expectOne(
+      `${environment.apiBaseUrl}/api/store/fbr-settings`,
+    );
     expect(req.request.method).toBe("PATCH");
     expect(req.request.body).toEqual(updateReq);
     req.flush(mockUpdated);
@@ -96,7 +100,9 @@ describe("FbrSettingsApiService", () => {
     const next = jest.fn();
     api.getReadiness().subscribe(next);
 
-    const req = http.expectOne(`${environment.apiBaseUrl}/api/store/fbr-readiness`);
+    const req = http.expectOne(
+      `${environment.apiBaseUrl}/api/store/fbr-readiness`,
+    );
     expect(req.request.method).toBe("GET");
     req.flush(mockReadiness);
     expect(next).toHaveBeenCalledWith(mockReadiness);

@@ -1,4 +1,8 @@
-import { parseSqlTimestamp, resolveSoldAtRange, toSqliteUtc } from "./sale-date-range";
+import {
+  parseSqlTimestamp,
+  resolveSoldAtRange,
+  toSqliteUtc,
+} from "./sale-date-range";
 
 describe("sale date range", () => {
   const now = new Date(2026, 4, 10, 15, 30);
@@ -18,19 +22,28 @@ describe("sale date range", () => {
   });
 
   it("makes a custom range inclusive and tolerates swapped dates", () => {
-    expect(resolveSoldAtRange("custom", "2026-05-08", "2026-05-01", now)).toEqual({
+    expect(
+      resolveSoldAtRange("custom", "2026-05-08", "2026-05-01", now),
+    ).toEqual({
       from: toSqliteUtc(new Date(2026, 4, 1)),
       to: toSqliteUtc(new Date(2026, 4, 9)),
     });
   });
 
   it("is unbounded for all time", () => {
-    expect(resolveSoldAtRange("all", "", "", now)).toEqual({ from: null, to: null });
+    expect(resolveSoldAtRange("all", "", "", now)).toEqual({
+      from: null,
+      to: null,
+    });
   });
 
   it("reads synced zone-less timestamps as UTC and local ISO writes as-is", () => {
-    expect(parseSqlTimestamp("2026-05-10 08:00:00")?.toISOString()).toBe("2026-05-10T08:00:00.000Z");
-    expect(parseSqlTimestamp("2026-05-10T08:00:00.000Z")?.toISOString()).toBe("2026-05-10T08:00:00.000Z");
+    expect(parseSqlTimestamp("2026-05-10 08:00:00")?.toISOString()).toBe(
+      "2026-05-10T08:00:00.000Z",
+    );
+    expect(parseSqlTimestamp("2026-05-10T08:00:00.000Z")?.toISOString()).toBe(
+      "2026-05-10T08:00:00.000Z",
+    );
     expect(parseSqlTimestamp("not a date")).toBeNull();
   });
 

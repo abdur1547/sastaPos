@@ -57,7 +57,7 @@ export interface VendorFormValue {
     FormAlertComponent,
   ],
   templateUrl: "./vendor-form.component.html",
-  styleUrl: "./vendor-form.component.scss",
+  host: { class: "block" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VendorFormComponent implements OnInit {
@@ -112,7 +112,10 @@ export class VendorFormComponent implements OnInit {
   private updateStrnValidation(registered: boolean): void {
     const strnControl = this.form.controls.strn;
     if (registered) {
-      strnControl.setValidators([Validators.required, Validators.maxLength(255)]);
+      strnControl.setValidators([
+        Validators.required,
+        Validators.maxLength(255),
+      ]);
     } else {
       strnControl.setValidators([Validators.maxLength(255)]);
     }
@@ -155,4 +158,3 @@ export class VendorFormComponent implements OnInit {
     return "Invalid input.";
   }
 }
-

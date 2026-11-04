@@ -56,7 +56,9 @@ describe("VendorPaymentRepository", () => {
   describe("takePayment", () => {
     it("writes an outgoing payment, linked DEBIT ledger entry and increases balance towards zero", async () => {
       // Balance was -1000.00. We pay 400.00 (OUTGOING). Result: -600.00.
-      await expect(repository.takePayment(outgoingPayment)).resolves.toBe("-600.00");
+      await expect(repository.takePayment(outgoingPayment)).resolves.toBe(
+        "-600.00",
+      );
       expect(writeTransaction).toHaveBeenCalledTimes(1);
 
       expect(execute).toHaveBeenCalledTimes(3);
@@ -105,7 +107,9 @@ describe("VendorPaymentRepository", () => {
         allowZeroCross: true,
       };
 
-      await expect(repository.takePayment(crossingPayment)).resolves.toBe("500.00");
+      await expect(repository.takePayment(crossingPayment)).resolves.toBe(
+        "500.00",
+      );
     });
 
     it("writes an incoming payment (refund), linked CREDIT ledger entry and decreases balance", async () => {
@@ -117,7 +121,9 @@ describe("VendorPaymentRepository", () => {
         amount: "500.00",
       };
 
-      await expect(repository.takePayment(incomingPayment)).resolves.toBe("0.00");
+      await expect(repository.takePayment(incomingPayment)).resolves.toBe(
+        "0.00",
+      );
       const [, ledgerParams] = execute.mock.calls[1];
       expect(ledgerParams[1]).toBe("CREDIT"); // INCOMING payment creates CREDIT ledger entry
     });
@@ -149,9 +155,13 @@ describe("VendorPaymentRepository", () => {
       expect(execute).toHaveBeenCalledTimes(4);
 
       // 1. UPDATE payments voided
-      expect(execute.mock.calls[0][0]).toContain("UPDATE payments SET voided = 1");
+      expect(execute.mock.calls[0][0]).toContain(
+        "UPDATE payments SET voided = 1",
+      );
       // 2. UPDATE ledger_entries voided
-      expect(execute.mock.calls[1][0]).toContain("UPDATE ledger_entries SET voided = 1");
+      expect(execute.mock.calls[1][0]).toContain(
+        "UPDATE ledger_entries SET voided = 1",
+      );
       // 3. INSERT reversing ADJUSTMENT entry
       const [reversalSql, reversalParams] = execute.mock.calls[2];
       expect(reversalSql).toContain("INSERT INTO ledger_entries");

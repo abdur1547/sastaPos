@@ -33,7 +33,7 @@ import {
     MatSelectModule,
   ],
   templateUrl: "./customer-filters.component.html",
-  styleUrl: "./customer-filters.component.scss",
+  host: { class: "block" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomerFiltersComponent {
@@ -60,8 +60,12 @@ export class CustomerFiltersComponent {
     ].filter(Boolean).length;
   });
 
-  protected readonly isOwesPreset = computed(() => this.filters().balance === "OWES");
-  protected readonly isCreditPreset = computed(() => this.filters().balance === "CREDIT");
+  protected readonly isOwesPreset = computed(
+    () => this.filters().balance === "OWES",
+  );
+  protected readonly isCreditPreset = computed(
+    () => this.filters().balance === "CREDIT",
+  );
 
   constructor() {
     this.form.valueChanges
@@ -77,7 +81,8 @@ export class CustomerFiltersComponent {
 
   protected toggleSortDirection(): void {
     this.form.patchValue({
-      sortDirection: this.form.controls.sortDirection.value === "asc" ? "desc" : "asc",
+      sortDirection:
+        this.form.controls.sortDirection.value === "asc" ? "desc" : "asc",
     });
   }
 

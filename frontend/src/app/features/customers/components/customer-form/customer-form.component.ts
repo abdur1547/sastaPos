@@ -42,7 +42,7 @@ const MAX_TEXT = 255;
     FormAlertComponent,
   ],
   templateUrl: "./customer-form.component.html",
-  styleUrl: "./customer-form.component.scss",
+  host: { class: "block" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomerFormComponent {

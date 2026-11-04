@@ -44,7 +44,10 @@ const EMPTY_PAGE: ProductPage = { items: [], total: 0 };
     ProductTableComponent,
   ],
   templateUrl: "./product-list.page.html",
-  styleUrl: "./product-list.page.scss",
+  host: {
+    class:
+      "flex min-h-[640px] h-[calc(100dvh-76px-88px)] flex-col gap-4 max-[720px]:h-auto",
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductListPage {
@@ -76,7 +79,10 @@ export class ProductListPage {
             of<PageState>({
               page: EMPTY_PAGE,
               loading: false,
-              error: error instanceof Error ? error.message : "Could not load products.",
+              error:
+                error instanceof Error
+                  ? error.message
+                  : "Could not load products.",
             }),
           ),
         ),
@@ -94,7 +100,12 @@ export class ProductListPage {
     // Deleting or filtering rows can leave the current page past the end.
     effect(() => {
       const state = this.state();
-      if (!state.loading && state.page.items.length === 0 && state.page.total === 0 && this.pageIndex() > 0) {
+      if (
+        !state.loading &&
+        state.page.items.length === 0 &&
+        state.page.total === 0 &&
+        this.pageIndex() > 0
+      ) {
         this.pageIndex.set(0);
       }
     });

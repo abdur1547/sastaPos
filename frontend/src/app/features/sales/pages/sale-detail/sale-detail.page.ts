@@ -53,9 +53,16 @@ const LEDGER_LABELS: Record<string, string> = {
  */
 @Component({
   selector: "app-sale-detail-page",
-  imports: [DatePipe, PercentPipe, RouterLink, MatIconModule, MatProgressBarModule, MatTooltipModule],
+  imports: [
+    DatePipe,
+    PercentPipe,
+    RouterLink,
+    MatIconModule,
+    MatProgressBarModule,
+    MatTooltipModule,
+  ],
   templateUrl: "./sale-detail.page.html",
-  styleUrl: "./sale-detail.page.scss",
+  host: { class: "grid max-w-[1040px] mx-auto gap-5" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SaleDetailPage {
@@ -69,18 +76,26 @@ export class SaleDetailPage {
       switchMap((id) => {
         try {
           return this.sales.watchDetail(id).pipe(
-            map((sale): DetailState => (sale ? { status: "ready", sale } : { status: "missing" })),
+            map((sale): DetailState =>
+              sale ? { status: "ready", sale } : { status: "missing" },
+            ),
             catchError((error: unknown) =>
               of<DetailState>({
                 status: "error",
-                message: error instanceof Error ? error.message : "Could not load this sale.",
+                message:
+                  error instanceof Error
+                    ? error.message
+                    : "Could not load this sale.",
               }),
             ),
           );
         } catch (error) {
           return of<DetailState>({
             status: "error",
-            message: error instanceof Error ? error.message : "Could not load this sale.",
+            message:
+              error instanceof Error
+                ? error.message
+                : "Could not load this sale.",
           });
         }
       }),
@@ -94,9 +109,12 @@ export class SaleDetailPage {
   });
 
   /** Re-evaluated every minute so a cashier's "today only" window closes on its own at midnight. */
-  private readonly clock = toSignal(timer(0, 60_000).pipe(map(() => new Date())), {
-    initialValue: new Date(),
-  });
+  private readonly clock = toSignal(
+    timer(0, 60_000).pipe(map(() => new Date())),
+    {
+      initialValue: new Date(),
+    },
+  );
 
   protected readonly voidDecision = computed(() => {
     const sale = this.sale();
@@ -108,7 +126,10 @@ export class SaleDetailPage {
   protected readonly itemCount = computed(() => this.sale()?.items.length ?? 0);
   protected readonly hasAuditTrail = computed(() => {
     const sale = this.sale();
-    return !!sale && (sale.stockMovements.length > 0 || sale.ledgerEntries.length > 0);
+    return (
+      !!sale &&
+      (sale.stockMovements.length > 0 || sale.ledgerEntries.length > 0)
+    );
   });
 
   protected methodLabel(method: PaymentMethod): string {
@@ -140,11 +161,14 @@ export class SaleDetailPage {
       };
       const voided = await firstValueFrom(
         this.dialog
-          .open<VoidSaleDialogComponent, VoidSaleDialogData, boolean>(VoidSaleDialogComponent, {
-            data,
-            autoFocus: "first-tabbable",
-            width: "560px",
-          })
+          .open<VoidSaleDialogComponent, VoidSaleDialogData, boolean>(
+            VoidSaleDialogComponent,
+            {
+              data,
+              autoFocus: "first-tabbable",
+              width: "560px",
+            },
+          )
           .afterClosed(),
       );
       if (voided) {

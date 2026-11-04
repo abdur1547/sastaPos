@@ -1,12 +1,23 @@
-<form class="product-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+<form
+  class="product-form grid gap-5"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  novalidate
+>
   @if (errorMessage()) {
     <app-form-alert>{{ errorMessage() }}</app-form-alert>
   }
 
-  <section class="form-section">
-    <h2>Basic information</h2>
-    <div class="grid">
-      <mat-form-field appearance="outline" class="span-2">
+  <section
+    class="form-section p-5 border border-border-subtle rounded-lg bg-white"
+  >
+    <h2
+      class="m-0 mb-4 text-ink-muted text-xs font-extrabold uppercase tracking-widest"
+    >
+      Basic information
+    </h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-x-4">
+      <mat-form-field appearance="outline" class="span-2 md:col-span-2">
         <mat-label>Name</mat-label>
         <input matInput formControlName="name" required autocomplete="off" />
         <mat-error>{{ fieldError(form.controls.name) }}</mat-error>
@@ -40,7 +51,7 @@
         <mat-error>{{ fieldError(form.controls.pctCode) }}</mat-error>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" class="span-3">
+      <mat-form-field appearance="outline" class="span-3 md:col-span-3">
         <mat-label>Description</mat-label>
         <textarea matInput rows="3" formControlName="description"></textarea>
         <mat-error>{{ fieldError(form.controls.description) }}</mat-error>
@@ -49,9 +60,18 @@
   </section>
 
   @if (development) {
-    <section class="form-section">
-      <h2>Simulated scanner (dev)</h2>
-      <p>No physical device connected. Scan Once focuses the barcode field and sends input through Rust.</p>
+    <section
+      class="form-section p-5 border border-border-subtle rounded-lg bg-white"
+    >
+      <h2
+        class="m-0 mb-4 text-ink-muted text-xs font-extrabold uppercase tracking-widest"
+      >
+        Simulated scanner (dev)
+      </h2>
+      <p>
+        No physical device connected. Scan Once focuses the barcode field and
+        sends input through Rust.
+      </p>
       @if (scannerError()) {
         <app-form-alert>{{ scannerError() }}</app-form-alert>
       }
@@ -69,7 +89,13 @@
         <button
           mat-stroked-button
           type="button"
-          [disabled]="!scannerReady() || scannerBusy() || saving() || form.controls.barcode.disabled"
+          class="inline-flex items-center gap-2 font-medium"
+          [disabled]="
+            !scannerReady() ||
+            scannerBusy() ||
+            saving() ||
+            form.controls.barcode.disabled
+          "
           (click)="simulateScan()"
         >
           Scan Once
@@ -78,19 +104,38 @@
     </section>
   }
 
-  <section class="form-section">
-    <h2>Pricing &amp; stock</h2>
-    <div class="grid">
+  <section
+    class="form-section p-5 border border-border-subtle rounded-lg bg-white"
+  >
+    <h2
+      class="m-0 mb-4 text-ink-muted text-xs font-extrabold uppercase tracking-widest"
+    >
+      Pricing &amp; stock
+    </h2>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-x-4">
       <mat-form-field appearance="outline">
         <mat-label>Unit price</mat-label>
         <span matTextPrefix>Rs&nbsp;</span>
-        <input matInput formControlName="unitPrice" inputmode="decimal" required autocomplete="off" />
+        <input
+          matInput
+          formControlName="unitPrice"
+          inputmode="decimal"
+          required
+          autocomplete="off"
+        />
         <mat-error>{{ fieldError(form.controls.unitPrice) }}</mat-error>
       </mat-form-field>
 
       <mat-form-field appearance="outline">
-        <mat-label>{{ isEdit() ? 'Current stock' : 'Opening stock' }}</mat-label>
-        <input matInput formControlName="stockQuantity" inputmode="decimal" autocomplete="off" />
+        <mat-label>{{
+          isEdit() ? "Current stock" : "Opening stock"
+        }}</mat-label>
+        <input
+          matInput
+          formControlName="stockQuantity"
+          inputmode="decimal"
+          autocomplete="off"
+        />
         @if (isEdit()) {
           <mat-hint>Changed through stock movements</mat-hint>
         }
@@ -101,18 +146,22 @@
         <mat-label>Unit of measure</mat-label>
         <mat-select formControlName="unitsOfMeasureId" required>
           @for (unit of unitsOfMeasure(); track unit.id) {
-            <mat-option [value]="unit.id">{{ unit.name }} ({{ unit.code }})</mat-option>
+            <mat-option [value]="unit.id"
+              >{{ unit.name }} ({{ unit.code }})</mat-option
+            >
           }
         </mat-select>
         <mat-error>{{ fieldError(form.controls.unitsOfMeasureId) }}</mat-error>
       </mat-form-field>
 
       @if (showTaxes()) {
-        <mat-form-field appearance="outline" class="span-3">
+        <mat-form-field appearance="outline" class="span-3 md:col-span-3">
           <mat-label>Tax categories</mat-label>
           <mat-select formControlName="taxCategoryIds" multiple>
             @for (tax of taxCategories(); track tax.id) {
-              <mat-option [value]="tax.id">{{ tax.name }} ({{ tax.rate }}%)</mat-option>
+              <mat-option [value]="tax.id"
+                >{{ tax.name }} ({{ tax.rate }}%)</mat-option
+              >
             }
           </mat-select>
         </mat-form-field>
@@ -121,21 +170,44 @@
   </section>
 
   @if (isEdit()) {
-    <section class="form-section">
-      <h2>Availability</h2>
+    <section
+      class="form-section p-5 border border-border-subtle rounded-lg bg-white"
+    >
+      <h2
+        class="m-0 mb-4 text-ink-muted text-xs font-extrabold uppercase tracking-widest"
+      >
+        Availability
+      </h2>
       <mat-slide-toggle formControlName="status">
-        {{ form.controls.status.value ? 'Active — available for sale' : 'Inactive — hidden from sale' }}
+        {{
+          form.controls.status.value
+            ? "Active — available for sale"
+            : "Inactive — hidden from sale"
+        }}
       </mat-slide-toggle>
     </section>
   }
 
-  <div class="actions">
-    <button mat-stroked-button type="button" [disabled]="saving()" (click)="cancelled.emit()">Cancel</button>
-    <button mat-flat-button type="submit" class="primary-button" [disabled]="saving()">
+  <div class="actions flex justify-end gap-3">
+    <button
+      mat-stroked-button
+      type="button"
+      class="inline-flex items-center gap-2 font-medium"
+      [disabled]="saving()"
+      (click)="cancelled.emit()"
+    >
+      Cancel
+    </button>
+    <button
+      mat-flat-button
+      type="submit"
+      class="primary-button inline-flex items-center gap-2 font-medium"
+      [disabled]="saving()"
+    >
       @if (saving()) {
         <mat-spinner diameter="18" />
       }
-      {{ isEdit() ? 'Save changes' : 'Create product' }}
+      {{ isEdit() ? "Save changes" : "Create product" }}
     </button>
   </div>
 </form>

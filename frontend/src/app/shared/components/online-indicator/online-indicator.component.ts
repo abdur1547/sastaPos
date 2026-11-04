@@ -12,7 +12,7 @@ import { OnlineService } from "../../../core/network/online.service";
   standalone: true,
   imports: [MatTooltipModule],
   templateUrl: "./online-indicator.component.html",
-  styleUrl: "./online-indicator.component.scss",
+  host: { class: "inline-flex items-center" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OnlineIndicatorComponent {
@@ -53,4 +53,3 @@ export class OnlineIndicatorComponent {
     void this.network.checkOnline();
   }
 }
-

@@ -90,4 +90,3 @@ export interface VendorLedgerSummary {
   readonly debitTotal: string;
   readonly creditTotal: string;
 }
-

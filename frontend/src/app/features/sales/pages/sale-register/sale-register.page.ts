@@ -48,7 +48,10 @@ function errorMessage(error: unknown, fallback: string): string {
     SaleSummaryStripComponent,
   ],
   templateUrl: "./sale-register.page.html",
-  styleUrl: "./sale-register.page.scss",
+  host: {
+    class:
+      "flex min-h-[640px] h-[calc(100dvh-76px-88px)] flex-col gap-4 max-[720px]:h-auto",
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SaleRegisterPage {
@@ -71,7 +74,11 @@ export class SaleRegisterPage {
       switchMap(({ filters, sort, pageIndex, pageSize }) =>
         this.sales.watchPage(filters, sort, { pageIndex, pageSize }).pipe(
           map((page): PageState => ({ page, loading: false, error: "" })),
-          startWith<PageState>({ page: this.lastPage(), loading: true, error: "" }),
+          startWith<PageState>({
+            page: this.lastPage(),
+            loading: true,
+            error: "",
+          }),
           catchError((error: unknown) =>
             of<PageState>({
               page: EMPTY_PAGE,
@@ -88,14 +95,18 @@ export class SaleRegisterPage {
   protected readonly summary = toSignal(
     toObservable(this.state.filters).pipe(
       switchMap((filters) =>
-        this.sales.watchSummary(filters).pipe(catchError(() => of(EMPTY_SALE_SUMMARY))),
+        this.sales
+          .watchSummary(filters)
+          .pipe(catchError(() => of(EMPTY_SALE_SUMMARY))),
       ),
     ),
     { initialValue: EMPTY_SALE_SUMMARY },
   );
 
   protected readonly cashiers = toSignal(
-    this.sales.watchCashiers().pipe(catchError(() => of<readonly CashierOption[]>([]))),
+    this.sales
+      .watchCashiers()
+      .pipe(catchError(() => of<readonly CashierOption[]>([]))),
     { initialValue: [] },
   );
 
@@ -112,7 +123,10 @@ export class SaleRegisterPage {
       if (loading || pageIndex === 0 || page.items.length > 0) {
         return;
       }
-      const lastPage = Math.max(0, Math.ceil(page.total / this.state.pageSize()) - 1);
+      const lastPage = Math.max(
+        0,
+        Math.ceil(page.total / this.state.pageSize()) - 1,
+      );
       this.state.pageIndex.set(Math.min(pageIndex, lastPage));
     });
   }

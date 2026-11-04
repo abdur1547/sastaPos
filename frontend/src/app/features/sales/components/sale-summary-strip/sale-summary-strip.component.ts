@@ -12,7 +12,11 @@ import { SaleRegisterSummary } from "../../models/sale-register.model";
       <div class="card is-primary">
         <span class="label">Net sales</span>
         <span class="value">Rs {{ summary().netSales }}</span>
-        <span class="hint">{{ summary().saleCount }} sale{{ summary().saleCount === 1 ? '' : 's' }}</span>
+        <span class="hint"
+          >{{ summary().saleCount }} sale{{
+            summary().saleCount === 1 ? "" : "s"
+          }}</span
+        >
       </div>
       <div class="card">
         <span class="label">Collected</span>
@@ -53,9 +57,15 @@ import { SaleRegisterSummary } from "../../models/sale-register.model";
       background: #ffffff;
     }
 
-    .card.is-primary { border-left-color: var(--accent-teal); }
-    .card.is-warning { border-left-color: var(--accent-amber); }
-    .card.is-danger { border-left-color: var(--accent-coral); }
+    .card.is-primary {
+      border-left-color: var(--accent-teal);
+    }
+    .card.is-warning {
+      border-left-color: var(--accent-amber);
+    }
+    .card.is-danger {
+      border-left-color: var(--accent-coral);
+    }
 
     .label {
       color: var(--ink-muted);

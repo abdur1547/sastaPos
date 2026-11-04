@@ -43,10 +43,7 @@ export const DEFAULT_SALE_REGISTER_FILTERS: SaleRegisterFilters = {
 };
 
 export type SaleSortField =
-  | "soldAt"
-  | "invoiceNumber"
-  | "totalAmount"
-  | "remaining";
+  "soldAt" | "invoiceNumber" | "totalAmount" | "remaining";
 
 export interface SaleSort {
   readonly field: SaleSortField;
@@ -67,10 +64,7 @@ export interface SalePageRequest {
 }
 
 export type FbrPillStatus =
-  | "PENDING_UPLOAD"
-  | "NEEDS_ATTENTION"
-  | "FISCAL_ACCEPTED"
-  | null;
+  "PENDING_UPLOAD" | "NEEDS_ATTENTION" | "FISCAL_ACCEPTED" | null;
 
 export interface SaleListItem {
   readonly id: string;

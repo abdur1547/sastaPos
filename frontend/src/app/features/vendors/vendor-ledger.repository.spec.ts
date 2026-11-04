@@ -137,8 +137,12 @@ describe("VendorLedgerRepository", () => {
       expect(totalsSql).toContain("JOIN vendors v ON v.id = l.vendor_id");
       expect(totalsSql).toContain("WHERE l.vendor_id = ? AND v.store_id = ?");
       expect(placeholders(totalsSql)).toBe(totalsParams.length);
-      expect(totalsParams).toEqual(["v-1", "store-1", "2026-10-01", "2026-10-31"]);
+      expect(totalsParams).toEqual([
+        "v-1",
+        "store-1",
+        "2026-10-01",
+        "2026-10-31",
+      ]);
     });
   });
 });
-

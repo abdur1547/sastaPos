@@ -3,9 +3,7 @@ import { Observable } from "rxjs";
 
 import { AuthService } from "../../core/auth/auth.service";
 import { CreateProductInput, UpdateProductInput } from "./product-input.model";
-import {
-  ProductValidationError,
-} from "./product.errors";
+import { ProductValidationError } from "./product.errors";
 import { ProductRepository, ProductChanges } from "./product.repository";
 import { Product, ProductStatus } from "./product.model";
 import {

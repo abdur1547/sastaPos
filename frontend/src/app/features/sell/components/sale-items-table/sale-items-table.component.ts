@@ -15,7 +15,6 @@ import { SellLineGroup } from "../../state/sell-form.store";
   selector: "app-sale-items-table",
   imports: [ReactiveFormsModule, MatIconModule, PercentPipe],
   templateUrl: "./sale-items-table.component.html",
-  styleUrl: "./sale-items-table.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SaleItemsTableComponent {

@@ -15,21 +15,11 @@ import { MatSnackBar } from "@angular/material/snack-bar";
 import { FormsModule } from "@angular/forms";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatInputModule } from "@angular/material/input";
-import {
-  catchError,
-  combineLatest,
-  from,
-  map,
-  of,
-  switchMap,
-} from "rxjs";
+import { catchError, combineLatest, from, map, of, switchMap } from "rxjs";
 
 import { VendorLedgerFiltersComponent } from "../../components/vendor-ledger-filters/vendor-ledger-filters.component";
 import { VendorLedgerTableComponent } from "../../components/vendor-ledger-table/vendor-ledger-table.component";
-import {
-  DEFAULT_PAGE_SIZE,
-  PAGE_SIZE_OPTIONS,
-} from "../../vendor-query.model";
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from "../../vendor-query.model";
 import {
   DEFAULT_VENDOR_LEDGER_FILTERS,
   EMPTY_VENDOR_LEDGER_PAGE,
@@ -80,7 +70,7 @@ const EMPTY_SUMMARY: VendorLedgerSummary = {
     VendorLedgerTableComponent,
   ],
   templateUrl: "./vendor-ledger.page.html",
-  styleUrl: "./vendor-ledger.page.scss",
+  host: { class: "grid max-w-[1280px] mx-auto p-6 gap-6" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VendorLedgerPage {
@@ -189,7 +179,8 @@ export class VendorLedgerPage {
               page: EMPTY_VENDOR_LEDGER_PAGE,
               summary: EMPTY_SUMMARY,
               loading: false,
-              error: err instanceof Error ? err.message : "Failed to load vendor.",
+              error:
+                err instanceof Error ? err.message : "Failed to load vendor.",
             }),
           ),
         );
@@ -216,7 +207,9 @@ export class VendorLedgerPage {
   protected readonly total = computed(() => this.page().total);
   protected readonly totalDebit = computed(() => this.page().totalDebit);
   protected readonly totalCredit = computed(() => this.page().totalCredit);
-  protected readonly isOwner = computed(() => this.auth.user()?.role === "OWNER");
+  protected readonly isOwner = computed(
+    () => this.auth.user()?.role === "OWNER",
+  );
 
   protected balanceLabel(balance: string): string {
     return vendorBalanceLabel(balance);
@@ -250,9 +243,13 @@ export class VendorLedgerPage {
 
   protected openVoidDialog(entry: VendorLedgerEntry): void {
     if (!this.isOwner()) {
-      this.snackBar.open("Only the store owner can void a payment.", "Dismiss", {
-        duration: 3000,
-      });
+      this.snackBar.open(
+        "Only the store owner can void a payment.",
+        "Dismiss",
+        {
+          duration: 3000,
+        },
+      );
       return;
     }
     this.voidingEntry.set(entry);

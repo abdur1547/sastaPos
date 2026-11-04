@@ -149,16 +149,25 @@ describe("StoreSettingsPage", () => {
     const sidebar = element.querySelector(".settings-sidebar");
     expect(sidebar).not.toBeNull();
 
-    const buttons = element.querySelectorAll<HTMLButtonElement>(".sub-menu-item");
+    const buttons =
+      element.querySelectorAll<HTMLButtonElement>(".sub-menu-item");
     expect(buttons).toHaveLength(3);
-    const buttonLabels = Array.from(buttons).map((btn) => btn.textContent?.trim());
+    const buttonLabels = Array.from(buttons).map((btn) =>
+      btn.textContent?.trim(),
+    );
     expect(buttonLabels[0]).toContain("Store details");
     expect(buttonLabels[1]).toContain("Invoices & receipts");
     expect(buttonLabels[2]).toContain("FBR Digital Invoicing");
 
-    const detailsSection = element.querySelector<HTMLElement>("#section-store-details");
-    const invoicesSection = element.querySelector<HTMLElement>("#section-invoices-receipts");
-    const fbrSection = element.querySelector<HTMLElement>("#section-fbr-digital-invoicing");
+    const detailsSection = element.querySelector<HTMLElement>(
+      "#section-store-details",
+    );
+    const invoicesSection = element.querySelector<HTMLElement>(
+      "#section-invoices-receipts",
+    );
+    const fbrSection = element.querySelector<HTMLElement>(
+      "#section-fbr-digital-invoicing",
+    );
 
     // Initially, Store details is selected and visible; others are hidden
     expect(buttons[0].classList.contains("is-active")).toBe(true);

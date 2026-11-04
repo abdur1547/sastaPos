@@ -20,10 +20,15 @@
           [style.cursor]="selectable() ? 'pointer' : 'default'"
           [attr.tabindex]="selectable() ? 0 : null"
           [attr.role]="selectable() ? 'link' : null"
-          [attr.aria-label]="selectable() ? 'Open ledger for ' + vendor.name : null"
+          [attr.aria-label]="
+            selectable() ? 'Open ledger for ' + vendor.name : null
+          "
           (click)="selectable() && selectVendor.emit(vendor)"
           (keydown.enter)="selectable() && selectVendor.emit(vendor)"
-          (keydown.space)="selectable() && $event.preventDefault(); selectable() && selectVendor.emit(vendor)"
+          (keydown.space)="
+            selectable() && $event.preventDefault();
+            selectable() && selectVendor.emit(vendor)
+          "
         >
           <td class="col-name">
             <span class="vendor-name">{{ vendor.name }}</span>
@@ -31,14 +36,18 @@
               <span class="vendor-address">{{ vendor.address }}</span>
             }
           </td>
-          <td>{{ vendor.phoneNumber ?? '—' }}</td>
+          <td>{{ vendor.phoneNumber ?? "—" }}</td>
           <td>
             <div class="tax-info">
-              @if (vendor.salesTaxRegistrationStatus === 'REGISTERED') {
-                <span class="reg-pill registered" title="Sales Tax Registered">Registered</span>
+              @if (vendor.salesTaxRegistrationStatus === "REGISTERED") {
+                <span class="reg-pill registered" title="Sales Tax Registered"
+                  >Registered</span
+                >
                 <span class="tax-numbers">STRN: {{ vendor.strn }}</span>
               } @else {
-                <span class="reg-pill unregistered" title="Unregistered">Unregistered</span>
+                <span class="reg-pill unregistered" title="Unregistered"
+                  >Unregistered</span
+                >
               }
               @if (vendor.ntn) {
                 <span class="tax-numbers">NTN: {{ vendor.ntn }}</span>
@@ -49,20 +58,27 @@
             <span
               class="balance"
               [class.balance-owe]="balanceState(vendor) === 'STORE_OWES_PARTY'"
-              [class.balance-advance]="balanceState(vendor) === 'PARTY_OWES_STORE'"
+              [class.balance-advance]="
+                balanceState(vendor) === 'PARTY_OWES_STORE'
+              "
               [class.balance-settled]="balanceState(vendor) === 'SETTLED'"
               [matTooltip]="balanceInWords(vendor)"
             >
               {{ balanceLabel(vendor) }}
             </span>
-            <span class="balance-words-preview">{{ balanceInWords(vendor) }}</span>
+            <span class="balance-words-preview">{{
+              balanceInWords(vendor)
+            }}</span>
           </td>
           <td>
-            <span class="status" [class.is-inactive]="vendor.status === 'INACTIVE'">
-              {{ vendor.status === 'ACTIVE' ? 'Active' : 'Inactive' }}
+            <span
+              class="status"
+              [class.is-inactive]="vendor.status === 'INACTIVE'"
+            >
+              {{ vendor.status === "ACTIVE" ? "Active" : "Inactive" }}
             </span>
           </td>
-          <td>{{ vendor.lastUpdated | date: 'mediumDate' }}</td>
+          <td>{{ vendor.lastUpdated | date: "mediumDate" }}</td>
           <td class="col-actions" (click)="$event.stopPropagation()">
             <button
               mat-icon-button
@@ -77,7 +93,10 @@
                 <mat-icon>receipt_long</mat-icon>
                 <span>View Ledger</span>
               </a>
-              <a mat-menu-item [routerLink]="['/vendors', vendor.id, 'payments', 'new']">
+              <a
+                mat-menu-item
+                [routerLink]="['/vendors', vendor.id, 'payments', 'new']"
+              >
                 <mat-icon>payments</mat-icon>
                 <span>Record Payment</span>
               </a>
@@ -98,7 +117,9 @@
             <td colspan="7">
               <mat-icon>store</mat-icon>
               <span>No vendors match the current filters.</span>
-              <span class="secondary">Try adjusting your search or filters.</span>
+              <span class="secondary"
+                >Try adjusting your search or filters.</span
+              >
             </td>
           </tr>
         }
@@ -106,4 +127,3 @@
     </tbody>
   </table>
 </div>
-

@@ -1,4 +1,9 @@
-import { ChangeDetectionStrategy, Component, input, output } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  output,
+} from "@angular/core";
 import { DatePipe } from "@angular/common";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
 
@@ -8,7 +13,7 @@ import { CustomerListItem } from "../../customer-query.model";
   selector: "app-customer-table",
   imports: [DatePipe, MatProgressBarModule],
   templateUrl: "./customer-table.component.html",
-  styleUrl: "./customer-table.component.scss",
+  host: { class: "flex flex-col min-h-0" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomerTableComponent {
@@ -17,7 +22,9 @@ export class CustomerTableComponent {
   readonly loading = input(false);
   readonly selectCustomer = output<CustomerListItem>();
 
-  protected balanceState(customer: CustomerListItem): "owes" | "credit" | "settled" {
+  protected balanceState(
+    customer: CustomerListItem,
+  ): "owes" | "credit" | "settled" {
     const balance = Number(customer.accountBalance);
     if (balance > 0) {
       return "owes";

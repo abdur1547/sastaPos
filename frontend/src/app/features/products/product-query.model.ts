@@ -3,10 +3,7 @@ import { Product } from "./product.model";
 export type ProductStatusFilter = "ACTIVE" | "INACTIVE" | "ALL";
 export type StockOperator = "ANY" | "LTE" | "GTE" | "EQ";
 export type ProductSortField =
-  | "name"
-  | "unitPrice"
-  | "stockQuantity"
-  | "lastUpdated";
+  "name" | "unitPrice" | "stockQuantity" | "lastUpdated";
 export type SortDirection = "asc" | "desc";
 
 export interface ProductFilters {

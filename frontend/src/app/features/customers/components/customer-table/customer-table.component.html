@@ -19,31 +19,45 @@
           [style.cursor]="selectable() ? null : 'default'"
           [attr.tabindex]="selectable() ? 0 : null"
           [attr.role]="selectable() ? 'link' : null"
-          [attr.aria-label]="selectable() ? 'Open ledger for ' + customer.name : null"
+          [attr.aria-label]="
+            selectable() ? 'Open ledger for ' + customer.name : null
+          "
           (click)="selectable() && selectCustomer.emit(customer)"
           (keydown.enter)="selectable() && selectCustomer.emit(customer)"
-          (keydown.space)="selectable() && $event.preventDefault(); selectable() && selectCustomer.emit(customer)"
+          (keydown.space)="
+            selectable() && $event.preventDefault();
+            selectable() && selectCustomer.emit(customer)
+          "
         >
           <td class="col-name">
             <span class="customer-name">{{ customer.name }}</span>
           </td>
-          <td>{{ customer.phoneNumber ?? '—' }}</td>
-          <td>{{ customer.ntn ?? '—' }}</td>
+          <td>{{ customer.phoneNumber ?? "—" }}</td>
+          <td>{{ customer.ntn ?? "—" }}</td>
           <td class="col-number">
             <span class="balance" [class]="'balance-' + balanceState(customer)">
               @switch (balanceState(customer)) {
-                @case ('owes') { Owes Rs {{ customer.accountBalance }} }
-                @case ('credit') { Credit Rs {{ absoluteBalance(customer) }} }
-                @default { Settled }
+                @case ("owes") {
+                  Owes Rs {{ customer.accountBalance }}
+                }
+                @case ("credit") {
+                  Credit Rs {{ absoluteBalance(customer) }}
+                }
+                @default {
+                  Settled
+                }
               }
             </span>
           </td>
           <td>
-            <span class="status" [class.is-inactive]="customer.status === 'INACTIVE'">
-              {{ customer.status === 'ACTIVE' ? 'Active' : 'Inactive' }}
+            <span
+              class="status"
+              [class.is-inactive]="customer.status === 'INACTIVE'"
+            >
+              {{ customer.status === "ACTIVE" ? "Active" : "Inactive" }}
             </span>
           </td>
-          <td>{{ customer.lastUpdated | date: 'mediumDate' }}</td>
+          <td>{{ customer.lastUpdated | date: "mediumDate" }}</td>
         </tr>
       } @empty {
         @if (!loading()) {

@@ -36,7 +36,10 @@ const SORT_COLUMNS: Record<LedgerSortField, readonly string[]> = {
   occurredAt: ["f.seq"],
   type: ["f.type COLLATE NOCASE"],
   // Natural order for same-prefix references: INV-99 before INV-100.
-  referenceNumber: ["length(f.reference_number)", "f.reference_number COLLATE NOCASE"],
+  referenceNumber: [
+    "length(f.reference_number)",
+    "f.reference_number COLLATE NOCASE",
+  ],
   description: ["f.description COLLATE NOCASE"],
   debit: ["CASE WHEN f.direction = 'DEBIT' THEN f.amount_cents END"],
   credit: ["CASE WHEN f.direction = 'CREDIT' THEN f.amount_cents END"],
@@ -82,7 +85,13 @@ export class CustomerLedgerRepository {
          FROM filtered f
          ORDER BY ${orderSql}, f.seq ${direction}
          LIMIT ? OFFSET ?`,
-        [query.customerId, query.storeId, ...parameters, request.pageSize, offset],
+        [
+          query.customerId,
+          query.storeId,
+          ...parameters,
+          request.pageSize,
+          offset,
+        ],
       )
       .pipe(map((rows) => toPage(rows)));
   }
@@ -148,9 +157,13 @@ function toEntry(row: SqliteRecord): CustomerLedgerEntry {
       `Unexpected ledger direction "${direction}" in local storage.`,
     );
   }
-  const occurredAt = parseSqlTimestamp(requiredText(row["date_created"], "date_created"));
+  const occurredAt = parseSqlTimestamp(
+    requiredText(row["date_created"], "date_created"),
+  );
   if (!occurredAt) {
-    throw new CustomerPersistenceError("Invalid ledger date_created in local storage.");
+    throw new CustomerPersistenceError(
+      "Invalid ledger date_created in local storage.",
+    );
   }
   return {
     id: requiredText(row["id"], "id"),
@@ -180,21 +193,32 @@ function requiredText(value: SqliteValue | undefined, column: string): string {
   return value;
 }
 
-function nullableText(value: SqliteValue | undefined, column: string): string | null {
-  return value === null || value === undefined ? null : requiredText(value, column);
+function nullableText(
+  value: SqliteValue | undefined,
+  column: string,
+): string | null {
+  return value === null || value === undefined
+    ? null
+    : requiredText(value, column);
 }
 
 function requiredMoney(value: SqliteValue | undefined, column: string): string {
   try {
-    return money(typeof value === "number" ? value : requiredText(value, column));
+    return money(
+      typeof value === "number" ? value : requiredText(value, column),
+    );
   } catch {
-    throw new CustomerPersistenceError(`Invalid ledger ${column} in local storage.`);
+    throw new CustomerPersistenceError(
+      `Invalid ledger ${column} in local storage.`,
+    );
   }
 }
 
 function centsToMoney(value: SqliteValue | undefined, column: string): string {
   if (typeof value !== "number" && typeof value !== "bigint") {
-    throw new CustomerPersistenceError(`Invalid ledger ${column} in local storage.`);
+    throw new CustomerPersistenceError(
+      `Invalid ledger ${column} in local storage.`,
+    );
   }
   return fromScaled(BigInt(value), 2);
 }

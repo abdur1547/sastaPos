@@ -3,23 +3,14 @@ import { Observable } from "rxjs";
 
 import { AuthService } from "../../core/auth/auth.service";
 import { resolveSoldAtRange } from "../sales/domain/sale-date-range";
-import {
-  CreateVendorInput,
-  UpdateVendorInput,
-} from "./vendor-input.model";
+import { CreateVendorInput, UpdateVendorInput } from "./vendor-input.model";
 import {
   DeleteVendorResult,
   VendorChanges,
   VendorRepository,
 } from "./vendor.repository";
-import {
-  TaxRegistrationStatus,
-  Vendor,
-  VendorStatus,
-} from "./vendor.model";
-import {
-  VendorValidationError,
-} from "./vendor.errors";
+import { TaxRegistrationStatus, Vendor, VendorStatus } from "./vendor.model";
+import { VendorValidationError } from "./vendor.errors";
 import {
   DEFAULT_VENDOR_FILTERS,
   VendorFilters,
@@ -277,7 +268,9 @@ export class VendorService {
   ): Promise<string> {
     const user = this.auth.user();
     if (user?.role !== "OWNER") {
-      throw new VendorValidationError("Only the store owner can void a payment.");
+      throw new VendorValidationError(
+        "Only the store owner can void a payment.",
+      );
     }
     return this.payments.voidPayment(
       this.requireStoreId(),

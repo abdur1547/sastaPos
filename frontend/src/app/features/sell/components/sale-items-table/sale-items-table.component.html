@@ -1,16 +1,52 @@
-<div class="table-wrapper">
-  <table class="items-table">
+<div
+  class="table-wrapper max-h-[360px] overflow-y-auto border border-border-subtle rounded-lg"
+>
+  <table class="items-table w-full border-collapse text-sm">
     <thead>
       <tr>
-        <th class="col-no">No</th>
-        <th class="col-product">Product</th>
-        <th class="col-price">Unit price</th>
-        <th class="col-qty">Units</th>
-        <th class="col-subtotal">Line subtotal</th>
-        <th class="col-tax-rate">Tax %</th>
-        <th class="col-tax-amount">Tax amount</th>
-        <th class="col-total">Line total</th>
-        <th class="col-actions"></th>
+        <th
+          class="col-no sticky top-0 bg-surface-canvas text-ink-muted text-[11px] font-extrabold tracking-wider uppercase text-left p-2.5 px-3 border-b border-border-subtle whitespace-nowrap w-12"
+        >
+          No
+        </th>
+        <th
+          class="col-product sticky top-0 bg-surface-canvas text-ink-muted text-[11px] font-extrabold tracking-wider uppercase text-left p-2.5 px-3 border-b border-border-subtle"
+        >
+          Product
+        </th>
+        <th
+          class="col-price sticky top-0 bg-surface-canvas text-ink-muted text-[11px] font-extrabold tracking-wider uppercase text-left p-2.5 px-3 border-b border-border-subtle whitespace-nowrap"
+        >
+          Unit price
+        </th>
+        <th
+          class="col-qty sticky top-0 bg-surface-canvas text-ink-muted text-[11px] font-extrabold tracking-wider uppercase text-left p-2.5 px-3 border-b border-border-subtle whitespace-nowrap w-24"
+        >
+          Units
+        </th>
+        <th
+          class="col-subtotal sticky top-0 bg-surface-canvas text-ink-muted text-[11px] font-extrabold tracking-wider uppercase text-left p-2.5 px-3 border-b border-border-subtle whitespace-nowrap"
+        >
+          Line subtotal
+        </th>
+        <th
+          class="col-tax-rate sticky top-0 bg-surface-canvas text-ink-muted text-[11px] font-extrabold tracking-wider uppercase text-left p-2.5 px-3 border-b border-border-subtle whitespace-nowrap"
+        >
+          Tax %
+        </th>
+        <th
+          class="col-tax-amount sticky top-0 bg-surface-canvas text-ink-muted text-[11px] font-extrabold tracking-wider uppercase text-left p-2.5 px-3 border-b border-border-subtle whitespace-nowrap"
+        >
+          Tax amount
+        </th>
+        <th
+          class="col-total sticky top-0 bg-surface-canvas text-ink-muted text-[11px] font-extrabold tracking-wider uppercase text-left p-2.5 px-3 border-b border-border-subtle whitespace-nowrap"
+        >
+          Line total
+        </th>
+        <th
+          class="col-actions sticky top-0 bg-surface-canvas text-ink-muted text-[11px] font-extrabold tracking-wider uppercase text-center p-2.5 px-3 border-b border-border-subtle whitespace-nowrap w-10"
+        ></th>
       </tr>
     </thead>
     <tbody>
@@ -20,13 +56,27 @@
         let i = $index
       ) {
         @let product = group.controls.product.value;
-        <tr>
-          <td class="col-no">{{ i + 1 }}</td>
-          <td class="col-product">{{ product.name }}</td>
-          <td class="col-price">Rs {{ product.unitPrice }}</td>
-          <td class="col-qty">
+        <tr class="last:[&>td]:border-b-0">
+          <td
+            class="col-no p-2.5 px-3 text-ink-strong border-b border-border-subtle whitespace-nowrap"
+          >
+            {{ i + 1 }}
+          </td>
+          <td
+            class="col-product p-2.5 px-3 text-ink-strong border-b border-border-subtle"
+          >
+            {{ product.name }}
+          </td>
+          <td
+            class="col-price p-2.5 px-3 text-ink-strong border-b border-border-subtle whitespace-nowrap"
+          >
+            Rs {{ product.unitPrice }}
+          </td>
+          <td
+            class="col-qty p-2.5 px-3 text-ink-strong border-b border-border-subtle whitespace-nowrap"
+          >
             <input
-              class="qty-input"
+              class="qty-input w-[72px] px-2 py-1.5 border border-border-subtle rounded-md font-inherit text-center aria-[invalid=true]:border-accent-coral"
               type="number"
               [min]="product.allowsFraction ? 0.01 : 1"
               [step]="product.allowsFraction ? 0.01 : 1"
@@ -34,24 +84,47 @@
               [formControl]="group.controls.quantity"
             />
           </td>
-          <td class="col-subtotal">Rs {{ priced()[i]?.taxable }}</td>
-          <td class="col-tax-rate">{{ product.taxRate | percent: "1.0-2" }}</td>
-          <td class="col-tax-amount">Rs {{ priced()[i]?.tax }}</td>
-          <td class="col-total">Rs {{ priced()[i]?.lineTotal }}</td>
-          <td class="col-actions">
+          <td
+            class="col-subtotal p-2.5 px-3 text-ink-strong border-b border-border-subtle whitespace-nowrap"
+          >
+            Rs {{ priced()[i]?.taxable }}
+          </td>
+          <td
+            class="col-tax-rate p-2.5 px-3 text-ink-strong border-b border-border-subtle whitespace-nowrap"
+          >
+            {{ product.taxRate | percent: "1.0-2" }}
+          </td>
+          <td
+            class="col-tax-amount p-2.5 px-3 text-ink-strong border-b border-border-subtle whitespace-nowrap"
+          >
+            Rs {{ priced()[i]?.tax }}
+          </td>
+          <td
+            class="col-total p-2.5 px-3 text-ink-strong border-b border-border-subtle whitespace-nowrap"
+          >
+            Rs {{ priced()[i]?.lineTotal }}
+          </td>
+          <td
+            class="col-actions p-2.5 px-3 text-ink-strong border-b border-border-subtle whitespace-nowrap text-center"
+          >
             <button
               type="button"
-              class="remove-button"
+              class="remove-button inline-flex items-center justify-center p-1 border-0 bg-transparent text-ink-muted cursor-pointer hover:text-accent-coral"
               aria-label="Remove product"
               (click)="removeItem.emit(product.id)"
             >
-              <mat-icon>close</mat-icon>
+              <mat-icon class="!text-[18px] !w-[18px] !h-[18px]"
+                >close</mat-icon
+              >
             </button>
           </td>
         </tr>
       } @empty {
         <tr>
-          <td class="empty-row" colspan="9">
+          <td
+            class="empty-row py-7 px-3 text-ink-muted text-center"
+            colspan="9"
+          >
             No products added yet. Search a product above to start the sale.
           </td>
         </tr>

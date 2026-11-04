@@ -1,20 +1,25 @@
 <h2 mat-dialog-title>Void sale {{ header.invoiceNumber }}?</h2>
 
 <mat-dialog-content>
-  <form class="content" (submit)="$event.preventDefault(); submit()">
-    <p class="lead">
-      The sale stays in the register as <strong>Voided</strong> for your records. These reversing entries will be
-      added:
+  <form
+    class="content grid gap-4 max-w-[520px]"
+    (submit)="$event.preventDefault(); submit()"
+  >
+    <p class="lead m-0 text-ink-strong">
+      The sale stays in the register as <strong>Voided</strong> for your
+      records. These reversing entries will be added:
     </p>
 
-    <ul class="impact">
-      <li>
-        <mat-icon>inventory_2</mat-icon>
-        <div>
+    <ul
+      class="impact grid gap-2.5 m-0 p-3 border border-border-subtle rounded-lg bg-surface-canvas list-none"
+    >
+      <li class="flex gap-2.5 items-start">
+        <mat-icon class="shrink-0 text-accent-teal">inventory_2</mat-icon>
+        <div class="grid gap-0.5 text-[13px]">
           <strong>Stock returned</strong>
-          <span>
+          <span class="text-ink-muted">
             @for (item of data.sale.items; track item.id; let last = $last) {
-              {{ item.quantity }} × {{ item.productName }}{{ last ? '' : ', ' }}
+              {{ item.quantity }} × {{ item.productName }}{{ last ? "" : ", " }}
             } @empty {
               No items on this sale.
             }
@@ -22,13 +27,16 @@
         </div>
       </li>
       @if (header.customer; as customer) {
-        <li>
-          <mat-icon>account_balance_wallet</mat-icon>
-          <div>
+        <li class="flex gap-2.5 items-start">
+          <mat-icon class="shrink-0 text-accent-teal"
+            >account_balance_wallet</mat-icon
+          >
+          <div class="grid gap-0.5 text-[13px]">
             <strong>{{ customer.name }}'s account</strong>
-            <span>
+            <span class="text-ink-muted">
               @if (balanceChange(); as change) {
-                Balance reduced by Rs {{ change }} (the unpaid part of this bill).
+                Balance reduced by Rs {{ change }} (the unpaid part of this
+                bill).
               } @else {
                 Balance unchanged — the bill was fully paid.
               }
@@ -37,13 +45,14 @@
         </li>
       }
       @if (hasPayments) {
-        <li class="is-warning">
-          <mat-icon>payments</mat-icon>
-          <div>
+        <li class="impact-warning flex gap-2.5 items-start">
+          <mat-icon class="shrink-0 text-accent-amber">payments</mat-icon>
+          <div class="grid gap-0.5 text-[13px]">
             <strong>Refund Rs {{ header.totalPaid }} to the customer</strong>
-            <span>
+            <span class="text-ink-muted">
               @if (header.customer) {
-                The payment is reversed on the customer's account. Hand back the money or keep it as their credit.
+                The payment is reversed on the customer's account. Hand back the
+                money or keep it as their credit.
               } @else {
                 Hand the money back from the drawer.
               }
@@ -53,11 +62,17 @@
       }
     </ul>
 
-    <div class="reason-chips" role="group" aria-label="Common reasons">
+    <div
+      class="reason-chips flex flex-wrap gap-2"
+      role="group"
+      aria-label="Common reasons"
+    >
       @for (quick of quickReasons; track quick) {
         <button
           type="button"
-          class="chip"
+          class="chip px-3 py-1.5 border border-border-subtle rounded-full bg-white text-ink-strong text-[13px] font-bold cursor-pointer hover:border-accent-amber disabled:cursor-not-allowed"
+          [class.!border-accent-amber]="isQuickReason(quick)"
+          [class.!bg-amber-100]="isQuickReason(quick)"
           [class.is-selected]="isQuickReason(quick)"
           [attr.aria-pressed]="isQuickReason(quick)"
           [disabled]="saving()"
@@ -68,7 +83,7 @@
       }
     </div>
 
-    <mat-form-field appearance="outline" class="reason-field">
+    <mat-form-field appearance="outline" class="reason-field w-full">
       <mat-label>Reason for voiding</mat-label>
       <textarea
         matInput
@@ -78,14 +93,22 @@
         [attr.maxlength]="maxLength"
         [readonly]="saving()"
       ></textarea>
-      <mat-hint align="end">{{ reason.value.length }} / {{ maxLength }}</mat-hint>
-      @if (reason.hasError('required') || reason.hasError('pattern')) {
-        <mat-error>A reason is required. It is saved on the sale and its reversing entries.</mat-error>
+      <mat-hint align="end"
+        >{{ reason.value.length }} / {{ maxLength }}</mat-hint
+      >
+      @if (reason.hasError("required") || reason.hasError("pattern")) {
+        <mat-error
+          >A reason is required. It is saved on the sale and its reversing
+          entries.</mat-error
+        >
       }
     </mat-form-field>
 
     @if (error(); as message) {
-      <p class="error" role="alert">
+      <p
+        class="error flex gap-2 items-center m-0 p-2.5 px-3 rounded-lg bg-red-100 text-red-700 font-bold"
+        role="alert"
+      >
         <mat-icon>error</mat-icon>
         {{ message }}
       </p>
@@ -98,9 +121,16 @@
 }
 
 <mat-dialog-actions align="end">
-  <button mat-button type="button" mat-dialog-close [disabled]="saving()">Keep sale</button>
-  <button type="button" class="danger-button" [disabled]="saving()" (click)="submit()">
-    <mat-icon>block</mat-icon>
-    {{ saving() ? 'Voiding…' : 'Void sale' }}
+  <button mat-button type="button" mat-dialog-close [disabled]="saving()">
+    Keep sale
+  </button>
+  <button
+    type="button"
+    class="danger-button inline-flex items-center gap-1.5 min-h-10 px-4.5 border-0 rounded-lg bg-accent-coral text-white font-extrabold cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+    [disabled]="saving()"
+    (click)="submit()"
+  >
+    <mat-icon class="w-[18px] h-[18px] text-[18px]">block</mat-icon>
+    {{ saving() ? "Voiding…" : "Void sale" }}
   </button>
 </mat-dialog-actions>

@@ -2,12 +2,12 @@
 
 <mat-dialog-content>
   <form
-    class="payment-form"
+    class="payment-form flex flex-col gap-1 min-w-[320px]"
     [formGroup]="form"
     (ngSubmit)="confirm()"
     id="payment-form"
   >
-    <p class="total">
+    <p class="total m-0 mb-2">
       Total payable <strong>Rs {{ data.total }}</strong>
     </p>
 
@@ -53,13 +53,15 @@
       >
         @for (customer of filteredCustomers(); track customer.id) {
           <mat-option [value]="customer">
-            <span class="option-name">{{ customer.name }}</span>
-            <span class="option-phone">{{ customer.phoneNumber }}</span>
+            <span class="option-name font-bold">{{ customer.name }}</span>
+            <span class="option-phone ml-2 text-ink-muted text-xs">{{
+              customer.phoneNumber
+            }}</span>
           </mat-option>
         }
       </mat-autocomplete>
 
-      <p class="remaining">
+      <p class="remaining m-0 mb-2 text-ink-muted">
         Rs {{ remaining() }} will be added to
         {{
           selectedCustomer()
@@ -69,10 +71,12 @@
       </p>
     }
     @if (form.errors?.["overpaid"]) {
-      <p class="error" role="alert">Payment cannot exceed the total payable.</p>
+      <p class="error m-0 mb-2 text-accent-coral" role="alert">
+        Payment cannot exceed the total payable.
+      </p>
     }
     @if (form.errors?.["customerRequired"]) {
-      <p class="error" role="alert">
+      <p class="error m-0 mb-2 text-accent-coral" role="alert">
         Select a customer to sell on credit, or collect the full amount.
       </p>
     }

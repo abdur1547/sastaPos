@@ -2,8 +2,14 @@ import { TestBed } from "@angular/core/testing";
 import { firstValueFrom, of } from "rxjs";
 
 import { DatabaseService } from "../../../core/database/database.service";
-import { DEFAULT_SALE_REGISTER_FILTERS, DEFAULT_SALE_SORT } from "../models/sale-register.model";
-import { RegisterQuery, SaleRegisterRepository } from "./sale-register.repository";
+import {
+  DEFAULT_SALE_REGISTER_FILTERS,
+  DEFAULT_SALE_SORT,
+} from "../models/sale-register.model";
+import {
+  RegisterQuery,
+  SaleRegisterRepository,
+} from "./sale-register.repository";
 
 jest.mock("../../../core/powersync/powersync.service", () => ({
   PowerSyncService: class PowerSyncService {},
@@ -32,7 +38,9 @@ describe("SaleRegisterRepository", () => {
   });
 
   it("lists only posted sales in the period, newest first, and binds every placeholder", () => {
-    repository.watchPage(BASE_QUERY, DEFAULT_SALE_SORT, { pageIndex: 2, pageSize: 25 }).subscribe();
+    repository
+      .watchPage(BASE_QUERY, DEFAULT_SALE_SORT, { pageIndex: 2, pageSize: 25 })
+      .subscribe();
 
     const [sql, parameters] = watch.mock.calls[0];
     expect(sql).toContain("s.status IN ('COMPLETED', 'VOIDED')");
@@ -71,9 +79,19 @@ describe("SaleRegisterRepository", () => {
     expect(sql).toContain("p.method = ?");
     expect(sql).toContain("s.user_id = ?");
     expect(sql).toContain("CAST(s.remaining AS REAL) > 0");
-    expect(sql).toContain("ORDER BY length(s.invoice_number) ASC, s.invoice_number COLLATE NOCASE ASC");
+    expect(sql).toContain(
+      "ORDER BY length(s.invoice_number) ASC, s.invoice_number COLLATE NOCASE ASC",
+    );
     expect(placeholders(sql)).toBe(parameters.length);
-    expect(parameters).toEqual(expect.arrayContaining(["VOIDED", "%INV\\_1%", "CREDIT", "BANK", "cashier"]));
+    expect(parameters).toEqual(
+      expect.arrayContaining([
+        "VOIDED",
+        "%INV\\_1%",
+        "CREDIT",
+        "BANK",
+        "cashier",
+      ]),
+    );
   });
 
   it("maps rows into list items", async () => {
@@ -102,7 +120,10 @@ describe("SaleRegisterRepository", () => {
     );
 
     const page = await firstValueFrom(
-      repository.watchPage(BASE_QUERY, DEFAULT_SALE_SORT, { pageIndex: 0, pageSize: 25 }),
+      repository.watchPage(BASE_QUERY, DEFAULT_SALE_SORT, {
+        pageIndex: 0,
+        pageSize: 25,
+      }),
     );
 
     expect(page.total).toBe(7);
@@ -165,7 +186,10 @@ describe("SaleRegisterRepository", () => {
     );
 
     const page = await firstValueFrom(
-      repository.watchPage(BASE_QUERY, DEFAULT_SALE_SORT, { pageIndex: 0, pageSize: 25 }),
+      repository.watchPage(BASE_QUERY, DEFAULT_SALE_SORT, {
+        pageIndex: 0,
+        pageSize: 25,
+      }),
     );
 
     expect(page.items[0].fbrStatus).toBe("NEEDS_ATTENTION");

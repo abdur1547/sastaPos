@@ -1,7 +1,7 @@
-<div class="product-toolbar">
+<div class="product-toolbar flex items-center gap-2">
   <mat-form-field
     appearance="outline"
-    class="product-field"
+    class="product-field flex-1"
     subscriptSizing="dynamic"
   >
     <mat-label>Products</mat-label>
@@ -24,8 +24,10 @@
   >
     @for (product of filteredProducts(); track product.id) {
       <mat-option [value]="product">
-        <span class="option-name">{{ product.name }}</span>
-        <span class="option-price">Rs {{ product.unitPrice }}</span>
+        <span class="option-name font-bold">{{ product.name }}</span>
+        <span class="option-price ml-2 text-ink-muted text-xs"
+          >Rs {{ product.unitPrice }}</span
+        >
       </mat-option>
     }
   </mat-autocomplete>
@@ -39,12 +41,22 @@
     <mat-icon>search</mat-icon>
   </button>
 
-  <button mat-stroked-button type="button" (click)="addProduct.emit()">
+  <button
+    mat-stroked-button
+    type="button"
+    class="inline-flex items-center gap-1.5 whitespace-nowrap"
+    (click)="addProduct.emit()"
+  >
     <mat-icon>add</mat-icon>
     New Product
   </button>
 
-  <button mat-stroked-button type="button" (click)="createReturn.emit()">
+  <button
+    mat-stroked-button
+    type="button"
+    class="inline-flex items-center gap-1.5 whitespace-nowrap"
+    (click)="createReturn.emit()"
+  >
     <mat-icon>keyboard_return</mat-icon>
     Return Order
   </button>

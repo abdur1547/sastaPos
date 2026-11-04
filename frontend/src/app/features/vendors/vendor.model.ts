@@ -65,4 +65,3 @@ export function formatVendorBalanceWithWords(balance: string): {
     amount: vendorBalanceAmount(balance),
   };
 }
-

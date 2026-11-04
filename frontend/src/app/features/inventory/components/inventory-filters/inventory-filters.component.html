@@ -1,6 +1,14 @@
-<form class="filters" [formGroup]="form" (submit)="$event.preventDefault()">
-  <div class="filters-row">
-    <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+<form
+  class="filters grid gap-3 p-4 border border-border-subtle rounded-lg bg-white"
+  [formGroup]="form"
+  (submit)="$event.preventDefault()"
+>
+  <div class="filters-row flex flex-wrap items-center gap-3">
+    <mat-form-field
+      appearance="outline"
+      class="search-field flex-[1_1_320px]"
+      subscriptSizing="dynamic"
+    >
       <mat-label>Search inventory journal</mat-label>
       <mat-icon matPrefix>search</mat-icon>
       <input
@@ -11,15 +19,23 @@
       />
     </mat-form-field>
 
-    <mat-button-toggle-group formControlName="direction" aria-label="Movement direction" hideSingleSelectionIndicator>
+    <mat-button-toggle-group
+      formControlName="direction"
+      aria-label="Movement direction"
+      hideSingleSelectionIndicator
+    >
       <mat-button-toggle value="ALL">All directions</mat-button-toggle>
       <mat-button-toggle value="IN">Inbound (+)</mat-button-toggle>
       <mat-button-toggle value="OUT">Outbound (-)</mat-button-toggle>
     </mat-button-toggle-group>
   </div>
 
-  <div class="filters-row">
-    <mat-form-field appearance="outline" class="period-field" subscriptSizing="dynamic">
+  <div class="filters-row flex flex-wrap items-center gap-3">
+    <mat-form-field
+      appearance="outline"
+      class="period-field w-[180px]"
+      subscriptSizing="dynamic"
+    >
       <mat-label>Period</mat-label>
       <mat-icon matPrefix>calendar_month</mat-icon>
       <mat-select formControlName="datePreset">
@@ -30,30 +46,46 @@
     </mat-form-field>
 
     @if (isCustom()) {
-      <mat-form-field appearance="outline" class="date-field" subscriptSizing="dynamic">
+      <mat-form-field
+        appearance="outline"
+        class="date-field w-[160px]"
+        subscriptSizing="dynamic"
+      >
         <mat-label>From date</mat-label>
         <input matInput type="date" formControlName="customFrom" />
       </mat-form-field>
-      <mat-form-field appearance="outline" class="date-field" subscriptSizing="dynamic">
+      <mat-form-field
+        appearance="outline"
+        class="date-field w-[160px]"
+        subscriptSizing="dynamic"
+      >
         <mat-label>To date</mat-label>
         <input matInput type="date" formControlName="customTo" />
       </mat-form-field>
     }
 
-    <mat-form-field appearance="outline" class="select-field product-field" subscriptSizing="dynamic">
+    <mat-form-field
+      appearance="outline"
+      class="select-field product-field w-[240px]"
+      subscriptSizing="dynamic"
+    >
       <mat-label>Product</mat-label>
       <mat-icon matPrefix>inventory_2</mat-icon>
       <mat-select formControlName="productId">
         <mat-option value="">All products</mat-option>
         @for (product of products(); track product.id) {
           <mat-option [value]="product.id">
-            {{ product.name }} {{ product.sku ? '(' + product.sku + ')' : '' }}
+            {{ product.name }} {{ product.sku ? "(" + product.sku + ")" : "" }}
           </mat-option>
         }
       </mat-select>
     </mat-form-field>
 
-    <mat-form-field appearance="outline" class="select-field" subscriptSizing="dynamic">
+    <mat-form-field
+      appearance="outline"
+      class="select-field w-[180px]"
+      subscriptSizing="dynamic"
+    >
       <mat-label>Movement type</mat-label>
       <mat-select formControlName="type">
         <mat-option value="ALL">All types</mat-option>
@@ -67,7 +99,11 @@
       </mat-select>
     </mat-form-field>
 
-    <mat-form-field appearance="outline" class="select-field" subscriptSizing="dynamic">
+    <mat-form-field
+      appearance="outline"
+      class="select-field w-[180px]"
+      subscriptSizing="dynamic"
+    >
       <mat-label>Reason</mat-label>
       <mat-select formControlName="reason">
         <mat-option value="ALL">Any reason</mat-option>
@@ -79,7 +115,11 @@
       </mat-select>
     </mat-form-field>
 
-    <mat-form-field appearance="outline" class="select-field" subscriptSizing="dynamic">
+    <mat-form-field
+      appearance="outline"
+      class="select-field w-[180px]"
+      subscriptSizing="dynamic"
+    >
       <mat-label>Cost status</mat-label>
       <mat-select formControlName="costStatus">
         <mat-option value="ALL">All costs</mat-option>
@@ -89,14 +129,23 @@
     </mat-form-field>
   </div>
 
-  <div class="filters-row quick-row">
-    <span class="quick-label">Quick filters:</span>
+  <div
+    class="filters-row quick-row flex flex-wrap items-center gap-3 pt-1 border-t border-border-subtle"
+  >
+    <span
+      class="quick-label text-ink-muted text-[11px] font-extrabold tracking-wider uppercase"
+      >Quick filters:</span
+    >
     <button
       type="button"
       class="chip"
       [class.is-selected]="form.controls.datePreset.value === 'today'"
       [attr.aria-pressed]="form.controls.datePreset.value === 'today'"
-      (click)="selectPreset(form.controls.datePreset.value === 'today' ? 'all' : 'today')"
+      (click)="
+        selectPreset(
+          form.controls.datePreset.value === 'today' ? 'all' : 'today'
+        )
+      "
     >
       <mat-icon>today</mat-icon>
       Today
@@ -121,10 +170,9 @@
       <mat-icon>help_outline</mat-icon>
       Unknown costs
     </button>
-    <span class="spacer"></span>
+    <span class="spacer flex-1"></span>
     <button type="button" mat-button class="reset-button" (click)="reset()">
       <mat-icon>restart_alt</mat-icon> Reset filters
     </button>
   </div>
 </form>
-

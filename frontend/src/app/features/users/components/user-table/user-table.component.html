@@ -20,21 +20,33 @@
           [attr.aria-label]="selectable() ? 'Edit ' + user.name : null"
           (click)="selectable() && selectUser.emit(user)"
           (keydown.enter)="selectable() && selectUser.emit(user)"
-          (keydown.space)="selectable() && $event.preventDefault(); selectable() && selectUser.emit(user)"
+          (keydown.space)="
+            selectable() && $event.preventDefault();
+            selectable() && selectUser.emit(user)
+          "
         >
           <td class="col-name">
             <span class="user-name">{{ user.name }}</span>
             <span class="user-detail">{{ user.email }}</span>
           </td>
           <td>
-            <span class="role" [class.is-owner]="user.role === 'OWNER'">{{ roleLabel(user) }}</span>
+            <span class="role" [class.is-owner]="user.role === 'OWNER'">{{
+              roleLabel(user)
+            }}</span>
           </td>
           <td>
-            <span class="status" [class.is-inactive]="user.status === 'INACTIVE'">
-              {{ user.status === 'ACTIVE' ? 'Active' : 'Inactive' }}
+            <span
+              class="status"
+              [class.is-inactive]="user.status === 'INACTIVE'"
+            >
+              {{ user.status === "ACTIVE" ? "Active" : "Inactive" }}
             </span>
           </td>
-          <td>{{ user.lastLoginAt ? (user.lastLoginAt | date: 'medium') : 'Never' }}</td>
+          <td>
+            {{
+              user.lastLoginAt ? (user.lastLoginAt | date: "medium") : "Never"
+            }}
+          </td>
         </tr>
       } @empty {
         @if (!loading()) {

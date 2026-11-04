@@ -31,7 +31,7 @@ type LoadState =
   selector: "app-vendor-editor-page",
   imports: [MatIconModule, MatButtonModule, RouterLink, VendorFormComponent],
   templateUrl: "./vendor-editor.page.html",
-  styleUrl: "./vendor-editor.page.scss",
+  host: { class: "block max-w-[800px] mx-auto p-6" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VendorEditorPage {
@@ -54,7 +54,10 @@ export class VendorEditorPage {
 
   protected readonly backUrl = computed(() => {
     const id = this.vendorId();
-    return this.returnTo() ?? (id && id !== "new" ? `/vendors/${id}/ledger` : "/vendors");
+    return (
+      this.returnTo() ??
+      (id && id !== "new" ? `/vendors/${id}/ledger` : "/vendors")
+    );
   });
 
   protected readonly backLabel = computed(() =>

@@ -339,7 +339,9 @@ export class SaleRepository {
   ): Promise<void> {
     for (const line of lines) {
       const itemId = globalThis.crypto.randomUUID();
-      const taxAmount = (Number(line.lineTotal) - Number(line.taxable)).toFixed(2);
+      const taxAmount = (Number(line.lineTotal) - Number(line.taxable)).toFixed(
+        2,
+      );
       await tx.execute(
         `INSERT INTO sale_items (id, product_name, sku, quantity, unit_price, tax_rate,
            taxable_amount, line_total, tax_mode, tax_basis, tax_base, discount_amount,
@@ -466,12 +468,7 @@ export class SaleRepository {
         ],
       );
 
-    await insert(
-      "DEBIT",
-      totals.total,
-      "SALE",
-      `Sale ${invoiceNumber}`,
-    );
+    await insert("DEBIT", totals.total, "SALE", `Sale ${invoiceNumber}`);
     for (const payment of request.payments) {
       await insert(
         "CREDIT",
@@ -666,7 +663,10 @@ async function computeSha256Hex(content: string): Promise<string> {
       globalThis as {
         require?: (mod: string) => {
           createHash?: (alg: string) => {
-            update: (d: string, enc: string) => { digest: (fmt: string) => string };
+            update: (
+              d: string,
+              enc: string,
+            ) => { digest: (fmt: string) => string };
           };
         };
       }
@@ -674,7 +674,10 @@ async function computeSha256Hex(content: string): Promise<string> {
     if (typeof globalReq === "function") {
       const nodeCrypto = globalReq("crypto");
       if (nodeCrypto && typeof nodeCrypto.createHash === "function") {
-        return nodeCrypto.createHash("sha256").update(content, "utf8").digest("hex");
+        return nodeCrypto
+          .createHash("sha256")
+          .update(content, "utf8")
+          .digest("hex");
       }
     }
   } catch {

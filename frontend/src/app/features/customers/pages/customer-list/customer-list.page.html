@@ -2,10 +2,19 @@
   <div class="heading-row">
     <div>
       <p class="section-label">Directory</p>
-      <h1>Customers</h1>
-      <p class="subtitle">Manage your customer relationships and account balances.</p>
+      <h1 class="m-0 text-ink-strong font-display text-4xl leading-tight">
+        Customers
+      </h1>
+      <p class="subtitle">
+        Manage your customer relationships and account balances.
+      </p>
     </div>
-    <button mat-flat-button type="button" class="primary-button" (click)="add()">
+    <button
+      mat-flat-button
+      type="button"
+      class="primary-button inline-flex items-center gap-1.5"
+      (click)="add()"
+    >
       <mat-icon>add</mat-icon>
       Add Customer
     </button>
@@ -15,13 +24,22 @@
 <app-customer-filters (filtersChange)="onFiltersChange($event)" />
 
 @if (error()) {
-  <p class="load-error" role="alert">{{ error() }}</p>
+<p class="load-error" role="alert">{{ error() }}</p>
 }
 
-<app-customer-table class="table" [customers]="items()" [loading]="loading()" (selectCustomer)="open($event)" />
+<app-customer-table
+  class="table flex-1 min-h-[200px]"
+  [customers]="items()"
+  [loading]="loading()"
+  (selectCustomer)="open($event)"
+/>
 
-<footer class="footer">
-  <span class="result-count">{{ total() }} customer{{ total() === 1 ? '' : 's' }}</span>
+<footer
+  class="footer flex items-center justify-between gap-3 max-[720px]:flex-col max-[720px]:items-stretch"
+>
+  <span class="result-count text-ink-muted font-bold"
+    >{{ total() }} customer{{ total() === 1 ? '' : 's' }}</span
+  >
   <mat-paginator
     [length]="total()"
     [pageIndex]="pageIndex()"

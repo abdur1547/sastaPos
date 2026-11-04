@@ -34,7 +34,6 @@ import { SellProduct } from "../../models/sell.model";
     MatInputModule,
   ],
   templateUrl: "./product-toolbar.component.html",
-  styleUrl: "./product-toolbar.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductToolbarComponent implements AfterViewInit {

@@ -32,10 +32,7 @@ import {
   PaymentMethod,
   previewVendorPayment,
 } from "../../vendor-payment.model";
-import {
-  Vendor,
-  vendorBalanceLabel,
-} from "../../vendor.model";
+import { Vendor, vendorBalanceLabel } from "../../vendor.model";
 import { VendorService } from "../../vendor.service";
 import { vendorBalanceInWords } from "../../../../shared/utils/number-to-words";
 
@@ -74,7 +71,7 @@ function validateAmount(control: AbstractControl): ValidationErrors | null {
     FormAlertComponent,
   ],
   templateUrl: "./vendor-payment.page.html",
-  styleUrl: "./vendor-payment.page.scss",
+  host: { class: "block max-w-[800px] mx-auto p-6" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VendorPaymentPage {
@@ -127,9 +124,12 @@ export class VendorPaymentPage {
     return s.status === "ready" ? s.vendor : null;
   });
 
-  private readonly amountVal = toSignal(this.form.controls.amount.valueChanges, {
-    initialValue: "",
-  });
+  private readonly amountVal = toSignal(
+    this.form.controls.amount.valueChanges,
+    {
+      initialValue: "",
+    },
+  );
   private readonly directionVal = toSignal(
     this.form.controls.direction.valueChanges,
     { initialValue: "OUTGOING" as PaymentDirection },
@@ -184,8 +184,15 @@ export class VendorPaymentPage {
     }
 
     const prev = this.preview();
-    if (prev && "crossesZero" in prev && prev.crossesZero && !this.confirmedZeroCross()) {
-      this.saveError.set("Please confirm that this payment crosses the account balance before recording.");
+    if (
+      prev &&
+      "crossesZero" in prev &&
+      prev.crossesZero &&
+      !this.confirmedZeroCross()
+    ) {
+      this.saveError.set(
+        "Please confirm that this payment crosses the account balance before recording.",
+      );
       return;
     }
 
@@ -204,9 +211,13 @@ export class VendorPaymentPage {
       });
 
       this.saved.set(true);
-      this.snackBar.open("Settlement payment recorded successfully.", "Dismiss", {
-        duration: 3000,
-      });
+      this.snackBar.open(
+        "Settlement payment recorded successfully.",
+        "Dismiss",
+        {
+          duration: 3000,
+        },
+      );
       await this.router.navigateByUrl(`/vendors/${v.id}/ledger`);
     } catch (err) {
       this.saveError.set(
@@ -217,4 +228,3 @@ export class VendorPaymentPage {
     }
   }
 }
-

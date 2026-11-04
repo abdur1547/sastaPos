@@ -46,7 +46,7 @@ interface LedgerState {
     CustomerLedgerTableComponent,
   ],
   templateUrl: "./customer-ledger.page.html",
-  styleUrls: ["../customer-account.scss", "./customer-ledger.page.scss"],
+  host: { class: "grid max-w-[1280px] mx-auto gap-6" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomerLedgerPage {
@@ -57,9 +57,13 @@ export class CustomerLedgerPage {
   protected readonly balanceLabel = customerBalanceLabel;
   protected readonly pageSizeOptions = LEDGER_PAGE_SIZE_OPTIONS;
 
-  protected readonly state = toSignal(watchCustomerPage(this.route, this.customers));
+  protected readonly state = toSignal(
+    watchCustomerPage(this.route, this.customers),
+  );
 
-  protected readonly filters = signal<CustomerLedgerFilters>(DEFAULT_LEDGER_FILTERS);
+  protected readonly filters = signal<CustomerLedgerFilters>(
+    DEFAULT_LEDGER_FILTERS,
+  );
   protected readonly sort = signal<LedgerSort>(DEFAULT_LEDGER_SORT);
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(DEFAULT_LEDGER_PAGE_SIZE);
@@ -81,15 +85,25 @@ export class CustomerLedgerPage {
     ).pipe(
       switchMap(({ customerId, filters, sort, pageIndex, pageSize }) =>
         defer(() =>
-          this.customers.watchLedger(customerId, filters, sort, { pageIndex, pageSize }),
+          this.customers.watchLedger(customerId, filters, sort, {
+            pageIndex,
+            pageSize,
+          }),
         ).pipe(
           map((page): LedgerState => ({ page, loading: false, error: "" })),
-          startWith<LedgerState>({ page: this.lastPage(), loading: true, error: "" }),
+          startWith<LedgerState>({
+            page: this.lastPage(),
+            loading: true,
+            error: "",
+          }),
           catchError((error: unknown) =>
             of<LedgerState>({
               page: EMPTY_LEDGER_PAGE,
               loading: false,
-              error: error instanceof Error ? error.message : "Could not load ledger entries.",
+              error:
+                error instanceof Error
+                  ? error.message
+                  : "Could not load ledger entries.",
             }),
           ),
         ),
@@ -100,8 +114,12 @@ export class CustomerLedgerPage {
 
   protected readonly entries = computed(() => this.ledgerState().page.items);
   protected readonly total = computed(() => this.ledgerState().page.total);
-  protected readonly totalDebit = computed(() => this.ledgerState().page.totalDebit);
-  protected readonly totalCredit = computed(() => this.ledgerState().page.totalCredit);
+  protected readonly totalDebit = computed(
+    () => this.ledgerState().page.totalDebit,
+  );
+  protected readonly totalCredit = computed(
+    () => this.ledgerState().page.totalCredit,
+  );
   protected readonly loading = computed(() => this.ledgerState().loading);
   protected readonly error = computed(() => this.ledgerState().error);
 

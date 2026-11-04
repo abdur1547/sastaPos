@@ -1,20 +1,41 @@
-<form class="filters" [formGroup]="form" (submit)="$event.preventDefault()">
-  <div class="filters-row">
-    <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
+<form
+  class="filters grid gap-3 p-4 border border-border-subtle rounded-lg bg-white"
+  [formGroup]="form"
+  (submit)="$event.preventDefault()"
+>
+  <div class="filters-row flex flex-wrap items-center gap-3">
+    <mat-form-field
+      appearance="outline"
+      class="search-field flex-[1_1_320px]"
+      subscriptSizing="dynamic"
+    >
       <mat-label>Search customers</mat-label>
       <mat-icon matPrefix>search</mat-icon>
-      <input matInput type="search" formControlName="search" placeholder="Name, phone number or NTN" />
+      <input
+        matInput
+        type="search"
+        formControlName="search"
+        placeholder="Name, phone number or NTN"
+      />
     </mat-form-field>
 
-    <mat-button-toggle-group formControlName="status" aria-label="Customer status" hideSingleSelectionIndicator>
+    <mat-button-toggle-group
+      formControlName="status"
+      aria-label="Customer status"
+      hideSingleSelectionIndicator
+    >
       <mat-button-toggle value="ACTIVE">Active</mat-button-toggle>
       <mat-button-toggle value="INACTIVE">Inactive</mat-button-toggle>
       <mat-button-toggle value="ALL">All</mat-button-toggle>
     </mat-button-toggle-group>
   </div>
 
-  <div class="filters-row">
-    <mat-form-field appearance="outline" class="operator-field" subscriptSizing="dynamic">
+  <div class="filters-row flex flex-wrap items-center gap-3">
+    <mat-form-field
+      appearance="outline"
+      class="operator-field w-[180px]"
+      subscriptSizing="dynamic"
+    >
       <mat-label>Balance</mat-label>
       <mat-select formControlName="balance">
         <mat-option value="ANY">Any</mat-option>
@@ -24,8 +45,12 @@
       </mat-select>
     </mat-form-field>
 
-    <div class="field-group sort-group">
-      <mat-form-field appearance="outline" class="sort-field" subscriptSizing="dynamic">
+    <div class="field-group sort-group flex items-center gap-2">
+      <mat-form-field
+        appearance="outline"
+        class="sort-field w-[150px]"
+        subscriptSizing="dynamic"
+      >
         <mat-label>Sort by</mat-label>
         <mat-select formControlName="sortField">
           <mat-option value="name">Name</mat-option>
@@ -36,16 +61,29 @@
       <button
         mat-icon-button
         type="button"
-        [attr.aria-label]="form.controls.sortDirection.value === 'asc' ? 'Sort ascending' : 'Sort descending'"
+        [attr.aria-label]="
+          form.controls.sortDirection.value === 'asc'
+            ? 'Sort ascending'
+            : 'Sort descending'
+        "
         (click)="toggleSortDirection()"
       >
-        <mat-icon>{{ form.controls.sortDirection.value === 'asc' ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+        <mat-icon>{{
+          form.controls.sortDirection.value === "asc"
+            ? "arrow_upward"
+            : "arrow_downward"
+        }}</mat-icon>
       </button>
     </div>
   </div>
 
-  <div class="filters-row quick-row">
-    <span class="quick-label">Quick filters</span>
+  <div
+    class="filters-row quick-row flex flex-wrap items-center gap-3 pt-1 border-t border-border-subtle"
+  >
+    <span
+      class="quick-label text-ink-muted text-[11px] font-extrabold tracking-wider uppercase"
+      >Quick filters</span
+    >
     <button
       type="button"
       class="chip"
@@ -66,9 +104,14 @@
       <mat-icon>savings</mat-icon>
       Has credit
     </button>
-    <span class="spacer"></span>
+    <span class="spacer flex-1"></span>
     @if (activeFilterCount() > 0) {
-      <span class="active-count">{{ activeFilterCount() }} filter{{ activeFilterCount() === 1 ? '' : 's' }} applied</span>
+      <span class="active-count text-ink-muted text-[13px] font-bold"
+        >{{ activeFilterCount() }} filter{{
+          activeFilterCount() === 1 ? "" : "s"
+        }}
+        applied</span
+      >
     }
     <button mat-button type="button" (click)="reset()">
       <mat-icon>restart_alt</mat-icon>

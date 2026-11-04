@@ -1,7 +1,10 @@
 import { TestBed } from "@angular/core/testing";
 import { of } from "rxjs";
 
-import { DatabaseExecutor, DatabaseService } from "../../core/database/database.service";
+import {
+  DatabaseExecutor,
+  DatabaseService,
+} from "../../core/database/database.service";
 import { DEFAULT_VENDOR_FILTERS } from "./vendor-query.model";
 import { VendorRepository } from "./vendor.repository";
 import { VendorConflictError } from "./vendor.errors";
@@ -41,13 +44,14 @@ describe("VendorRepository", () => {
     getAll.mockReset().mockResolvedValue([]);
     writeTransaction
       .mockReset()
-      .mockImplementation((operation: (tx: DatabaseExecutor) => Promise<unknown>) =>
-        operation({
-          execute,
-          getOptional,
-          get: jest.fn(),
-          getAll,
-        }),
+      .mockImplementation(
+        (operation: (tx: DatabaseExecutor) => Promise<unknown>) =>
+          operation({
+            execute,
+            getOptional,
+            get: jest.fn(),
+            getAll,
+          }),
       );
 
     TestBed.configureTestingModule({
@@ -64,7 +68,10 @@ describe("VendorRepository", () => {
   describe("watchPage", () => {
     it("only shows active vendors by default and binds every placeholder", () => {
       repository
-        .watchPage("store-1", DEFAULT_VENDOR_FILTERS, { pageIndex: 2, pageSize: 10 })
+        .watchPage("store-1", DEFAULT_VENDOR_FILTERS, {
+          pageIndex: 2,
+          pageSize: 10,
+        })
         .subscribe();
 
       const [sql, parameters] = watch.mock.calls[0];
@@ -187,4 +194,3 @@ describe("VendorRepository", () => {
     });
   });
 });
-

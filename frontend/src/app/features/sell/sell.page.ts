@@ -65,7 +65,6 @@ const SELL_URL = "/sell";
     FormAlertComponent,
   ],
   templateUrl: "./sell.page.html",
-  styleUrl: "./sell.page.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SellPage implements OnInit, OnDestroy {

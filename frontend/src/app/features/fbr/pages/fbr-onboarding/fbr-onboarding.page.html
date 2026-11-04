@@ -1,353 +1,573 @@
-<header class="page-heading flex flex-wrap items-start justify-between gap-4">
+<header
+  class="page-heading flex flex-wrap items-start justify-between gap-4 mb-6"
+>
   <div>
-    <a class="back-link inline-flex items-center gap-1" routerLink="/store-settings">
-      <mat-icon>arrow_back</mat-icon>
+    <a
+      class="back-link inline-flex items-center gap-1 text-ink-muted text-[13px] font-semibold no-underline cursor-pointer hover:text-ink-strong"
+      routerLink="/store-settings"
+    >
+      <mat-icon class="w-4 h-4 text-base">arrow_back</mat-icon>
       Store settings
     </a>
-    <p class="section-label mt-2">Compliance &amp; Government Integration</p>
-    <h1>FBR Digital Invoicing Onboarding</h1>
-    <p class="page-description">
-      Configure Pakistan Sales Tax Digital Invoicing (DI v1.12), classification mappers, and backend vault bindings.
+    <p
+      class="section-label mt-2 text-xs font-extrabold tracking-wider uppercase text-teal-700"
+    >
+      Compliance &amp; Government Integration
+    </p>
+    <h1 class="text-[28px] font-extrabold text-ink-strong my-1">
+      FBR Digital Invoicing Onboarding
+    </h1>
+    <p class="page-description text-sm text-ink-muted m-0">
+      Configure Pakistan Sales Tax Digital Invoicing (DI v1.12), classification
+      mappers, and backend vault bindings.
     </p>
   </div>
   <div class="header-badges flex items-center gap-2">
     @if (isActivated()) {
-      <span class="badge badge-active inline-flex items-center gap-1">
-        <mat-icon>check_circle</mat-icon>
-        Reporting Active
-      </span>
+    <span
+      class="badge badge-active inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+    >
+      <mat-icon class="w-4 h-4 text-base">check_circle</mat-icon>
+      Reporting Active
+    </span>
     } @else {
-      <span class="badge badge-off inline-flex items-center gap-1">
-        <mat-icon>pause_circle</mat-icon>
-        Reporting Off
-      </span>
+    <span
+      class="badge badge-off inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200"
+    >
+      <mat-icon class="w-4 h-4 text-base">pause_circle</mat-icon>
+      Reporting Off
+    </span>
     }
   </div>
 </header>
 
 @if (!network.online()) {
-  <app-form-alert tone="warning">
-    An internet connection is required to evaluate FBR backend vault readiness and synchronize master settings.
-  </app-form-alert>
-}
-
-@if (error()) {
-  <app-form-alert tone="error">{{ error() }}</app-form-alert>
-}
-
-@if (loading()) {
-  <section class="loading-state card">
-    <mat-progress-bar mode="indeterminate" />
-    <p>Loading FBR onboarding and readiness state...</p>
-  </section>
+<app-form-alert tone="warning">
+  An internet connection is required to evaluate FBR backend vault readiness and
+  synchronize master settings.
+</app-form-alert>
+} @if (error()) {
+<app-form-alert tone="error">{{ error() }}</app-form-alert>
+} @if (loading()) {
+<section
+  class="loading-state card bg-white border border-border-subtle rounded-xl p-6 shadow-xs"
+>
+  <mat-progress-bar mode="indeterminate" />
+  <p>Loading FBR onboarding and readiness state...</p>
+</section>
 } @else {
-  <!-- Wizard Step Indicator (Resumable 1-7) -->
-  <nav class="wizard-stepper card" aria-label="Onboarding Steps">
-    <ol class="stepper-list">
-      @for (st of steps; track st.number) {
-        <li
-          class="stepper-item"
-          [class.is-active]="currentStep() === st.number"
-          [class.is-completed]="currentStep() > st.number"
+<!-- Wizard Step Indicator (Resumable 1-7) -->
+<nav
+  class="wizard-stepper card bg-white border border-border-subtle rounded-xl mb-6 p-5 px-6 shadow-xs"
+  aria-label="Onboarding Steps"
+>
+  <ol class="stepper-list">
+    @for (st of steps; track st.number) {
+    <li
+      class="stepper-item"
+      [class.is-active]="currentStep() === st.number"
+      [class.is-completed]="currentStep() > st.number"
+    >
+      <button
+        type="button"
+        class="stepper-button"
+        (click)="goToStep(st.number)"
+      >
+        <span class="step-circle">{{ st.number }}</span>
+        <span class="step-labels">
+          <span class="step-title">{{ st.title }}</span>
+          <span class="step-summary">{{ st.summary }}</span>
+        </span>
+      </button>
+    </li>
+    }
+  </ol>
+</nav>
+
+<main
+  class="wizard-content card bg-white border border-border-subtle rounded-xl p-6 shadow-xs"
+>
+  <!-- STEP 1: Overview & Applicability -->
+  @if (currentStep() === 1) {
+  <section class="step-section">
+    <h2 class="text-xl font-extrabold mt-0 mb-2 text-ink-strong">
+      1. Integration Overview &amp; Applicability
+    </h2>
+    <p class="section-intro text-sm text-slate-600 mb-6">
+      Under the Sales Tax Act 1990 and SRO 428(I)/2024, registered businesses
+      are integrated with the Federal Board of Revenue via Digital Invoicing (DI
+      v1.12).
+    </p>
+
+    <div
+      class="info-grid grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4 mb-6"
+    >
+      <div class="info-box bg-slate-50 border border-slate-200 rounded-lg p-4">
+        <mat-icon class="info-icon text-accent-teal text-[28px] w-7 h-7 mb-2"
+          >offline_bolt</mat-icon
         >
-          <button
-            type="button"
-            class="stepper-button"
-            (click)="goToStep(st.number)"
-          >
-            <span class="step-circle">{{ st.number }}</span>
-            <span class="step-labels">
-              <span class="step-title">{{ st.title }}</span>
-              <span class="step-summary">{{ st.summary }}</span>
-            </span>
-          </button>
-        </li>
-      }
-    </ol>
-  </nav>
-
-  <main class="wizard-content card">
-    <!-- STEP 1: Overview & Applicability -->
-    @if (currentStep() === 1) {
-      <section class="step-section">
-        <h2>1. Integration Overview &amp; Applicability</h2>
-        <p class="section-intro">
-          Under the Sales Tax Act 1990 and SRO 428(I)/2024, registered businesses are integrated with the Federal Board of Revenue
-          via Digital Invoicing (DI v1.12).
+        <h3 class="text-[15px] font-bold m-0 mb-1.5 text-slate-900">
+          Offline Continuity
+        </h3>
+        <p class="text-[13px] text-slate-600 m-0 leading-relaxed">
+          Sales and checkout continuity are completely preserved offline. Your
+          register issues commercial receipts immediately; reporting intents
+          sync automatically once reconnected.
         </p>
-
-        <div class="info-grid">
-          <div class="info-box">
-            <mat-icon class="info-icon">offline_bolt</mat-icon>
-            <h3>Offline Continuity</h3>
-            <p>
-              Sales and checkout continuity are completely preserved offline. Your register issues commercial receipts immediately;
-              reporting intents sync automatically once reconnected.
-            </p>
-          </div>
-          <div class="info-box">
-            <mat-icon class="info-icon">shield</mat-icon>
-            <h3>Secure Vault Storage</h3>
-            <p>
-              Cryptographic keys and bearer tokens are isolated in the backend encrypted vault. Cashier registers and client devices never handle raw credentials.
-            </p>
-          </div>
-          <div class="info-box">
-            <mat-icon class="info-icon">replay</mat-icon>
-            <h3>Zero Automatic Retries</h3>
-            <p>
-              To eliminate duplicate fiscal billing, the system never automatically retries uncertain or failed submissions. Manual send authorization is required.
-            </p>
-          </div>
-        </div>
-
-        <div class="step-actions flex justify-end gap-3 mt-6">
-          <button mat-flat-button class="primary-btn" type="button" (click)="saveAndContinue()" [disabled]="saving()">
-            Next: Store details
-            <mat-icon>arrow_forward</mat-icon>
-          </button>
-        </div>
-      </section>
-    }
-
-    <!-- STEP 2: Legal Store Details -->
-    @if (currentStep() === 2) {
-      <section class="step-section">
-        <h2>2. Legal Store Identity &amp; Tax Registration</h2>
-        <p class="section-intro">
-          Verify registered legal particulars. Complete business address and seller province are strictly required by FBR.
+      </div>
+      <div class="info-box bg-slate-50 border border-slate-200 rounded-lg p-4">
+        <mat-icon class="info-icon text-accent-teal text-[28px] w-7 h-7 mb-2"
+          >shield</mat-icon
+        >
+        <h3 class="text-[15px] font-bold m-0 mb-1.5 text-slate-900">
+          Secure Vault Storage
+        </h3>
+        <p class="text-[13px] text-slate-600 m-0 leading-relaxed">
+          Cryptographic keys and bearer tokens are isolated in the backend
+          encrypted vault. Cashier registers and client devices never handle raw
+          credentials.
         </p>
-
-        <form [formGroup]="legalForm" class="step-form grid grid-cols-1 md:grid-cols-2 gap-4">
-          <app-form-field [control]="legalForm.controls.name" label="Legal Store Name" />
-          <app-form-field [control]="legalForm.controls.ntn" label="Seller NTN / CNIC" placeholder="7-digit NTN or 13-digit CNIC" />
-
-          <mat-form-field appearance="outline" class="md:col-span-2">
-            <mat-label>Complete Physical Address (Required by FBR)</mat-label>
-            <textarea matInput formControlName="address" rows="2" placeholder="Building, street, market, city"></textarea>
-            @if (legalForm.controls.address.hasError('required')) {
-              <mat-error>Full business address is mandatory before FBR activation.</mat-error>
-            }
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Seller Province</mat-label>
-            <mat-select formControlName="sellerProvinceCode">
-              @for (prov of provinces; track prov.code) {
-                <mat-option [value]="prov.code">{{ prov.name }} ({{ prov.code }})</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-
-          <mat-form-field appearance="outline">
-            <mat-label>Sales Tax Registration Status</mat-label>
-            <mat-select formControlName="salesTaxRegistrationStatus">
-              <mat-option value="UNREGISTERED">UNREGISTERED (Non-tax filer)</mat-option>
-              <mat-option value="REGISTERED">REGISTERED (Sales Tax Filer)</mat-option>
-            </mat-select>
-          </mat-form-field>
-
-          @if (legalForm.controls.salesTaxRegistrationStatus.value === 'REGISTERED') {
-            <app-form-field [control]="legalForm.controls.strn" label="Sales Tax Registration Number (STRN)" class="md:col-span-2" />
-          }
-        </form>
-
-        <div class="step-actions flex justify-between gap-3 mt-6">
-          <button mat-stroked-button type="button" (click)="goToStep(1)">Back</button>
-          <button mat-flat-button class="primary-btn" type="button" (click)="saveAndContinue()" [disabled]="saving() || legalForm.invalid">
-            Save &amp; Continue
-            <mat-icon>arrow_forward</mat-icon>
-          </button>
-        </div>
-      </section>
-    }
-
-    <!-- STEP 3: Business Profile -->
-    @if (currentStep() === 3) {
-      <section class="step-section">
-        <h2>3. Business Activity &amp; Sector Profile</h2>
-        <p class="section-intro">
-          Select supported commercial sector and activity. Mappers apply certified statutory profiles based on these selections.
+      </div>
+      <div class="info-box bg-slate-50 border border-slate-200 rounded-lg p-4">
+        <mat-icon class="info-icon text-accent-teal text-[28px] w-7 h-7 mb-2"
+          >replay</mat-icon
+        >
+        <h3 class="text-[15px] font-bold m-0 mb-1.5 text-slate-900">
+          Zero Automatic Retries
+        </h3>
+        <p class="text-[13px] text-slate-600 m-0 leading-relaxed">
+          To eliminate duplicate fiscal billing, the system never automatically
+          retries uncertain or failed submissions. Manual send authorization is
+          required.
         </p>
+      </div>
+    </div>
 
-        <form [formGroup]="profileForm" class="step-form grid grid-cols-1 md:grid-cols-2 gap-4">
-          <mat-form-field appearance="outline">
-            <mat-label>Business Activity</mat-label>
-            <mat-select formControlName="businessActivity">
-              @for (act of businessActivities; track act.id) {
-                <mat-option [value]="act.id">{{ act.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+    <div class="step-actions flex justify-end gap-3 mt-6">
+      <button
+        mat-flat-button
+        class="primary-btn"
+        type="button"
+        (click)="saveAndContinue()"
+        [disabled]="saving()"
+      >
+        Next: Store details
+        <mat-icon>arrow_forward</mat-icon>
+      </button>
+    </div>
+  </section>
+  }
 
-          <mat-form-field appearance="outline">
-            <mat-label>Economic Sector</mat-label>
-            <mat-select formControlName="sector">
-              @for (sec of sectors; track sec.id) {
-                <mat-option [value]="sec.id">{{ sec.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+  <!-- STEP 2: Legal Store Details -->
+  @if (currentStep() === 2) {
+  <section class="step-section">
+    <h2 class="text-xl font-extrabold mt-0 mb-2 text-ink-strong">
+      2. Legal Store Identity &amp; Tax Registration
+    </h2>
+    <p class="section-intro text-sm text-slate-600 mb-6">
+      Verify registered legal particulars. Complete business address and seller
+      province are strictly required by FBR.
+    </p>
 
-          <app-form-field [control]="profileForm.controls.defaultSaleTypeId" label="Default Fiscal Sale Type" class="md:col-span-2" />
-        </form>
+    <form
+      [formGroup]="legalForm"
+      class="step-form grid grid-cols-1 md:grid-cols-2 gap-4"
+    >
+      <app-form-field
+        [control]="legalForm.controls.name"
+        label="Legal Store Name"
+      />
+      <app-form-field
+        [control]="legalForm.controls.ntn"
+        label="Seller NTN / CNIC"
+        placeholder="7-digit NTN or 13-digit CNIC"
+      />
 
-        <div class="step-actions flex justify-between gap-3 mt-6">
-          <button mat-stroked-button type="button" (click)="goToStep(2)">Back</button>
-          <button mat-flat-button class="primary-btn" type="button" (click)="saveAndContinue()" [disabled]="saving() || profileForm.invalid">
-            Save &amp; Continue
-            <mat-icon>arrow_forward</mat-icon>
-          </button>
-        </div>
-      </section>
-    }
-
-    <!-- STEP 4: Catalog Mapping -->
-    @if (currentStep() === 4) {
-      <section class="step-section">
-        <h2>4. Catalog Classification &amp; HS/PCT Mapping</h2>
-        <p class="section-intro">
-          Every active product reported to FBR requires a valid statutory HS/PCT classification code (e.g. 1006.30.10 for Rice) and statutory Unit of Measure.
-        </p>
-
-        <div class="catalog-check-banner">
-          <mat-icon>inventory_2</mat-icon>
-          <div>
-            <strong>Active Catalog Status</strong>
-            <p>Products configured with statutory PCT codes and Units of Measure will report smoothly without triggering Needs Attention flags.</p>
-          </div>
-        </div>
-
-        <div class="step-actions flex justify-between gap-3 mt-6">
-          <button mat-stroked-button type="button" (click)="goToStep(3)">Back</button>
-          <button mat-flat-button class="primary-btn" type="button" (click)="saveAndContinue()" [disabled]="saving()">
-            Next: Buyer capture
-            <mat-icon>arrow_forward</mat-icon>
-          </button>
-        </div>
-      </section>
-    }
-
-    <!-- STEP 5: Buyer Capture -->
-    @if (currentStep() === 5) {
-      <section class="step-section">
-        <h2>5. Buyer Particulars &amp; Invoice Capture</h2>
-        <p class="section-intro">
-          FBR specifies different capture rules for Registered Filers versus Unregistered End Consumers.
-        </p>
-
-        <div class="rules-card">
-          <div class="rule-row">
-            <span class="rule-badge badge-registered">Registered Buyers</span>
-            <p>Requires verified NTN or CNIC, legal registered name, and province. Incomplete registered particulars will pause dispatch.</p>
-          </div>
-          <div class="rule-row">
-            <span class="rule-badge badge-unregistered">Unregistered Buyers</span>
-            <p>Walk-in sales to end consumers require valid item lines and province. CNIC is optional for ordinary retail consumers.</p>
-          </div>
-        </div>
-
-        <div class="step-actions flex justify-between gap-3 mt-6">
-          <button mat-stroked-button type="button" (click)="goToStep(4)">Back</button>
-          <button mat-flat-button class="primary-btn" type="button" (click)="saveAndContinue()" [disabled]="saving()">
-            Next: Backend readiness checks
-            <mat-icon>arrow_forward</mat-icon>
-          </button>
-        </div>
-      </section>
-    }
-
-    <!-- STEP 6: Backend Readiness Checks -->
-    @if (currentStep() === 6) {
-      <section class="step-section">
-        <h2>6. Backend Sandbox &amp; Readiness Verification</h2>
-        <p class="section-intro">
-          Live server-side readiness audit evaluating legal profile, catalog, and cryptographic vault bindings.
-        </p>
-
-        @if (readiness(); as rd) {
-          <div class="checklist">
-            <div class="check-item" [class.is-ok]="rd.legalDetailsComplete">
-              <mat-icon>{{ rd.legalDetailsComplete ? 'check_circle' : 'cancel' }}</mat-icon>
-              <span>Legal store details &amp; complete business address</span>
-            </div>
-            <div class="check-item" [class.is-ok]="rd.profileSelected">
-              <mat-icon>{{ rd.profileSelected ? 'check_circle' : 'cancel' }}</mat-icon>
-              <span>Business activity &amp; sector profile configured</span>
-            </div>
-            <div class="check-item" [class.is-ok]="rd.catalogMapped">
-              <mat-icon>{{ rd.catalogMapped ? 'check_circle' : 'cancel' }}</mat-icon>
-              <span>Catalog master items mapped</span>
-            </div>
-            <div class="check-item" [class.is-ok]="rd.credentialBound">
-              <mat-icon>{{ rd.credentialBound ? 'check_circle' : 'cancel' }}</mat-icon>
-              <span>FBR cryptographic credential provisioned in backend vault ({{ rd.environment }})</span>
-            </div>
-          </div>
-
-          @if (rd.actionableItems.length > 0) {
-            <div class="actionable-box mt-4">
-              <strong>Action items required:</strong>
-              <ul>
-                @for (item of rd.actionableItems; track item) {
-                  <li>{{ item }}</li>
-                }
-              </ul>
-            </div>
-          }
+      <mat-form-field appearance="outline" class="md:col-span-2">
+        <mat-label>Complete Physical Address (Required by FBR)</mat-label>
+        <textarea
+          matInput
+          formControlName="address"
+          rows="2"
+          placeholder="Building, street, market, city"
+        ></textarea>
+        @if (legalForm.controls.address.hasError('required')) {
+        <mat-error
+          >Full business address is mandatory before FBR activation.</mat-error
+        >
         }
+      </mat-form-field>
 
-        <div class="step-actions flex justify-between gap-3 mt-6">
-          <button mat-stroked-button type="button" (click)="goToStep(5)">Back</button>
-          <button mat-flat-button class="primary-btn" type="button" (click)="saveAndContinue()" [disabled]="saving()">
-            Next: Activation review
-            <mat-icon>arrow_forward</mat-icon>
-          </button>
-        </div>
-      </section>
-    }
-
-    <!-- STEP 7: Activation Review -->
-    @if (currentStep() === 7) {
-      <section class="step-section">
-        <h2>7. Production Review &amp; Reporting Activation</h2>
-        <p class="section-intro">
-          Please review the operating policy acknowledgments before activating live FBR Digital Invoicing.
-        </p>
-
-        <form [formGroup]="activationForm" class="activation-form flex flex-col gap-3">
-          <mat-checkbox formControlName="acknowledgeOfflineContinuity">
-            I understand that sales continue uninterrupted when offline; reporting records will sync upon reconnecting.
-          </mat-checkbox>
-          <mat-checkbox formControlName="acknowledgeNoAutoRetry">
-            I understand that failed or delivery-uncertain sends require explicit owner review, with zero automatic retries.
-          </mat-checkbox>
-          <mat-checkbox formControlName="acknowledgeProvisionalReceipts">
-            I understand receipts printed prior to server acceptance carry provisional status without a final FBR QR code.
-          </mat-checkbox>
-
-          <div class="enable-toggle-box mt-4">
-            <mat-checkbox formControlName="enableReporting" color="primary">
-              <strong>Enable FBR Digital Invoicing reporting</strong>
-            </mat-checkbox>
-            <p class="hint">When enabled, eligible sales will be queued for fiscal submission to FBR.</p>
-          </div>
-        </form>
-
-        <div class="step-actions flex justify-between gap-3 mt-6">
-          <button mat-stroked-button type="button" (click)="goToStep(6)">Back</button>
-          <button
-            mat-flat-button
-            class="activate-btn"
-            type="button"
-            (click)="saveAndContinue()"
-            [disabled]="saving() || activationForm.invalid"
+      <mat-form-field appearance="outline">
+        <mat-label>Seller Province</mat-label>
+        <mat-select formControlName="sellerProvinceCode">
+          @for (prov of provinces; track prov.code) {
+          <mat-option [value]="prov.code"
+            >{{ prov.name }} ({{ prov.code }})</mat-option
           >
-            <mat-icon>verified</mat-icon>
-            Save &amp; Complete Onboarding
-          </button>
-        </div>
-      </section>
-    }
-  </main>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Sales Tax Registration Status</mat-label>
+        <mat-select formControlName="salesTaxRegistrationStatus">
+          <mat-option value="UNREGISTERED"
+            >UNREGISTERED (Non-tax filer)</mat-option
+          >
+          <mat-option value="REGISTERED"
+            >REGISTERED (Sales Tax Filer)</mat-option
+          >
+        </mat-select>
+      </mat-form-field>
+
+      @if (legalForm.controls.salesTaxRegistrationStatus.value === 'REGISTERED')
+      {
+      <app-form-field
+        [control]="legalForm.controls.strn"
+        label="Sales Tax Registration Number (STRN)"
+        class="md:col-span-2"
+      />
+      }
+    </form>
+
+    <div class="step-actions flex justify-between gap-3 mt-6">
+      <button mat-stroked-button type="button" (click)="goToStep(1)">
+        Back
+      </button>
+      <button
+        mat-flat-button
+        class="primary-btn"
+        type="button"
+        (click)="saveAndContinue()"
+        [disabled]="saving() || legalForm.invalid"
+      >
+        Save &amp; Continue
+        <mat-icon>arrow_forward</mat-icon>
+      </button>
+    </div>
+  </section>
+  }
+
+  <!-- STEP 3: Business Profile -->
+  @if (currentStep() === 3) {
+  <section class="step-section">
+    <h2 class="text-xl font-extrabold mt-0 mb-2 text-ink-strong">
+      3. Business Activity &amp; Sector Profile
+    </h2>
+    <p class="section-intro text-sm text-slate-600 mb-6">
+      Select supported commercial sector and activity. Mappers apply certified
+      statutory profiles based on these selections.
+    </p>
+
+    <form
+      [formGroup]="profileForm"
+      class="step-form grid grid-cols-1 md:grid-cols-2 gap-4"
+    >
+      <mat-form-field appearance="outline">
+        <mat-label>Business Activity</mat-label>
+        <mat-select formControlName="businessActivity">
+          @for (act of businessActivities; track act.id) {
+          <mat-option [value]="act.id">{{ act.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Economic Sector</mat-label>
+        <mat-select formControlName="sector">
+          @for (sec of sectors; track sec.id) {
+          <mat-option [value]="sec.id">{{ sec.label }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <app-form-field
+        [control]="profileForm.controls.defaultSaleTypeId"
+        label="Default Fiscal Sale Type"
+        class="md:col-span-2"
+      />
+    </form>
+
+    <div class="step-actions flex justify-between gap-3 mt-6">
+      <button mat-stroked-button type="button" (click)="goToStep(2)">
+        Back
+      </button>
+      <button
+        mat-flat-button
+        class="primary-btn"
+        type="button"
+        (click)="saveAndContinue()"
+        [disabled]="saving() || profileForm.invalid"
+      >
+        Save &amp; Continue
+        <mat-icon>arrow_forward</mat-icon>
+      </button>
+    </div>
+  </section>
+  }
+
+  <!-- STEP 4: Catalog Mapping -->
+  @if (currentStep() === 4) {
+  <section class="step-section">
+    <h2 class="text-xl font-extrabold mt-0 mb-2 text-ink-strong">
+      4. Catalog Classification &amp; HS/PCT Mapping
+    </h2>
+    <p class="section-intro text-sm text-slate-600 mb-6">
+      Every active product reported to FBR requires a valid statutory HS/PCT
+      classification code (e.g. 1006.30.10 for Rice) and statutory Unit of
+      Measure.
+    </p>
+
+    <div
+      class="catalog-check-banner flex items-center gap-4 bg-teal-50 border border-teal-200 rounded-lg p-4 text-teal-700"
+    >
+      <mat-icon class="text-[32px] w-8 h-8">inventory_2</mat-icon>
+      <div>
+        <strong class="block text-[15px] mb-1">Active Catalog Status</strong>
+        <p class="m-0 text-[13px]">
+          Products configured with statutory PCT codes and Units of Measure will
+          report smoothly without triggering Needs Attention flags.
+        </p>
+      </div>
+    </div>
+
+    <div class="step-actions flex justify-between gap-3 mt-6">
+      <button mat-stroked-button type="button" (click)="goToStep(3)">
+        Back
+      </button>
+      <button
+        mat-flat-button
+        class="primary-btn"
+        type="button"
+        (click)="saveAndContinue()"
+        [disabled]="saving()"
+      >
+        Next: Buyer capture
+        <mat-icon>arrow_forward</mat-icon>
+      </button>
+    </div>
+  </section>
+  }
+
+  <!-- STEP 5: Buyer Capture -->
+  @if (currentStep() === 5) {
+  <section class="step-section">
+    <h2 class="text-xl font-extrabold mt-0 mb-2 text-ink-strong">
+      5. Buyer Particulars &amp; Invoice Capture
+    </h2>
+    <p class="section-intro text-sm text-slate-600 mb-6">
+      FBR specifies different capture rules for Registered Filers versus
+      Unregistered End Consumers.
+    </p>
+
+    <div class="rules-card flex flex-col gap-4">
+      <div
+        class="rule-row flex flex-col gap-1.5 bg-slate-50 p-4 rounded-lg border border-slate-200"
+      >
+        <span
+          class="rule-badge badge-registered inline-block self-start px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-100 text-indigo-800"
+          >Registered Buyers</span
+        >
+        <p class="m-0 text-[13px] text-slate-600">
+          Requires verified NTN or CNIC, legal registered name, and province.
+          Incomplete registered particulars will pause dispatch.
+        </p>
+      </div>
+      <div
+        class="rule-row flex flex-col gap-1.5 bg-slate-50 p-4 rounded-lg border border-slate-200"
+      >
+        <span
+          class="rule-badge badge-unregistered inline-block self-start px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-600"
+          >Unregistered Buyers</span
+        >
+        <p class="m-0 text-[13px] text-slate-600">
+          Walk-in sales to end consumers require valid item lines and province.
+          CNIC is optional for ordinary retail consumers.
+        </p>
+      </div>
+    </div>
+
+    <div class="step-actions flex justify-between gap-3 mt-6">
+      <button mat-stroked-button type="button" (click)="goToStep(4)">
+        Back
+      </button>
+      <button
+        mat-flat-button
+        class="primary-btn"
+        type="button"
+        (click)="saveAndContinue()"
+        [disabled]="saving()"
+      >
+        Next: Backend readiness checks
+        <mat-icon>arrow_forward</mat-icon>
+      </button>
+    </div>
+  </section>
+  }
+
+  <!-- STEP 6: Backend Readiness Checks -->
+  @if (currentStep() === 6) {
+  <section class="step-section">
+    <h2 class="text-xl font-extrabold mt-0 mb-2 text-ink-strong">
+      6. Backend Sandbox &amp; Readiness Verification
+    </h2>
+    <p class="section-intro text-sm text-slate-600 mb-6">
+      Live server-side readiness audit evaluating legal profile, catalog, and
+      cryptographic vault bindings.
+    </p>
+
+    @if (readiness(); as rd) {
+    <div class="checklist flex flex-col gap-3">
+      <div
+        class="check-item flex items-center gap-3 p-3 px-4 rounded-lg bg-red-50 text-red-700 border border-red-200 text-sm font-semibold"
+        [class.!bg-emerald-50]="rd.legalDetailsComplete"
+        [class.!text-emerald-800]="rd.legalDetailsComplete"
+        [class.!border-emerald-200]="rd.legalDetailsComplete"
+        [class.is-ok]="rd.legalDetailsComplete"
+      >
+        <mat-icon
+          [class.!text-emerald-600]="rd.legalDetailsComplete"
+          [class.!text-red-600]="!rd.legalDetailsComplete"
+          >{{ rd.legalDetailsComplete ? 'check_circle' : 'cancel' }}</mat-icon
+        >
+        <span>Legal store details &amp; complete business address</span>
+      </div>
+      <div
+        class="check-item flex items-center gap-3 p-3 px-4 rounded-lg bg-red-50 text-red-700 border border-red-200 text-sm font-semibold"
+        [class.!bg-emerald-50]="rd.profileSelected"
+        [class.!text-emerald-800]="rd.profileSelected"
+        [class.!border-emerald-200]="rd.profileSelected"
+        [class.is-ok]="rd.profileSelected"
+      >
+        <mat-icon
+          [class.!text-emerald-600]="rd.profileSelected"
+          [class.!text-red-600]="!rd.profileSelected"
+          >{{ rd.profileSelected ? 'check_circle' : 'cancel' }}</mat-icon
+        >
+        <span>Business activity &amp; sector profile configured</span>
+      </div>
+      <div
+        class="check-item flex items-center gap-3 p-3 px-4 rounded-lg bg-red-50 text-red-700 border border-red-200 text-sm font-semibold"
+        [class.!bg-emerald-50]="rd.catalogMapped"
+        [class.!text-emerald-800]="rd.catalogMapped"
+        [class.!border-emerald-200]="rd.catalogMapped"
+        [class.is-ok]="rd.catalogMapped"
+      >
+        <mat-icon
+          [class.!text-emerald-600]="rd.catalogMapped"
+          [class.!text-red-600]="!rd.catalogMapped"
+          >{{ rd.catalogMapped ? 'check_circle' : 'cancel' }}</mat-icon
+        >
+        <span>Catalog master items mapped</span>
+      </div>
+      <div
+        class="check-item flex items-center gap-3 p-3 px-4 rounded-lg bg-red-50 text-red-700 border border-red-200 text-sm font-semibold"
+        [class.!bg-emerald-50]="rd.credentialBound"
+        [class.!text-emerald-800]="rd.credentialBound"
+        [class.!border-emerald-200]="rd.credentialBound"
+        [class.is-ok]="rd.credentialBound"
+      >
+        <mat-icon
+          [class.!text-emerald-600]="rd.credentialBound"
+          [class.!text-red-600]="!rd.credentialBound"
+          >{{ rd.credentialBound ? 'check_circle' : 'cancel' }}</mat-icon
+        >
+        <span
+          >FBR cryptographic credential provisioned in backend vault ({{
+          rd.environment }})</span
+        >
+      </div>
+    </div>
+
+    @if (rd.actionableItems.length > 0) {
+    <div
+      class="actionable-box mt-4 bg-amber-50 border border-amber-200 rounded-lg p-4 text-amber-800 text-[13px]"
+    >
+      <strong>Action items required:</strong>
+      <ul class="mt-2 pl-5">
+        @for (item of rd.actionableItems; track item) {
+        <li>{{ item }}</li>
+        }
+      </ul>
+    </div>
+    } }
+
+    <div class="step-actions flex justify-between gap-3 mt-6">
+      <button mat-stroked-button type="button" (click)="goToStep(5)">
+        Back
+      </button>
+      <button
+        mat-flat-button
+        class="primary-btn"
+        type="button"
+        (click)="saveAndContinue()"
+        [disabled]="saving()"
+      >
+        Next: Activation review
+        <mat-icon>arrow_forward</mat-icon>
+      </button>
+    </div>
+  </section>
+  }
+
+  <!-- STEP 7: Activation Review -->
+  @if (currentStep() === 7) {
+  <section class="step-section">
+    <h2 class="text-xl font-extrabold mt-0 mb-2 text-ink-strong">
+      7. Production Review &amp; Reporting Activation
+    </h2>
+    <p class="section-intro text-sm text-slate-600 mb-6">
+      Please review the operating policy acknowledgments before activating live
+      FBR Digital Invoicing.
+    </p>
+
+    <form
+      [formGroup]="activationForm"
+      class="activation-form flex flex-col gap-3"
+    >
+      <mat-checkbox formControlName="acknowledgeOfflineContinuity">
+        I understand that sales continue uninterrupted when offline; reporting
+        records will sync upon reconnecting.
+      </mat-checkbox>
+      <mat-checkbox formControlName="acknowledgeNoAutoRetry">
+        I understand that failed or delivery-uncertain sends require explicit
+        owner review, with zero automatic retries.
+      </mat-checkbox>
+      <mat-checkbox formControlName="acknowledgeProvisionalReceipts">
+        I understand receipts printed prior to server acceptance carry
+        provisional status without a final FBR QR code.
+      </mat-checkbox>
+
+      <div
+        class="enable-toggle-box mt-4 bg-slate-50 border border-slate-300 rounded-lg p-4"
+      >
+        <mat-checkbox formControlName="enableReporting" color="primary">
+          <strong>Enable FBR Digital Invoicing reporting</strong>
+        </mat-checkbox>
+        <p class="hint mt-1 ml-8 text-xs text-slate-500">
+          When enabled, eligible sales will be queued for fiscal submission to
+          FBR.
+        </p>
+      </div>
+    </form>
+
+    <div class="step-actions flex justify-between gap-3 mt-6">
+      <button mat-stroked-button type="button" (click)="goToStep(6)">
+        Back
+      </button>
+      <button
+        mat-flat-button
+        class="activate-btn"
+        type="button"
+        (click)="saveAndContinue()"
+        [disabled]="saving() || activationForm.invalid"
+      >
+        <mat-icon>verified</mat-icon>
+        Save &amp; Complete Onboarding
+      </button>
+    </div>
+  </section>
+  }
+</main>
 }

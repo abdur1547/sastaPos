@@ -37,7 +37,7 @@ const LOW_STOCK_THRESHOLD = "5";
     MatSelectModule,
   ],
   templateUrl: "./product-filters.component.html",
-  styleUrl: "./product-filters.component.scss",
+  host: { class: "block" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductFiltersComponent {
@@ -86,7 +86,8 @@ export class ProductFiltersComponent {
   }
 
   protected toggleStockPreset(operator: "LTE" | "EQ", value: string): void {
-    const active = operator === "LTE" ? this.isLowStockPreset() : this.isOutOfStockPreset();
+    const active =
+      operator === "LTE" ? this.isLowStockPreset() : this.isOutOfStockPreset();
     this.form.patchValue(
       active
         ? { stockOperator: "ANY", stockValue: "" }
@@ -96,7 +97,8 @@ export class ProductFiltersComponent {
 
   protected toggleSortDirection(): void {
     this.form.patchValue({
-      sortDirection: this.form.controls.sortDirection.value === "asc" ? "desc" : "asc",
+      sortDirection:
+        this.form.controls.sortDirection.value === "asc" ? "desc" : "asc",
     });
   }
 

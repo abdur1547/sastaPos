@@ -35,7 +35,9 @@ describe("number-to-words utility", () => {
 
     it("converts millions and billions", () => {
       expect(integerToWords(1000000n)).toBe("One Million");
-      expect(integerToWords(1250000n)).toBe("One Million Two Hundred Fifty Thousand");
+      expect(integerToWords(1250000n)).toBe(
+        "One Million Two Hundred Fifty Thousand",
+      );
       expect(integerToWords(1000000000n)).toBe("One Billion");
     });
 
@@ -56,7 +58,9 @@ describe("number-to-words utility", () => {
     });
 
     it("converts rupees and paisas", () => {
-      expect(currencyToWords("100.50")).toBe("One Hundred Rupees and Fifty Paisas");
+      expect(currencyToWords("100.50")).toBe(
+        "One Hundred Rupees and Fifty Paisas",
+      );
       expect(currencyToWords("0.05")).toBe("Zero Rupees and Five Paisas");
       expect(currencyToWords("1.01")).toBe("One Rupee and One Paisa");
     });
@@ -64,30 +68,41 @@ describe("number-to-words utility", () => {
 
   describe("vendorBalanceInWords", () => {
     it("handles settled balance", () => {
-      expect(vendorBalanceInWords("0.00")).toBe("Account is settled (Zero Rupees)");
+      expect(vendorBalanceInWords("0.00")).toBe(
+        "Account is settled (Zero Rupees)",
+      );
     });
 
     it("handles store owing vendor (negative balance)", () => {
-      expect(vendorBalanceInWords("-1000.00")).toBe("You owe vendor One Thousand Rupees");
+      expect(vendorBalanceInWords("-1000.00")).toBe(
+        "You owe vendor One Thousand Rupees",
+      );
     });
 
     it("handles vendor advance (positive balance)", () => {
-      expect(vendorBalanceInWords("500.00")).toBe("Vendor owes store Five Hundred Rupees (Advance)");
+      expect(vendorBalanceInWords("500.00")).toBe(
+        "Vendor owes store Five Hundred Rupees (Advance)",
+      );
     });
   });
 
   describe("customerBalanceInWords", () => {
     it("handles settled balance", () => {
-      expect(customerBalanceInWords("0.00")).toBe("Account is settled (Zero Rupees)");
+      expect(customerBalanceInWords("0.00")).toBe(
+        "Account is settled (Zero Rupees)",
+      );
     });
 
     it("handles customer owing store (positive balance)", () => {
-      expect(customerBalanceInWords("1500.00")).toBe("Customer owes store One Thousand Five Hundred Rupees");
+      expect(customerBalanceInWords("1500.00")).toBe(
+        "Customer owes store One Thousand Five Hundred Rupees",
+      );
     });
 
     it("handles customer credit (negative balance)", () => {
-      expect(customerBalanceInWords("-250.00")).toBe("Customer has Two Hundred Fifty Rupees credit");
+      expect(customerBalanceInWords("-250.00")).toBe(
+        "Customer has Two Hundred Fifty Rupees credit",
+      );
     });
   });
 });
-

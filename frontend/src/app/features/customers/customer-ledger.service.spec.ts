@@ -41,7 +41,12 @@ describe("CustomerService.watchLedger", () => {
   it("reads the ledger locally for the signed-in store, resolving the period", () => {
     service.watchLedger(
       customerId,
-      { ...DEFAULT_LEDGER_FILTERS, datePreset: "custom", customFrom: "2026-03-01", customTo: "2026-03-31" },
+      {
+        ...DEFAULT_LEDGER_FILTERS,
+        datePreset: "custom",
+        customFrom: "2026-03-01",
+        customTo: "2026-03-31",
+      },
       DEFAULT_LEDGER_SORT,
       { pageIndex: 1, pageSize: 10 },
     );
@@ -49,17 +54,26 @@ describe("CustomerService.watchLedger", () => {
     const [query, sort, request] = watchPage.mock.calls[0];
     expect(query.customerId).toBe(customerId);
     expect(query.storeId).toBe(storeId);
-    expect(query.range.from).toEqual(expect.stringMatching(/^2026-0[23]-\d{2} \d{2}:00:00$/));
-    expect(query.range.to).toEqual(expect.stringMatching(/^2026-0[34]-\d{2} \d{2}:00:00$/));
+    expect(query.range.from).toEqual(
+      expect.stringMatching(/^2026-0[23]-\d{2} \d{2}:00:00$/),
+    );
+    expect(query.range.to).toEqual(
+      expect.stringMatching(/^2026-0[34]-\d{2} \d{2}:00:00$/),
+    );
     expect(sort).toBe(DEFAULT_LEDGER_SORT);
     expect(request).toEqual({ pageIndex: 1, pageSize: 10 });
   });
 
   it("leaves the period unbounded for all time", () => {
-    service.watchLedger(customerId, DEFAULT_LEDGER_FILTERS, DEFAULT_LEDGER_SORT, {
-      pageIndex: 0,
-      pageSize: 25,
-    });
+    service.watchLedger(
+      customerId,
+      DEFAULT_LEDGER_FILTERS,
+      DEFAULT_LEDGER_SORT,
+      {
+        pageIndex: 0,
+        pageSize: 25,
+      },
+    );
     expect(watchPage.mock.calls[0][0].range).toEqual({ from: null, to: null });
   });
 
@@ -72,10 +86,15 @@ describe("CustomerService.watchLedger", () => {
     ).toThrow(CustomerValidationError);
     user.mockReturnValue(null);
     expect(() =>
-      service.watchLedger(customerId, DEFAULT_LEDGER_FILTERS, DEFAULT_LEDGER_SORT, {
-        pageIndex: 0,
-        pageSize: 25,
-      }),
+      service.watchLedger(
+        customerId,
+        DEFAULT_LEDGER_FILTERS,
+        DEFAULT_LEDGER_SORT,
+        {
+          pageIndex: 0,
+          pageSize: 25,
+        },
+      ),
     ).toThrow(CustomerValidationError);
     expect(watchPage).not.toHaveBeenCalled();
   });

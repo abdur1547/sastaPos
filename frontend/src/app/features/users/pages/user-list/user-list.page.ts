@@ -43,7 +43,10 @@ const EMPTY_PAGE: UserPage = { items: [], total: 0 };
     UserTableComponent,
   ],
   templateUrl: "./user-list.page.html",
-  styleUrl: "./user-list.page.scss",
+  host: {
+    class:
+      "flex min-h-[640px] h-[calc(100dvh-76px-88px)] flex-col gap-4 max-[720px]:h-auto",
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserListPage {
@@ -67,7 +70,11 @@ export class UserListPage {
         try {
           return this.users.watchPage(filters, { pageIndex, pageSize }).pipe(
             map((page): PageState => ({ page, loading: false, error: "" })),
-            startWith<PageState>({ page: EMPTY_PAGE, loading: true, error: "" }),
+            startWith<PageState>({
+              page: EMPTY_PAGE,
+              loading: true,
+              error: "",
+            }),
             catchError((error: unknown) => of<PageState>(failed(error))),
           );
         } catch (error) {
@@ -87,7 +94,12 @@ export class UserListPage {
     // Deleting or filtering rows can leave the current page past the end.
     effect(() => {
       const state = this.state();
-      if (!state.loading && state.page.items.length === 0 && state.page.total === 0 && this.pageIndex() > 0) {
+      if (
+        !state.loading &&
+        state.page.items.length === 0 &&
+        state.page.total === 0 &&
+        this.pageIndex() > 0
+      ) {
         this.pageIndex.set(0);
       }
     });

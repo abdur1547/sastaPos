@@ -1,31 +1,27 @@
 export type StockMovementType =
-  | 'STOCK_IN'
-  | 'SALE'
-  | 'PURCHASE'
-  | 'SALE_RETURN'
-  | 'PURCHASE_RETURN'
-  | 'ADJUSTMENT_IN'
-  | 'ADJUSTMENT_OUT';
+  | "STOCK_IN"
+  | "SALE"
+  | "PURCHASE"
+  | "SALE_RETURN"
+  | "PURCHASE_RETURN"
+  | "ADJUSTMENT_IN"
+  | "ADJUSTMENT_OUT";
 
 export type StockMovementReason =
-  | 'OPENING_STOCK'
-  | 'STOCKTAKE'
-  | 'DAMAGE'
-  | 'LOSS'
-  | 'OTHER';
+  "OPENING_STOCK" | "STOCKTAKE" | "DAMAGE" | "LOSS" | "OTHER";
 
-export type CostStatus = 'KNOWN' | 'UNKNOWN';
+export type CostStatus = "KNOWN" | "UNKNOWN";
 
-export type MovementDirection = 'IN' | 'OUT';
+export type MovementDirection = "IN" | "OUT";
 
 export type DatePreset =
-  | 'today'
-  | 'yesterday'
-  | 'last7'
-  | 'thisMonth'
-  | 'lastMonth'
-  | 'custom'
-  | 'all';
+  | "today"
+  | "yesterday"
+  | "last7"
+  | "thisMonth"
+  | "lastMonth"
+  | "custom"
+  | "all";
 
 export interface OccurredAtRange {
   readonly from: string | null;
@@ -62,27 +58,27 @@ export interface StockMovementItem {
   readonly unitName: string;
   readonly unitCode: string;
   readonly allowsFraction: boolean;
-  readonly sourceType: 'SALE' | 'PURCHASE' | 'RETURN' | 'MANUAL';
+  readonly sourceType: "SALE" | "PURCHASE" | "RETURN" | "MANUAL";
   readonly sourceInvoiceNumber: string | null;
   readonly partyName: string | null;
-  readonly partyType: 'CUSTOMER' | 'VENDOR' | null;
+  readonly partyType: "CUSTOMER" | "VENDOR" | null;
   readonly staffName: string | null;
-  readonly syncStatus: 'SYNCED' | 'PENDING';
+  readonly syncStatus: "SYNCED" | "PENDING";
 }
 
 export type InventorySortField =
-  | 'occurredAt'
-  | 'productName'
-  | 'type'
-  | 'quantity'
-  | 'quantityAfter'
-  | 'unitCost'
-  | 'valueChange'
-  | 'inventoryValueAfter';
+  | "occurredAt"
+  | "productName"
+  | "type"
+  | "quantity"
+  | "quantityAfter"
+  | "unitCost"
+  | "valueChange"
+  | "inventoryValueAfter";
 
 export interface InventorySort {
   readonly field: InventorySortField;
-  readonly direction: 'asc' | 'desc';
+  readonly direction: "asc" | "desc";
 }
 
 export interface InventoryFilters {
@@ -91,23 +87,23 @@ export interface InventoryFilters {
   readonly customFrom: string;
   readonly customTo: string;
   readonly productId: string;
-  readonly type: StockMovementType | 'ALL';
-  readonly direction: 'ALL' | 'IN' | 'OUT';
-  readonly reason: StockMovementReason | 'ALL';
-  readonly costStatus: 'ALL' | 'KNOWN' | 'UNKNOWN';
+  readonly type: StockMovementType | "ALL";
+  readonly direction: "ALL" | "IN" | "OUT";
+  readonly reason: StockMovementReason | "ALL";
+  readonly costStatus: "ALL" | "KNOWN" | "UNKNOWN";
   readonly reversalOnly: boolean;
 }
 
 export const DEFAULT_INVENTORY_FILTERS: InventoryFilters = {
-  search: '',
-  datePreset: 'all',
-  customFrom: '',
-  customTo: '',
-  productId: '',
-  type: 'ALL',
-  direction: 'ALL',
-  reason: 'ALL',
-  costStatus: 'ALL',
+  search: "",
+  datePreset: "all",
+  customFrom: "",
+  customTo: "",
+  productId: "",
+  type: "ALL",
+  direction: "ALL",
+  reason: "ALL",
+  costStatus: "ALL",
   reversalOnly: false,
 };
 
@@ -145,9 +141,9 @@ export interface InventorySummary {
 export const EMPTY_INVENTORY_SUMMARY: InventorySummary = {
   movementCount: 0,
   quantitiesByUnit: [],
-  inventoryValueIn: '0.00',
-  inventoryValueOut: '0.00',
-  netInventoryValue: '0.00',
+  inventoryValueIn: "0.00",
+  inventoryValueOut: "0.00",
+  netInventoryValue: "0.00",
   unknownCostCount: 0,
   productHistory: null,
 };
@@ -179,10 +175,9 @@ export interface ProductOption {
 
 export interface NewStockAdjustment {
   readonly productId: string;
-  readonly type: 'ADJUSTMENT_IN' | 'ADJUSTMENT_OUT';
+  readonly type: "ADJUSTMENT_IN" | "ADJUSTMENT_OUT";
   readonly quantity: string;
   readonly reason: StockMovementReason;
   readonly unitCost: string | null;
   readonly description: string;
 }
-

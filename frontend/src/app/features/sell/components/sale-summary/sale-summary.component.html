@@ -1,18 +1,28 @@
-<div class="summary">
-  <div class="summary-row">
-    <span class="summary-label">Total items ({{ itemCount() }})</span>
-    <span class="summary-value">{{ totalQuantity() }} units</span>
+<div class="summary grid gap-2 max-w-[320px] ml-auto">
+  <div class="summary-row flex items-center justify-between gap-3">
+    <span class="summary-label text-ink-muted text-[13px] font-bold"
+      >Total items ({{ itemCount() }})</span
+    >
+    <span class="summary-value text-ink-strong text-sm font-bold"
+      >{{ totalQuantity() }} units</span
+    >
   </div>
 
-  <div class="summary-row">
-    <span class="summary-label">Subtotal</span>
-    <span class="summary-value">Rs {{ subtotal() }}</span>
+  <div class="summary-row flex items-center justify-between gap-3">
+    <span class="summary-label text-ink-muted text-[13px] font-bold"
+      >Subtotal</span
+    >
+    <span class="summary-value text-ink-strong text-sm font-bold"
+      >Rs {{ subtotal() }}</span
+    >
   </div>
 
-  <div class="summary-row">
-    <span class="summary-label">Discount</span>
+  <div class="summary-row flex items-center justify-between gap-3">
+    <span class="summary-label text-ink-muted text-[13px] font-bold"
+      >Discount</span
+    >
     <input
-      class="discount-input"
+      class="discount-input w-[100px] px-2 py-1.5 border border-border-subtle rounded-md font-inherit text-right aria-[invalid=true]:border-accent-coral"
       type="number"
       min="0"
       step="0.01"
@@ -21,13 +31,21 @@
     />
   </div>
 
-  <div class="summary-row">
-    <span class="summary-label">Tax</span>
-    <span class="summary-value">Rs {{ tax() }}</span>
+  <div class="summary-row flex items-center justify-between gap-3">
+    <span class="summary-label text-ink-muted text-[13px] font-bold">Tax</span>
+    <span class="summary-value text-ink-strong text-sm font-bold"
+      >Rs {{ tax() }}</span
+    >
   </div>
 
-  <div class="summary-row total-row">
-    <span class="summary-label">Total Payable</span>
-    <span class="summary-value total-value">Rs {{ totalPayable() }}</span>
+  <div
+    class="summary-row total-row flex items-center justify-between gap-3 pt-2 border-t border-border-subtle"
+  >
+    <span class="summary-label text-ink-muted text-[13px] font-bold"
+      >Total Payable</span
+    >
+    <span class="summary-value total-value text-accent-teal text-xl font-bold"
+      >Rs {{ totalPayable() }}</span
+    >
   </div>
 </div>

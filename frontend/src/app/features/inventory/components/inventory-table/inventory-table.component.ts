@@ -3,22 +3,22 @@ import {
   Component,
   input,
   output,
-} from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
+} from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { MatIconModule } from "@angular/material/icon";
+import { MatProgressBarModule } from "@angular/material/progress-bar";
 
 import {
   InventorySort,
   InventorySortField,
   StockMovementItem,
-} from '../../models/inventory.model';
+} from "../../models/inventory.model";
 
 @Component({
-  selector: 'app-inventory-table',
+  selector: "app-inventory-table",
   imports: [CommonModule, MatIconModule, MatProgressBarModule],
-  templateUrl: './inventory-table.component.html',
-  styleUrl: './inventory-table.component.scss',
+  templateUrl: "./inventory-table.component.html",
+  host: { class: "flex flex-col min-h-0" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryTableComponent {
@@ -36,23 +36,24 @@ export class InventoryTableComponent {
     if (current.field === field) {
       this.sortChange.emit({
         field,
-        direction: current.direction === 'asc' ? 'desc' : 'asc',
+        direction: current.direction === "asc" ? "desc" : "asc",
       });
     } else {
-      this.sortChange.emit({ field, direction: 'desc' });
+      this.sortChange.emit({ field, direction: "desc" });
     }
   }
 
   protected sortIcon(field: InventorySortField): string {
     const current = this.sort();
-    if (current.field !== field) return 'unfold_more';
-    return current.direction === 'asc' ? 'arrow_upward' : 'arrow_downward';
+    if (current.field !== field) return "unfold_more";
+    return current.direction === "asc" ? "arrow_upward" : "arrow_downward";
   }
 
-  protected ariaSort(field: InventorySortField): 'ascending' | 'descending' | 'none' {
+  protected ariaSort(
+    field: InventorySortField,
+  ): "ascending" | "descending" | "none" {
     const current = this.sort();
-    if (current.field !== field) return 'none';
-    return current.direction === 'asc' ? 'ascending' : 'descending';
+    if (current.field !== field) return "none";
+    return current.direction === "asc" ? "ascending" : "descending";
   }
 }
-

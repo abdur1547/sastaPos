@@ -43,7 +43,11 @@ export const WIZARD_STEPS: readonly WizardStepInfo[] = [
   { number: 3, title: "Business profile", summary: "Activity & sector" },
   { number: 4, title: "Catalog mapping", summary: "HS/PCT & tax categories" },
   { number: 5, title: "Buyer capture", summary: "Filer vs unregistered" },
-  { number: 6, title: "Readiness checks", summary: "Vault credentials & sandbox" },
+  {
+    number: 6,
+    title: "Readiness checks",
+    summary: "Vault credentials & sandbox",
+  },
   { number: 7, title: "Activation", summary: "Acknowledge & enable reporting" },
 ];
 
@@ -63,7 +67,7 @@ export const WIZARD_STEPS: readonly WizardStepInfo[] = [
     FormFieldComponent,
   ],
   templateUrl: "./fbr-onboarding.page.html",
-  styleUrl: "./fbr-onboarding.page.scss",
+  host: { class: "block max-w-[1040px] mx-auto py-6 px-4" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FbrOnboardingPage implements OnInit {
@@ -87,7 +91,9 @@ export class FbrOnboardingPage implements OnInit {
 
   readonly isOwner = computed(() => this.auth.user()?.role === "OWNER");
   readonly isActivated = computed(
-    () => this.fbrSettings()?.onboardingStatus === "ACTIVATED" && this.fbrSettings()?.reportingEnabled,
+    () =>
+      this.fbrSettings()?.onboardingStatus === "ACTIVATED" &&
+      this.fbrSettings()?.reportingEnabled,
   );
 
   // Forms for wizard steps
@@ -129,7 +135,10 @@ export class FbrOnboardingPage implements OnInit {
   ];
 
   readonly sectors = [
-    { id: "FAST_MOVING_CONSUMER_GOODS", label: "Fast Moving Consumer Goods (FMCG)" },
+    {
+      id: "FAST_MOVING_CONSUMER_GOODS",
+      label: "Fast Moving Consumer Goods (FMCG)",
+    },
     { id: "GENERAL_WHOLESALE", label: "General Merchandise & Wholesale" },
     { id: "PHARMACEUTICALS", label: "Pharmaceuticals & Healthcare" },
     { id: "TEXTILES", label: "Textiles & Garments" },
@@ -160,7 +169,8 @@ export class FbrOnboardingPage implements OnInit {
         ntn: currentStore.ntn || "",
         address: currentStore.address || "",
         sellerProvinceCode: settings.sellerProvinceCode || "PB",
-        salesTaxRegistrationStatus: settings.registrationStatus || "UNREGISTERED",
+        salesTaxRegistrationStatus:
+          settings.registrationStatus || "UNREGISTERED",
         strn: "",
       });
 
@@ -176,7 +186,8 @@ export class FbrOnboardingPage implements OnInit {
         enableReporting: settings.reportingEnabled,
         acknowledgeOfflineContinuity: settings.onboardingStatus === "ACTIVATED",
         acknowledgeNoAutoRetry: settings.onboardingStatus === "ACTIVATED",
-        acknowledgeProvisionalReceipts: settings.onboardingStatus === "ACTIVATED",
+        acknowledgeProvisionalReceipts:
+          settings.onboardingStatus === "ACTIVATED",
       });
 
       // Resumable: Restore step from persisted settings (1..7)
@@ -184,7 +195,11 @@ export class FbrOnboardingPage implements OnInit {
         this.currentStep.set(settings.onboardingStep);
       }
     } catch (err: unknown) {
-      this.error.set(err instanceof Error ? err.message : "Failed to load FBR onboarding state");
+      this.error.set(
+        err instanceof Error
+          ? err.message
+          : "Failed to load FBR onboarding state",
+      );
     } finally {
       this.loading.set(false);
     }
@@ -212,8 +227,12 @@ export class FbrOnboardingPage implements OnInit {
               name: legalVal.name,
               ntn: legalVal.ntn,
               address: legalVal.address,
-              ...(currentStore.currencyCode ? { currencyCode: currentStore.currencyCode } : {}),
-              ...(currentStore.timezone ? { timezone: currentStore.timezone } : {}),
+              ...(currentStore.currencyCode
+                ? { currencyCode: currentStore.currencyCode }
+                : {}),
+              ...(currentStore.timezone
+                ? { timezone: currentStore.timezone }
+                : {}),
               status: currentStore.status,
             }),
           );
@@ -258,7 +277,9 @@ export class FbrOnboardingPage implements OnInit {
           onboardingStep: 6,
           onboardingStatus: "IN_PROGRESS",
         });
-        const updatedReadiness = await firstValueFrom(this.fbrApi.getReadiness());
+        const updatedReadiness = await firstValueFrom(
+          this.fbrApi.getReadiness(),
+        );
         this.readiness.set(updatedReadiness);
         this.currentStep.set(6);
       } else if (step === 6) {
@@ -283,9 +304,13 @@ export class FbrOnboardingPage implements OnInit {
           onboardingStep: 7,
         });
 
-        this.snackBar.open("FBR Digital Invoicing integration successfully configured and activated!", "OK", {
-          duration: 5000,
-        });
+        this.snackBar.open(
+          "FBR Digital Invoicing integration successfully configured and activated!",
+          "OK",
+          {
+            duration: 5000,
+          },
+        );
         this.router.navigate(["/sales"]);
       } else {
         // Step 1: Advance to Step 2
@@ -296,7 +321,11 @@ export class FbrOnboardingPage implements OnInit {
         this.currentStep.set(2);
       }
     } catch (err: unknown) {
-      this.error.set(err instanceof Error ? err.message : "Failed to persist onboarding progress");
+      this.error.set(
+        err instanceof Error
+          ? err.message
+          : "Failed to persist onboarding progress",
+      );
     } finally {
       this.saving.set(false);
     }
@@ -307,7 +336,9 @@ export class FbrOnboardingPage implements OnInit {
     this.currentStep.set(targetStep);
   }
 
-  private async persistFbrStep(updates: UpdateStoreFbrSettingsRequest): Promise<void> {
+  private async persistFbrStep(
+    updates: UpdateStoreFbrSettingsRequest,
+  ): Promise<void> {
     const current = this.fbrSettings();
     const payload: UpdateStoreFbrSettingsRequest = {
       ...updates,

@@ -5,15 +5,21 @@
         <mat-icon>arrow_back</mat-icon>
         {{ backLabel() }}
       </a>
-      <p class="section-label">{{ product() ? 'Edit product' : 'New product' }}</p>
+      <p class="section-label">
+        {{ product() ? 'Edit product' : 'New product' }}
+      </p>
       <h1>{{ title() }}</h1>
     </div>
     @if (product(); as p) {
-      <div class="heading-actions">
-        <a mat-stroked-button [routerLink]="['/inventory']" [queryParams]="{ productId: p.id }">
-          <mat-icon>history</mat-icon> Stock & valuation history
-        </a>
-      </div>
+    <div class="heading-actions">
+      <a
+        mat-stroked-button
+        [routerLink]="['/inventory']"
+        [queryParams]="{ productId: p.id }"
+      >
+        <mat-icon>history</mat-icon> Stock & valuation history
+      </a>
+    </div>
     }
   </div>
 </header>

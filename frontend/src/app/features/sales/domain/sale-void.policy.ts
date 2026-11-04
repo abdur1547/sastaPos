@@ -40,13 +40,15 @@ export function evaluateVoid(
   if (sale.cashierId !== actor.id) {
     return {
       allowed: false,
-      reason: "Cashiers can only void their own sales. Ask the owner to void it.",
+      reason:
+        "Cashiers can only void their own sales. Ask the owner to void it.",
     };
   }
   if (!isSameLocalDay(sale.soldAt, now)) {
     return {
       allowed: false,
-      reason: "Cashiers can only void sales made today. Ask the owner to void it.",
+      reason:
+        "Cashiers can only void sales made today. Ask the owner to void it.",
     };
   }
   return { allowed: true };
@@ -55,7 +57,9 @@ export function evaluateVoid(
 /** Returns the trimmed reason or an error message. */
 export function validateVoidReason(
   reason: string,
-): { readonly ok: true; readonly value: string } | { readonly ok: false; readonly message: string } {
+):
+  | { readonly ok: true; readonly value: string }
+  | { readonly ok: false; readonly message: string } {
   const value = reason.trim();
   if (!value) {
     return { ok: false, message: "A reason is required to void a sale." };

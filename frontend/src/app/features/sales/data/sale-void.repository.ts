@@ -6,7 +6,10 @@ import {
   DatabaseService,
 } from "../../../core/database/database.service";
 import { fromScaled, toScaled } from "../../sell/domain/decimal";
-import { SaleRegisterNotFoundError, SaleVoidRefusedError } from "../sales.errors";
+import {
+  SaleRegisterNotFoundError,
+  SaleVoidRefusedError,
+} from "../sales.errors";
 
 export interface VoidSaleCommand {
   readonly saleId: string;
@@ -62,7 +65,13 @@ export class SaleVoidRepository {
       const now = new Date().toISOString();
       await this.returnStock(tx, command, sale.invoice_number, now);
       if (sale.customer_id) {
-        await this.reverseCustomerAccount(tx, command, sale, sale.customer_id, now);
+        await this.reverseCustomerAccount(
+          tx,
+          command,
+          sale,
+          sale.customer_id,
+          now,
+        );
       }
       await tx.execute(
         `UPDATE sales SET status = 'VOIDED', void_reason = ?, voided_at = ?, voided_by = ?,
@@ -126,7 +135,11 @@ export class SaleVoidRepository {
   ): Promise<void> {
     const total = toScaled(sale.total_amount, 2);
     const paid = toScaled(sale.total_paid, 2);
-    const insert = (direction: "DEBIT" | "CREDIT", amount: bigint, description: string) =>
+    const insert = (
+      direction: "DEBIT" | "CREDIT",
+      amount: bigint,
+      description: string,
+    ) =>
       tx.execute(
         `INSERT INTO ledger_entries (id, direction, amount, type, reference_number, description,
            voided, customer_id, sale_id, date_created, last_updated)
@@ -161,7 +174,8 @@ export class SaleVoidRepository {
       [customerId],
     );
     if (customer) {
-      const balance = toScaled(customer.account_balance ?? "0", 2) - (total - paid);
+      const balance =
+        toScaled(customer.account_balance ?? "0", 2) - (total - paid);
       await tx.execute(
         "UPDATE customers SET account_balance = ?, last_updated = ? WHERE id = ?",
         [fromScaled(balance, 2), now, customerId],

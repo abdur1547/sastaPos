@@ -10,7 +10,7 @@
     [attr.autocomplete]="autocomplete()"
     [placeholder]="placeholder()"
   />
-  @if (type() === 'password') {
+  @if (type() === "password") {
     <button
       mat-icon-button
       matSuffix
@@ -19,7 +19,9 @@
       [attr.aria-pressed]="passwordVisible()"
       (click)="togglePassword()"
     >
-      <mat-icon>{{ passwordVisible() ? 'visibility_off' : 'visibility' }}</mat-icon>
+      <mat-icon>{{
+        passwordVisible() ? "visibility_off" : "visibility"
+      }}</mat-icon>
     </button>
   }
   <mat-error>{{ errorMessage() }}</mat-error>

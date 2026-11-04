@@ -19,9 +19,7 @@
   An internet connection is required. Changes are saved directly to the server
   and are not queued offline.
 </app-form-alert>
-}
-
-@if (loading()) {
+} @if (loading()) {
 <section
   class="state-panel"
   aria-label="Loading store settings"
@@ -41,7 +39,12 @@
 } @else if (store(); as currentStore) {
 <div class="settings-layout">
   <aside class="settings-sidebar" aria-label="Store settings navigation">
-    <nav class="settings-sub-menu" role="tablist" aria-orientation="vertical" aria-label="Store settings navigation">
+    <nav
+      class="settings-sub-menu"
+      role="tablist"
+      aria-orientation="vertical"
+      aria-label="Store settings navigation"
+    >
       <button
         type="button"
         role="tab"
@@ -55,7 +58,11 @@
         <mat-icon class="sub-menu-icon" aria-hidden="true">store</mat-icon>
         <span class="sub-menu-text">Store details</span>
         @if (profileForm.dirty) {
-        <span class="unsaved-badge" aria-label="Unsaved changes" title="Unsaved changes"></span>
+        <span
+          class="unsaved-badge"
+          aria-label="Unsaved changes"
+          title="Unsaved changes"
+        ></span>
         }
       </button>
 
@@ -69,10 +76,16 @@
         [class.is-active]="activeSection() === 'invoices'"
         (click)="setActiveSection('invoices')"
       >
-        <mat-icon class="sub-menu-icon" aria-hidden="true">receipt_long</mat-icon>
+        <mat-icon class="sub-menu-icon" aria-hidden="true"
+          >receipt_long</mat-icon
+        >
         <span class="sub-menu-text">Invoices &amp; receipts</span>
         @if (settingsForm.dirty) {
-        <span class="unsaved-badge" aria-label="Unsaved changes" title="Unsaved changes"></span>
+        <span
+          class="unsaved-badge"
+          aria-label="Unsaved changes"
+          title="Unsaved changes"
+        ></span>
         }
       </button>
 
@@ -87,7 +100,9 @@
         [class.is-active]="activeSection() === 'fbr'"
         (click)="setActiveSection('fbr')"
       >
-        <mat-icon class="sub-menu-icon" aria-hidden="true">account_balance</mat-icon>
+        <mat-icon class="sub-menu-icon" aria-hidden="true"
+          >account_balance</mat-icon
+        >
         <span class="sub-menu-text">FBR Digital Invoicing</span>
       </button>
       }
@@ -115,11 +130,15 @@
           class="status-label"
           [class.inactive]="currentStore.status === 'INACTIVE'"
         >
-          {{ currentStore.status === 'ACTIVE' ? 'Active store' : 'Inactive store' }}
+          {{ currentStore.status === 'ACTIVE' ? 'Active store' : 'Inactive
+          store' }}
         </span>
       </div>
       @if (saving() === 'profile') {
-      <mat-progress-bar mode="indeterminate" aria-label="Saving store details" />
+      <mat-progress-bar
+        mode="indeterminate"
+        aria-label="Saving store details"
+      />
       }
       <fieldset
         [disabled]="!!saving()"
@@ -127,7 +146,10 @@
         class="grid grid-cols-1 gap-x-5 gap-y-2 md:grid-cols-2"
       >
         <legend class="sr-only">Store profile</legend>
-        <app-form-field [control]="profileForm.controls.name" label="Store name" />
+        <app-form-field
+          [control]="profileForm.controls.name"
+          label="Store name"
+        />
         <app-form-field
           [control]="profileForm.controls.ntn"
           label="National tax number (NTN)"
@@ -167,8 +189,8 @@
           >
         </mat-form-field>
         <p class="field-note">
-          Use your store's currency code and IANA timezone. Changing the status to
-          inactive requires confirmation.
+          Use your store's currency code and IANA timezone. Changing the status
+          to inactive requires confirmation.
         </p>
       </fieldset>
       @if (profileError()) {
@@ -178,8 +200,9 @@
         class="section-actions flex flex-wrap items-center justify-between gap-3"
       >
         <span class="save-status" role="status">
-          {{ saving() === 'profile' ? 'Saving store details...' : profileForm.dirty
-          ? 'Unsaved store details' : 'Store details up to date' }}
+          {{ saving() === 'profile' ? 'Saving store details...' :
+          profileForm.dirty ? 'Unsaved store details' : 'Store details up to
+          date' }}
         </span>
         <div class="flex items-center gap-2">
           <button
@@ -217,11 +240,15 @@
       >
         <div>
           <h2 id="invoice-heading">Invoices &amp; receipts</h2>
-          <p>Configure invoice numbering and the message printed on receipts.</p>
+          <p>
+            Configure invoice numbering and the message printed on receipts.
+          </p>
         </div>
         <span class="next-invoice"
           >Next invoice number:
-          <strong>{{ currentStore.storeSettings.nextInvoiceNumber }}</strong></span
+          <strong
+            >{{ currentStore.storeSettings.nextInvoiceNumber }}</strong
+          ></span
         >
       </div>
       @if (saving() === 'settings') {
@@ -253,8 +280,8 @@
           <mat-hint>A whole number from 0 to 2,147,483,647.</mat-hint>
           <mat-error
             >{{ settingsForm.controls.invoiceNumberStart.hasError('server') ?
-            settingsForm.controls.invoiceNumberStart.getError('server') : 'Enter a
-            whole number from 0 to 2,147,483,647.' }}</mat-error
+            settingsForm.controls.invoiceNumberStart.getError('server') : 'Enter
+            a whole number from 0 to 2,147,483,647.' }}</mat-error
           >
         </mat-form-field>
         <mat-form-field appearance="outline" class="md:col-span-2">
@@ -271,13 +298,13 @@
           >
           <mat-error
             >{{ settingsForm.controls.receiptFooter.hasError('server') ?
-            settingsForm.controls.receiptFooter.getError('server') : 'Use at most
-            1,000 characters.' }}</mat-error
+            settingsForm.controls.receiptFooter.getError('server') : 'Use at
+            most 1,000 characters.' }}</mat-error
           >
         </mat-form-field>
         <p class="field-note md:col-span-2">
-          The next invoice number is read-only and is reported by the server after
-          saving.
+          The next invoice number is read-only and is reported by the server
+          after saving.
         </p>
       </fieldset>
       @if (settingsError()) {
@@ -287,9 +314,9 @@
         class="section-actions flex flex-wrap items-center justify-between gap-3"
       >
         <span class="save-status" role="status">
-          {{ saving() === 'settings' ? 'Saving invoice and receipt settings...' :
-          settingsForm.dirty ? 'Unsaved invoice and receipt settings' : 'Invoice and
-          receipt settings up to date' }}
+          {{ saving() === 'settings' ? 'Saving invoice and receipt settings...'
+          : settingsForm.dirty ? 'Unsaved invoice and receipt settings' :
+          'Invoice and receipt settings up to date' }}
         </span>
         <div class="flex items-center gap-2">
           <button
@@ -326,28 +353,35 @@
       >
         <div>
           <h2 id="fbr-heading">FBR Digital Invoicing</h2>
-          <p>Configure fiscal compliance, sandbox testing, catalog tax rates, and live reporting.</p>
+          <p>
+            Configure fiscal compliance, sandbox testing, catalog tax rates, and
+            live reporting.
+          </p>
         </div>
       </div>
       <div class="section-body">
         <p class="field-note">
-          Configure your National Tax Number (NTN), sales tax registration (STRN), POS sandbox credentials, and tax rate classifications with the step-by-step fiscal onboarding wizard.
+          Configure your National Tax Number (NTN), sales tax registration
+          (STRN), POS sandbox credentials, and tax rate classifications with the
+          step-by-step fiscal onboarding wizard.
         </p>
       </div>
       <div
         class="section-actions flex flex-wrap items-center justify-end gap-3"
       >
         <div class="flex items-center gap-2">
-          <a mat-flat-button class="primary-button" routerLink="/fbr/onboarding">
+          <a
+            mat-flat-button
+            class="primary-button"
+            routerLink="/fbr/onboarding"
+          >
             <mat-icon>account_balance</mat-icon>
             Open FBR Onboarding Wizard
           </a>
         </div>
       </div>
     </section>
-    }
-
-    @if (onboarding()) {
+    } @if (onboarding()) {
     <div class="flex justify-end py-5">
       <button
         mat-flat-button

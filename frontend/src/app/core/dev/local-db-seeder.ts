@@ -2,11 +2,7 @@ import { Injectable, inject } from "@angular/core";
 
 import { ProductService } from "../../features/products/product.service";
 import { DatabaseService } from "../database/database.service";
-import {
-  SEED_PRODUCTS,
-  SEED_TAX_CATEGORIES,
-  SEED_UNITS,
-} from "./seed-data";
+import { SEED_PRODUCTS, SEED_TAX_CATEGORIES, SEED_UNITS } from "./seed-data";
 
 /**
  * Dev-only: fills the local SQLite DB with demo data while PowerSync sync is not
@@ -91,7 +87,10 @@ export class LocalDbSeeder {
         "product_tax_categories",
         "product_unique_keys",
       ]) {
-        await tx.execute(`DELETE FROM ${table} WHERE product_id IN (${ids})`, skus);
+        await tx.execute(
+          `DELETE FROM ${table} WHERE product_id IN (${ids})`,
+          skus,
+        );
       }
       await tx.execute(`DELETE FROM products WHERE sku IN (${marks})`, skus);
     });

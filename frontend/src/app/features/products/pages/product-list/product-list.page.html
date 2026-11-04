@@ -2,26 +2,45 @@
   <div class="heading-row">
     <div>
       <p class="section-label">Catalog</p>
-      <h1>Products</h1>
+      <h1 class="m-0 text-ink-strong font-display text-4xl leading-tight">
+        Products
+      </h1>
       <p class="subtitle">Manage the items available at this store.</p>
     </div>
-    <button mat-flat-button type="button" class="primary-button" (click)="add()">
+    <button
+      mat-flat-button
+      type="button"
+      class="primary-button inline-flex items-center gap-1.5"
+      (click)="add()"
+    >
       <mat-icon>add</mat-icon>
       Add Product
     </button>
   </div>
 </header>
 
-<app-product-filters [unitsOfMeasure]="unitsOfMeasure()" (filtersChange)="onFiltersChange($event)" />
+<app-product-filters
+  [unitsOfMeasure]="unitsOfMeasure()"
+  (filtersChange)="onFiltersChange($event)"
+/>
 
 @if (error()) {
-  <p class="load-error" role="alert">{{ error() }}</p>
+<p class="load-error" role="alert">{{ error() }}</p>
 }
 
-<app-product-table class="table" [products]="items()" [loading]="loading()" (selectProduct)="open($event)" />
+<app-product-table
+  class="table flex-1 min-h-[200px]"
+  [products]="items()"
+  [loading]="loading()"
+  (selectProduct)="open($event)"
+/>
 
-<footer class="footer">
-  <span class="result-count">{{ total() }} product{{ total() === 1 ? '' : 's' }}</span>
+<footer
+  class="footer flex items-center justify-between gap-3 max-[720px]:flex-col max-[720px]:items-stretch"
+>
+  <span class="result-count text-ink-muted font-bold"
+    >{{ total() }} product{{ total() === 1 ? '' : 's' }}</span
+  >
   <mat-paginator
     [length]="total()"
     [pageIndex]="pageIndex()"

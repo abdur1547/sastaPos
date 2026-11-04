@@ -1,4 +1,9 @@
-import { FbrPillStatus, PaymentMethod, SaleStatus, SaleType } from "./sale-register.model";
+import {
+  FbrPillStatus,
+  PaymentMethod,
+  SaleStatus,
+  SaleType,
+} from "./sale-register.model";
 
 export interface SaleDetailHeader {
   readonly id: string;

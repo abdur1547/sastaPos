@@ -170,7 +170,8 @@ describe("SaleRepository invoice allocation", () => {
             ...request.payments[0],
             amount,
           })),
-          totalPaidPrice: remaining === "0.00" ? "100.00" : (amounts[0] ?? "0.00"),
+          totalPaidPrice:
+            remaining === "0.00" ? "100.00" : (amounts[0] ?? "0.00"),
         },
         context,
       );
@@ -195,11 +196,7 @@ describe("SaleRepository invoice allocation", () => {
       expect(receipt.remaining).toBe(remaining);
       expect(execute).toHaveBeenCalledWith(
         expect.stringContaining("UPDATE customers SET account_balance"),
-        [
-          expectedBalance,
-          expect.any(String),
-          "customer-a",
-        ],
+        [expectedBalance, expect.any(String), "customer-a"],
       );
     },
   );
@@ -367,8 +364,8 @@ describe("SaleRepository invoice allocation", () => {
         snapshotJson,
         hash,
         postingConfigJson,
-        eligibility,
-        , // skip reason
+        eligibility, // skip reason
+        ,
         taxpayerIdentity,
       ] = params;
 

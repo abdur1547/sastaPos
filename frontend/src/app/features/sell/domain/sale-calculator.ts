@@ -1,10 +1,10 @@
-import { SaleRequest, SalePaymentRequest } from '../models/sale.model';
-import { SellProduct } from '../models/sell.model';
-import { SaleConflictError, SaleValidationError } from '../sell.errors';
-import { divRound, fromScaled, toScaled } from './decimal';
+import { SaleRequest, SalePaymentRequest } from "../models/sale.model";
+import { SellProduct } from "../models/sell.model";
+import { SaleConflictError, SaleValidationError } from "../sell.errors";
+import { divRound, fromScaled, toScaled } from "./decimal";
 
 /** Mirrors `MoneyLimits.MAX_AMOUNT` (numeric(18,2)) on the backend. */
-const MAX_AMOUNT = toScaled('9999999999999999.99', 2);
+const MAX_AMOUNT = toScaled("9999999999999999.99", 2);
 const ZERO = 0n;
 
 export interface PricedLine {
@@ -95,7 +95,7 @@ export function previewTotals(
     taxable: fromScaled(taxable, 2),
     tax: fromScaled(tax, 2),
     total: fromScaled(taxable + tax, 2),
-    paid: '0.00',
+    paid: "0.00",
   };
 }
 
@@ -136,7 +136,7 @@ export function computeTotals(
       throw new SaleValidationError(
         `itemTotal of product '${product.name}' must be ${fromScaled(amounts.taxable, 2)} ` +
           `(unitPrice ${product.unitPrice} x quantity ${fromScaled(amounts.quantity, 2)}) but was ${item.itemTotal}. ` +
-          'The product price may have changed.',
+          "The product price may have changed.",
       );
     }
     lines.push(toPricedLine(product, amounts));
@@ -146,7 +146,7 @@ export function computeTotals(
 
   const discount = toScaled(request.discount, 2);
   if (discount < ZERO) {
-    throw new SaleValidationError('discount must not be negative.');
+    throw new SaleValidationError("discount must not be negative.");
   }
   if (discount > subtotal) {
     throw new SaleValidationError(
@@ -156,7 +156,7 @@ export function computeTotals(
   const taxable = subtotal - discount;
   const total = taxable + tax;
   if (total > MAX_AMOUNT) {
-    throw new SaleValidationError('Sale total is too large.');
+    throw new SaleValidationError("Sale total is too large.");
   }
 
   return {
@@ -200,7 +200,7 @@ export function validateAgainstClient(
       `Payments (${totals.paid}) cannot exceed the sale total (${totals.total}).`,
     );
   }
-  if (completing && request.saleType === 'DEBIT' && paid !== total) {
+  if (completing && request.saleType === "DEBIT" && paid !== total) {
     throw new SaleValidationError(
       `A DEBIT sale must be fully paid: payments are ${totals.paid} but the total is ${totals.total}.`,
     );

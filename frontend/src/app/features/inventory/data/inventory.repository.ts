@@ -1,8 +1,8 @@
-import { Injectable, inject } from '@angular/core';
-import { SqliteValue } from '@powersync/common';
-import { Observable, map } from 'rxjs';
+import { Injectable, inject } from "@angular/core";
+import { SqliteValue } from "@powersync/common";
+import { Observable, map } from "rxjs";
 
-import { DatabaseService } from '../../../core/database/database.service';
+import { DatabaseService } from "../../../core/database/database.service";
 import {
   CostStatus,
   InventoryFilters,
@@ -16,10 +16,8 @@ import {
   ProductOption,
   ProductValuationHistory,
   UnitQuantitySummary,
-} from '../models/inventory.model';
-import {
-  mapStockMovementRow,
-} from './inventory-row.mapper';
+} from "../models/inventory.model";
+import { mapStockMovementRow } from "./inventory-row.mapper";
 
 export interface InventoryQuery {
   readonly storeId: string;
@@ -36,27 +34,27 @@ const FROM_SQL = `
   LEFT JOIN customers c ON c.id = s.customer_id
 `;
 
-const OCCURRED_AT_SQL = 'datetime(COALESCE(m.occurred_at, m.date_created))';
+const OCCURRED_AT_SQL = "datetime(COALESCE(m.occurred_at, m.date_created))";
 
 const SORT_COLUMNS: Record<InventorySortField, string> = {
   occurredAt: OCCURRED_AT_SQL,
-  productName: 'p.name COLLATE NOCASE',
-  type: 'm.type',
-  quantity: 'CAST(m.quantity AS REAL)',
-  quantityAfter: 'CAST(m.quantity_after AS REAL)',
-  unitCost: 'CAST(COALESCE(m.unit_cost, 0) AS REAL)',
-  valueChange: 'CAST(COALESCE(m.value_change, 0) AS REAL)',
-  inventoryValueAfter: 'CAST(COALESCE(m.inventory_value_after, 0) AS REAL)',
+  productName: "p.name COLLATE NOCASE",
+  type: "m.type",
+  quantity: "CAST(m.quantity AS REAL)",
+  quantityAfter: "CAST(m.quantity_after AS REAL)",
+  unitCost: "CAST(COALESCE(m.unit_cost, 0) AS REAL)",
+  valueChange: "CAST(COALESCE(m.value_change, 0) AS REAL)",
+  inventoryValueAfter: "CAST(COALESCE(m.inventory_value_after, 0) AS REAL)",
 };
 
-const IN_TYPES = ['STOCK_IN', 'PURCHASE', 'SALE_RETURN', 'ADJUSTMENT_IN'];
-const OUT_TYPES = ['SALE', 'PURCHASE_RETURN', 'ADJUSTMENT_OUT'];
+const IN_TYPES = ["STOCK_IN", "PURCHASE", "SALE_RETURN", "ADJUSTMENT_IN"];
+const OUT_TYPES = ["SALE", "PURCHASE_RETURN", "ADJUSTMENT_OUT"];
 
 function buildWhere(query: InventoryQuery): {
   whereSql: string;
   parameters: SqliteValue[];
 } {
-  const where: string[] = ['m.store_id = ?'];
+  const where: string[] = ["m.store_id = ?"];
   const parameters: SqliteValue[] = [query.storeId];
 
   const { filters, range } = query;
@@ -71,35 +69,35 @@ function buildWhere(query: InventoryQuery): {
   }
 
   if (filters.productId) {
-    where.push('m.product_id = ?');
+    where.push("m.product_id = ?");
     parameters.push(filters.productId);
   }
 
-  if (filters.type !== 'ALL') {
-    where.push('m.type = ?');
+  if (filters.type !== "ALL") {
+    where.push("m.type = ?");
     parameters.push(filters.type);
   }
 
-  if (filters.direction === 'IN') {
-    where.push(`m.type IN (${IN_TYPES.map(() => '?').join(', ')})`);
+  if (filters.direction === "IN") {
+    where.push(`m.type IN (${IN_TYPES.map(() => "?").join(", ")})`);
     parameters.push(...IN_TYPES);
-  } else if (filters.direction === 'OUT') {
-    where.push(`m.type IN (${OUT_TYPES.map(() => '?').join(', ')})`);
+  } else if (filters.direction === "OUT") {
+    where.push(`m.type IN (${OUT_TYPES.map(() => "?").join(", ")})`);
     parameters.push(...OUT_TYPES);
   }
 
-  if (filters.reason !== 'ALL') {
-    where.push('m.reason = ?');
+  if (filters.reason !== "ALL") {
+    where.push("m.reason = ?");
     parameters.push(filters.reason);
   }
 
-  if (filters.costStatus !== 'ALL') {
-    where.push('m.cost_status = ?');
+  if (filters.costStatus !== "ALL") {
+    where.push("m.cost_status = ?");
     parameters.push(filters.costStatus);
   }
 
   if (filters.reversalOnly) {
-    where.push('m.reversal_of_movement_id IS NOT NULL');
+    where.push("m.reversal_of_movement_id IS NOT NULL");
   }
 
   if (filters.search.trim()) {
@@ -117,12 +115,12 @@ function buildWhere(query: InventoryQuery): {
   }
 
   return {
-    whereSql: where.join(' AND '),
+    whereSql: where.join(" AND "),
     parameters,
   };
 }
 
-@Injectable({ providedIn: 'root' })
+@Injectable({ providedIn: "root" })
 export class InventoryRepository {
   private readonly database = inject(DatabaseService);
 
@@ -132,7 +130,7 @@ export class InventoryRepository {
     request: InventoryPageRequest,
   ): Observable<InventoryPage> {
     const { whereSql, parameters } = buildWhere(query);
-    const direction = sort.direction === 'asc' ? 'ASC' : 'DESC';
+    const direction = sort.direction === "asc" ? "ASC" : "DESC";
     const sortExpr = SORT_COLUMNS[sort.field] ?? SORT_COLUMNS.occurredAt;
     const orderSql = `${sortExpr} ${direction}, m.id ${direction}`;
     const offset = request.pageIndex * request.pageSize;
@@ -165,7 +163,7 @@ export class InventoryRepository {
           if (rows.length === 0) {
             return { items: [], total: 0 };
           }
-          const total = Number(rows[0]['total_count'] ?? 0);
+          const total = Number(rows[0]["total_count"] ?? 0);
           const items = rows.map((r) => mapStockMovementRow(r));
           return { items, total };
         }),
@@ -200,19 +198,19 @@ export class InventoryRepository {
         const quantitiesByUnit: UnitQuantitySummary[] = [];
 
         for (const r of rows) {
-          const mCount = Number(r['movement_count'] ?? 0);
+          const mCount = Number(r["movement_count"] ?? 0);
           movementCount += mCount;
-          const qIn = Number(r['quantity_in'] ?? 0);
-          const qOut = Number(r['quantity_out'] ?? 0);
+          const qIn = Number(r["quantity_in"] ?? 0);
+          const qOut = Number(r["quantity_out"] ?? 0);
           const net = qIn - qOut;
-          totalValIn += Number(r['val_in'] ?? 0);
-          totalValOut += Number(r['val_out'] ?? 0);
-          unknownCostCount += Number(r['unknown_count'] ?? 0);
+          totalValIn += Number(r["val_in"] ?? 0);
+          totalValOut += Number(r["val_out"] ?? 0);
+          unknownCostCount += Number(r["unknown_count"] ?? 0);
 
           quantitiesByUnit.push({
-            unitId: String(r['unit_id']),
-            unitName: String(r['unit_name']),
-            unitCode: String(r['unit_code']),
+            unitId: String(r["unit_id"]),
+            unitName: String(r["unit_name"]),
+            unitCode: String(r["unit_code"]),
             quantityIn: qIn.toFixed(2),
             quantityOut: qOut.toFixed(2),
             netQuantity: net.toFixed(2),
@@ -251,14 +249,14 @@ export class InventoryRepository {
           if (rows.length === 0) return null;
           const p = rows[0];
           return {
-            productId: String(p['id']),
-            productName: String(p['name']),
-            currentStockQuantity: Number(p['stock_quantity'] ?? 0).toFixed(2),
-            currentInventoryValue: p['inventory_value']
-              ? Number(p['inventory_value']).toFixed(2)
+            productId: String(p["id"]),
+            productName: String(p["name"]),
+            currentStockQuantity: Number(p["stock_quantity"] ?? 0).toFixed(2),
+            currentInventoryValue: p["inventory_value"]
+              ? Number(p["inventory_value"]).toFixed(2)
               : null,
-            currentAverageCost: p['average_cost']
-              ? Number(p['average_cost']).toFixed(4)
+            currentAverageCost: p["average_cost"]
+              ? Number(p["average_cost"]).toFixed(4)
               : null,
             openingQuantity: null,
             closingQuantity: null,
@@ -285,16 +283,19 @@ export class InventoryRepository {
       .pipe(
         map((rows) =>
           rows.map((r) => ({
-            id: String(r['id']),
-            name: String(r['name']),
-            sku: r['sku'] ? String(r['sku']) : null,
-            barcode: r['barcode'] ? String(r['barcode']) : null,
-            stockQuantity: Number(r['stock_quantity'] ?? 0).toFixed(2),
-            unitCode: String(r['unit_code']),
-            allowsFraction: Boolean(r['allows_fraction']),
-            averageCost: r['average_cost'] ? String(r['average_cost']) : null,
-            inventoryValue: r['inventory_value'] ? String(r['inventory_value']) : null,
-            costStatus: ((r['cost_status'] as string) ?? 'UNKNOWN') as CostStatus,
+            id: String(r["id"]),
+            name: String(r["name"]),
+            sku: r["sku"] ? String(r["sku"]) : null,
+            barcode: r["barcode"] ? String(r["barcode"]) : null,
+            stockQuantity: Number(r["stock_quantity"] ?? 0).toFixed(2),
+            unitCode: String(r["unit_code"]),
+            allowsFraction: Boolean(r["allows_fraction"]),
+            averageCost: r["average_cost"] ? String(r["average_cost"]) : null,
+            inventoryValue: r["inventory_value"]
+              ? String(r["inventory_value"])
+              : null,
+            costStatus: ((r["cost_status"] as string) ??
+              "UNKNOWN") as CostStatus,
           })),
         ),
       );
@@ -324,20 +325,22 @@ export class InventoryRepository {
       );
 
       if (!productRow) {
-        throw new Error('Product not found in this store.');
+        throw new Error("Product not found in this store.");
       }
 
       const requestedQty = Number(adjustment.quantity);
       if (requestedQty <= 0 || Number.isNaN(requestedQty)) {
-        throw new Error('Quantity must be greater than zero.');
+        throw new Error("Quantity must be greater than zero.");
       }
 
       if (!productRow.allows_fraction && !Number.isInteger(requestedQty)) {
-        throw new Error('This product unit does not allow fractional quantities.');
+        throw new Error(
+          "This product unit does not allow fractional quantities.",
+        );
       }
 
       const currentQty = Number(productRow.stock_quantity ?? 0);
-      const isOut = adjustment.type === 'ADJUSTMENT_OUT';
+      const isOut = adjustment.type === "ADJUSTMENT_OUT";
 
       if (isOut && currentQty < requestedQty) {
         throw new Error(
@@ -345,20 +348,29 @@ export class InventoryRepository {
         );
       }
 
-      const newQty = isOut ? currentQty - requestedQty : currentQty + requestedQty;
+      const newQty = isOut
+        ? currentQty - requestedQty
+        : currentQty + requestedQty;
 
-      const currentVal = productRow.inventory_value != null ? Number(productRow.inventory_value) : null;
-      const currentAvg = productRow.average_cost != null ? Number(productRow.average_cost) : null;
+      const currentVal =
+        productRow.inventory_value != null
+          ? Number(productRow.inventory_value)
+          : null;
+      const currentAvg =
+        productRow.average_cost != null
+          ? Number(productRow.average_cost)
+          : null;
 
       let valueChange: number | null = null;
       let newInventoryValue: number | null = null;
       let newAverageCost: number | null = null;
-      let costStatus: CostStatus = (productRow.cost_status as CostStatus) ?? 'UNKNOWN';
+      let costStatus: CostStatus =
+        (productRow.cost_status as CostStatus) ?? "UNKNOWN";
       let movementUnitCost: number | null = null;
 
       if (!isOut) {
         // ADJUSTMENT_IN
-        if (adjustment.unitCost != null && adjustment.unitCost !== '') {
+        if (adjustment.unitCost != null && adjustment.unitCost !== "") {
           movementUnitCost = Number(adjustment.unitCost);
           const additionCost = requestedQty * movementUnitCost;
           valueChange = additionCost;
@@ -366,14 +378,14 @@ export class InventoryRepository {
           if (currentVal != null) {
             newInventoryValue = currentVal + additionCost;
             newAverageCost = newQty > 0 ? newInventoryValue / newQty : 0;
-            costStatus = 'KNOWN';
+            costStatus = "KNOWN";
           } else {
             newInventoryValue = additionCost;
             newAverageCost = newQty > 0 ? newInventoryValue / newQty : 0;
-            costStatus = 'KNOWN';
+            costStatus = "KNOWN";
           }
         } else {
-          costStatus = 'UNKNOWN';
+          costStatus = "UNKNOWN";
         }
       } else {
         // ADJUSTMENT_OUT uses current carrying cost
@@ -384,15 +396,16 @@ export class InventoryRepository {
             newInventoryValue = 0;
             newAverageCost = 0;
           } else {
-            const removedCost = Math.round(requestedQty * currentAvg * 100) / 100;
+            const removedCost =
+              Math.round(requestedQty * currentAvg * 100) / 100;
             const clampedCost = Math.min(removedCost, currentVal);
             valueChange = -clampedCost;
             newInventoryValue = Math.max(0, currentVal - clampedCost);
             newAverageCost = newQty > 0 ? newInventoryValue / newQty : 0;
           }
-          costStatus = 'KNOWN';
+          costStatus = "KNOWN";
         } else {
-          costStatus = 'UNKNOWN';
+          costStatus = "UNKNOWN";
         }
       }
 
@@ -462,4 +475,3 @@ export class InventoryRepository {
     });
   }
 }
-

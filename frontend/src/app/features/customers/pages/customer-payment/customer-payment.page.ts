@@ -49,7 +49,7 @@ import { watchCustomerPage } from "../customer-page-state";
     FormAlertComponent,
   ],
   templateUrl: "./customer-payment.page.html",
-  styleUrl: "../customer-account.scss",
+  host: { class: "grid max-w-[960px] mx-auto gap-6" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomerPaymentPage {

@@ -25,7 +25,10 @@
           [attr.aria-label]="selectable() ? 'Edit ' + product.name : null"
           (click)="selectable() && selectProduct.emit(product)"
           (keydown.enter)="selectable() && selectProduct.emit(product)"
-          (keydown.space)="selectable() && $event.preventDefault(); selectable() && selectProduct.emit(product)"
+          (keydown.space)="
+            selectable() && $event.preventDefault();
+            selectable() && selectProduct.emit(product)
+          "
         >
           <td class="col-name">
             <span class="product-name">{{ product.name }}</span>
@@ -33,20 +36,25 @@
               <span class="product-description">{{ product.description }}</span>
             }
           </td>
-          <td>{{ product.sku ?? '—' }}</td>
-          <td>{{ product.barcode ?? '—' }}</td>
+          <td>{{ product.sku ?? "—" }}</td>
+          <td>{{ product.barcode ?? "—" }}</td>
           <td>{{ product.pctCode }}</td>
-          <td>{{ product.unitsOfMeasureName ?? '—' }}</td>
+          <td>{{ product.unitsOfMeasureName ?? "—" }}</td>
           <td class="col-number">Rs {{ product.unitPrice }}</td>
           <td class="col-number">
-            <span class="stock" [class]="'stock-' + stockLevel(product)">{{ product.stockQuantity }}</span>
+            <span class="stock" [class]="'stock-' + stockLevel(product)">{{
+              product.stockQuantity
+            }}</span>
           </td>
           <td>
-            <span class="status" [class.is-inactive]="product.status === 'INACTIVE'">
-              {{ product.status === 'ACTIVE' ? 'Active' : 'Inactive' }}
+            <span
+              class="status"
+              [class.is-inactive]="product.status === 'INACTIVE'"
+            >
+              {{ product.status === "ACTIVE" ? "Active" : "Inactive" }}
             </span>
           </td>
-          <td>{{ product.lastUpdated | date: 'mediumDate' }}</td>
+          <td>{{ product.lastUpdated | date: "mediumDate" }}</td>
         </tr>
       } @empty {
         @if (!loading()) {

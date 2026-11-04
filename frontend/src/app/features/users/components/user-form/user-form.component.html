@@ -1,66 +1,130 @@
-<form class="user-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+<form
+  class="user-form grid gap-5"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  novalidate
+>
   @if (errorMessage()) {
     <app-form-alert>{{ errorMessage() }}</app-form-alert>
   }
 
-  <section class="form-section">
-    <h2>Basic information</h2>
-    <div class="grid">
-      <mat-form-field appearance="outline" class="span-2">
+  <section
+    class="form-section p-5 border border-border-subtle rounded-lg bg-white"
+  >
+    <h2
+      class="m-0 mb-4 text-ink-muted text-xs font-extrabold uppercase tracking-widest"
+    >
+      Basic information
+    </h2>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-x-4">
+      <mat-form-field appearance="outline" class="span-2 md:col-span-2">
         <mat-label>Name</mat-label>
         <input matInput formControlName="name" required autocomplete="off" />
         <mat-error>{{ fieldError(form.controls.name) }}</mat-error>
       </mat-form-field>
 
-      <mat-form-field appearance="outline" class="span-2">
+      <mat-form-field appearance="outline" class="span-2 md:col-span-2">
         <mat-label>Email</mat-label>
         <mat-icon matPrefix>mail</mat-icon>
-        <input matInput type="email" formControlName="email" required autocomplete="off" />
+        <input
+          matInput
+          type="email"
+          formControlName="email"
+          required
+          autocomplete="off"
+        />
         <mat-error>{{ fieldError(form.controls.email) }}</mat-error>
       </mat-form-field>
     </div>
   </section>
 
   @if (!isEdit()) {
-    <section class="form-section">
-      <h2>Sign-in</h2>
-      <div class="grid">
-        <mat-form-field appearance="outline">
+    <section
+      class="form-section p-5 border border-border-subtle rounded-lg bg-white"
+    >
+      <h2
+        class="m-0 mb-4 text-ink-muted text-xs font-extrabold uppercase tracking-widest"
+      >
+        Sign-in
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-x-4">
+        <mat-form-field appearance="outline" class="md:col-span-2">
           <mat-label>Password</mat-label>
-          <input matInput type="password" formControlName="password" required autocomplete="new-password" />
+          <input
+            matInput
+            type="password"
+            formControlName="password"
+            required
+            autocomplete="new-password"
+          />
           <mat-hint>8+ characters with a letter and a digit</mat-hint>
           <mat-error>{{ fieldError(form.controls.password) }}</mat-error>
         </mat-form-field>
 
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" class="md:col-span-2">
           <mat-label>Confirm password</mat-label>
-          <input matInput type="password" formControlName="confirmPassword" required autocomplete="new-password" />
+          <input
+            matInput
+            type="password"
+            formControlName="confirmPassword"
+            required
+            autocomplete="new-password"
+          />
           <mat-error>{{ fieldError(form.controls.confirmPassword) }}</mat-error>
         </mat-form-field>
       </div>
-      <p class="hint">New staff members are created as cashiers.</p>
+      <p class="hint m-0 mt-1 text-ink-muted text-[13px]">
+        New staff members are created as cashiers.
+      </p>
     </section>
   } @else {
-    <section class="form-section">
-      <h2>Access</h2>
-      <p class="hint">Role: {{ user()!.role === 'OWNER' ? 'Owner' : 'Cashier' }}</p>
+    <section
+      class="form-section p-5 border border-border-subtle rounded-lg bg-white"
+    >
+      <h2
+        class="m-0 mb-4 text-ink-muted text-xs font-extrabold uppercase tracking-widest"
+      >
+        Access
+      </h2>
+      <p class="hint m-0 mt-1 text-ink-muted text-[13px]">
+        Role: {{ user()!.role === "OWNER" ? "Owner" : "Cashier" }}
+      </p>
     </section>
   }
 
-  <div class="actions">
-    @if (isEdit() && user()!.role !== 'OWNER') {
-      <button mat-stroked-button type="button" class="danger-button" [disabled]="saving()" (click)="removed.emit()">
+  <div class="actions flex items-center gap-3">
+    @if (isEdit() && user()!.role !== "OWNER") {
+      <button
+        mat-stroked-button
+        type="button"
+        class="danger-button inline-flex items-center gap-2 font-medium"
+        [disabled]="saving()"
+        (click)="removed.emit()"
+      >
         <mat-icon>delete</mat-icon>
         Delete
       </button>
     }
-    <span class="spacer"></span>
-    <button mat-stroked-button type="button" [disabled]="saving()" (click)="cancelled.emit()">Cancel</button>
-    <button mat-flat-button type="submit" class="primary-button" [disabled]="saving()">
+    <span class="spacer flex-1"></span>
+    <button
+      mat-stroked-button
+      type="button"
+      class="inline-flex items-center gap-2 font-medium"
+      [disabled]="saving()"
+      (click)="cancelled.emit()"
+    >
+      Cancel
+    </button>
+    <button
+      mat-flat-button
+      type="submit"
+      class="primary-button inline-flex items-center gap-2 font-medium"
+      [disabled]="saving()"
+    >
       @if (saving()) {
         <mat-spinner diameter="18" />
       }
-      {{ isEdit() ? 'Save changes' : 'Create staff member' }}
+      {{ isEdit() ? "Save changes" : "Create staff member" }}
     </button>
   </div>
 </form>

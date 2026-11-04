@@ -17,13 +17,15 @@ export class VendorConflictError extends Error {
     let message: string;
     switch (field) {
       case "name":
-        message = "A vendor with this name already exists in the current store.";
+        message =
+          "A vendor with this name already exists in the current store.";
         break;
       case "phoneNumber":
         message = "A vendor with this phone number already exists.";
         break;
       case "balance":
-        message = "Cannot delete vendor with an outstanding non-zero balance. Settle the balance first.";
+        message =
+          "Cannot delete vendor with an outstanding non-zero balance. Settle the balance first.";
         break;
     }
     super(message);
@@ -37,4 +39,3 @@ export class VendorPersistenceError extends Error {
     this.name = "VendorPersistenceError";
   }
 }
-

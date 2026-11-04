@@ -1,6 +1,6 @@
 /** Request/response contracts mirror the Spring Boot `Auth` OpenAPI schemas. */
-export type UserRole = 'OWNER' | 'CASHIER' | 'GLOBAL_ADMIN';
-export type UserStatus = 'ACTIVE' | 'INACTIVE';
+export type UserRole = "OWNER" | "CASHIER" | "GLOBAL_ADMIN";
+export type UserStatus = "ACTIVE" | "INACTIVE";
 
 export interface AuthenticatedUser {
   readonly id: string;
@@ -51,9 +51,9 @@ export interface AuthSession {
 }
 
 export type RestoredSession =
-  | { readonly state: 'none' }
-  | { readonly state: 'expired' }
-  | { readonly state: 'valid'; readonly session: AuthSession };
+  | { readonly state: "none" }
+  | { readonly state: "expired" }
+  | { readonly state: "valid"; readonly session: AuthSession };
 
 export interface SaveSessionInput {
   readonly accessToken: string;

@@ -10,7 +10,12 @@ import {
   signal,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
+import {
+  FormBuilder,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+} from "@angular/forms";
 import { provideNativeDateAdapter } from "@angular/material/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatButtonToggleModule } from "@angular/material/button-toggle";
@@ -45,12 +50,14 @@ import {
     MatSelectModule,
   ],
   templateUrl: "./customer-ledger-filters.component.html",
-  styleUrl: "./customer-ledger-filters.component.scss",
+  host: { class: "block" },
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomerLedgerFiltersComponent implements OnInit {
-  readonly initialFilters = input<CustomerLedgerFilters>(DEFAULT_LEDGER_FILTERS);
+  readonly initialFilters = input<CustomerLedgerFilters>(
+    DEFAULT_LEDGER_FILTERS,
+  );
   readonly filtersChange = output<CustomerLedgerFilters>();
 
   protected readonly presets = Object.entries(LEDGER_DATE_PRESET_LABELS) as [
@@ -62,7 +69,9 @@ export class CustomerLedgerFiltersComponent implements OnInit {
   );
 
   private readonly formBuilder = inject(FormBuilder).nonNullable;
-  protected readonly form = this.formBuilder.group({ ...DEFAULT_LEDGER_FILTERS });
+  protected readonly form = this.formBuilder.group({
+    ...DEFAULT_LEDGER_FILTERS,
+  });
 
   /** Date objects for the range picker; mirrored into the `YYYY-MM-DD` customFrom/customTo filters. */
   protected readonly customRange = new FormGroup({
@@ -70,9 +79,13 @@ export class CustomerLedgerFiltersComponent implements OnInit {
     end: new FormControl<Date | null>(null),
   });
 
-  protected readonly filters = signal<CustomerLedgerFilters>(DEFAULT_LEDGER_FILTERS);
+  protected readonly filters = signal<CustomerLedgerFilters>(
+    DEFAULT_LEDGER_FILTERS,
+  );
 
-  protected readonly isCustom = computed(() => this.filters().datePreset === "custom");
+  protected readonly isCustom = computed(
+    () => this.filters().datePreset === "custom",
+  );
 
   /** Search is not counted: it is visible in its own field. */
   protected readonly activeFilterCount = computed(() => {
@@ -97,7 +110,10 @@ export class CustomerLedgerFiltersComponent implements OnInit {
     this.customRange.valueChanges
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(({ start, end }) =>
-        this.form.patchValue({ customFrom: toDateText(start), customTo: toDateText(end) }),
+        this.form.patchValue({
+          customFrom: toDateText(start),
+          customTo: toDateText(end),
+        }),
       );
   }
 
@@ -112,12 +128,15 @@ export class CustomerLedgerFiltersComponent implements OnInit {
   }
 
   protected toggleVoided(): void {
-    this.form.patchValue({ status: this.filters().status === "VOIDED" ? "ALL" : "VOIDED" });
+    this.form.patchValue({
+      status: this.filters().status === "VOIDED" ? "ALL" : "VOIDED",
+    });
   }
 
   protected toggleThisMonth(): void {
     this.form.patchValue({
-      datePreset: this.filters().datePreset === "thisMonth" ? "all" : "thisMonth",
+      datePreset:
+        this.filters().datePreset === "thisMonth" ? "all" : "thisMonth",
     });
   }
 

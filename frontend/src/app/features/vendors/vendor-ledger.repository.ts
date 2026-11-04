@@ -31,7 +31,10 @@ const POSTING_ORDER = `${OCCURRED_AT}, CASE WHEN l.direction = 'DEBIT' THEN 0 EL
 const SORT_COLUMNS: Record<LedgerSortField, readonly string[]> = {
   occurredAt: ["f.seq"],
   type: ["f.type COLLATE NOCASE"],
-  referenceNumber: ["length(f.reference_number)", "f.reference_number COLLATE NOCASE"],
+  referenceNumber: [
+    "length(f.reference_number)",
+    "f.reference_number COLLATE NOCASE",
+  ],
   description: ["f.description COLLATE NOCASE"],
   debit: ["CASE WHEN f.direction = 'DEBIT' THEN f.amount_cents END"],
   credit: ["CASE WHEN f.direction = 'CREDIT' THEN f.amount_cents END"],
@@ -77,17 +80,25 @@ export class VendorLedgerRepository {
          FROM filtered f
          ORDER BY ${orderSql}, f.seq ${direction}
          LIMIT ? OFFSET ?`,
-        [query.vendorId, query.storeId, ...parameters, request.pageSize, offset],
+        [
+          query.vendorId,
+          query.storeId,
+          ...parameters,
+          request.pageSize,
+          offset,
+        ],
       )
       .pipe(map((rows) => toVendorLedgerPage(rows)));
   }
 
   async getSummary(query: VendorLedgerQuery): Promise<VendorLedgerSummary> {
     const { vendorId, storeId, range } = query;
-    const vendorRow = await this.database.getOptional<{ account_balance: string }>(
-      "SELECT account_balance FROM vendors WHERE id = ? AND store_id = ?",
-      [vendorId, storeId],
-    );
+    const vendorRow = await this.database.getOptional<{
+      account_balance: string;
+    }>("SELECT account_balance FROM vendors WHERE id = ? AND store_id = ?", [
+      vendorId,
+      storeId,
+    ]);
     const currentBalance = vendorRow?.account_balance ?? "0.00";
 
     let openingCents = 0;
@@ -117,7 +128,10 @@ export class VendorLedgerRepository {
     }
 
     const { whereSql, parameters } = buildVendorLedgerWhere(query);
-    const totalsRow = await this.database.getOptional<{ debit: number; credit: number }>(
+    const totalsRow = await this.database.getOptional<{
+      debit: number;
+      credit: number;
+    }>(
       `WITH ledger AS (
          SELECT l.direction, ${OCCURRED_AT} AS occurred_at, ${AMOUNT_CENTS} AS amount_cents,
                 l.reference_number, l.description, l.amount, l.type, l.voided
@@ -202,9 +216,13 @@ function toVendorLedgerEntry(row: SqliteRecord): VendorLedgerEntry {
       `Unexpected ledger direction "${direction}" in local storage.`,
     );
   }
-  const occurredAt = parseSqlTimestamp(requiredText(row["date_created"], "date_created"));
+  const occurredAt = parseSqlTimestamp(
+    requiredText(row["date_created"], "date_created"),
+  );
   if (!occurredAt) {
-    throw new VendorPersistenceError("Invalid ledger date_created in local storage.");
+    throw new VendorPersistenceError(
+      "Invalid ledger date_created in local storage.",
+    );
   }
   return {
     id: requiredText(row["id"], "id"),
@@ -217,7 +235,10 @@ function toVendorLedgerEntry(row: SqliteRecord): VendorLedgerEntry {
     voided: Number(row["voided"] ?? 0) === 1,
     voidReason: nullableText(row["void_reason"], "void_reason"),
     paymentId: nullableText(row["payment_id"], "payment_id"),
-    reversalOfEntryId: nullableText(row["reversal_of_entry_id"], "reversal_of_entry_id"),
+    reversalOfEntryId: nullableText(
+      row["reversal_of_entry_id"],
+      "reversal_of_entry_id",
+    ),
     balanceAfter: centsToMoney(row["balance_cents"], "balance_cents"),
   };
 }
@@ -231,22 +252,32 @@ function requiredText(value: SqliteValue | undefined, column: string): string {
   return value;
 }
 
-function nullableText(value: SqliteValue | undefined, column: string): string | null {
-  return value === null || value === undefined ? null : requiredText(value, column);
+function nullableText(
+  value: SqliteValue | undefined,
+  column: string,
+): string | null {
+  return value === null || value === undefined
+    ? null
+    : requiredText(value, column);
 }
 
 function requiredMoney(value: SqliteValue | undefined, column: string): string {
   try {
-    return money(typeof value === "number" ? value : requiredText(value, column));
+    return money(
+      typeof value === "number" ? value : requiredText(value, column),
+    );
   } catch {
-    throw new VendorPersistenceError(`Invalid ledger ${column} in local storage.`);
+    throw new VendorPersistenceError(
+      `Invalid ledger ${column} in local storage.`,
+    );
   }
 }
 
 function centsToMoney(value: SqliteValue | undefined, column: string): string {
   if (typeof value !== "number" && typeof value !== "bigint") {
-    throw new VendorPersistenceError(`Invalid ledger ${column} in local storage.`);
+    throw new VendorPersistenceError(
+      `Invalid ledger ${column} in local storage.`,
+    );
   }
   return fromScaled(BigInt(value), 2);
 }
-

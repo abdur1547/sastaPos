@@ -27,4 +27,3 @@ export class FbrSettingsApiService extends BaseApiService {
     return this.get<FbrReadiness>("/api/store/fbr-readiness");
   }
 }
-

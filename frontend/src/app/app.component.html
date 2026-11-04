@@ -2,7 +2,9 @@
   <div class="app-shell">
     <aside class="sidebar" aria-label="Primary navigation">
       <a class="brand" routerLink="/sell" aria-label="Counter home">
-        <span class="brand-mark"><img src="assets/icons/counter.png" alt="" /></span>
+        <span class="brand-mark"
+          ><img src="assets/icons/counter.png" alt=""
+        /></span>
         <span>Counter</span>
       </a>
 
@@ -17,7 +19,11 @@
       } @else {
         <nav class="navigation" aria-label="Main menu">
           <!-- Sales -->
-          <div class="nav-category" routerLinkActive="has-active-child" [routerLinkActiveOptions]="{ exact: false }">
+          <div
+            class="nav-category"
+            routerLinkActive="has-active-child"
+            [routerLinkActiveOptions]="{ exact: false }"
+          >
             <button
               type="button"
               class="nav-category-header"
@@ -26,10 +32,16 @@
               aria-controls="category-sales"
             >
               <span class="nav-category-header-main">
-                <mat-icon class="category-icon" aria-hidden="true">point_of_sale</mat-icon>
+                <mat-icon class="category-icon" aria-hidden="true"
+                  >point_of_sale</mat-icon
+                >
                 <span class="category-title">Sales</span>
               </span>
-              <mat-icon class="category-chevron" [class.is-expanded]="isCategoryExpanded('sales')" aria-hidden="true">
+              <mat-icon
+                class="category-chevron"
+                [class.is-expanded]="isCategoryExpanded('sales')"
+                aria-hidden="true"
+              >
                 chevron_right
               </mat-icon>
             </button>
@@ -40,19 +52,31 @@
               aria-label="Sales"
               [hidden]="!isCategoryExpanded('sales')"
             >
-              <a routerLink="/sell" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">
-                <mat-icon class="nav-icon" aria-hidden="true">point_of_sale</mat-icon>
+              <a
+                routerLink="/sell"
+                routerLinkActive="is-active"
+                [routerLinkActiveOptions]="{ exact: true }"
+              >
+                <mat-icon class="nav-icon" aria-hidden="true"
+                  >point_of_sale</mat-icon
+                >
                 <span>Sell</span>
               </a>
               <a routerLink="/sales" routerLinkActive="is-active">
-                <mat-icon class="nav-icon" aria-hidden="true">receipt_long</mat-icon>
+                <mat-icon class="nav-icon" aria-hidden="true"
+                  >receipt_long</mat-icon
+                >
                 <span>Sales</span>
               </a>
             </div>
           </div>
 
           <!-- Inventory -->
-          <div class="nav-category" routerLinkActive="has-active-child" [routerLinkActiveOptions]="{ exact: false }">
+          <div
+            class="nav-category"
+            routerLinkActive="has-active-child"
+            [routerLinkActiveOptions]="{ exact: false }"
+          >
             <button
               type="button"
               class="nav-category-header"
@@ -61,10 +85,16 @@
               aria-controls="category-inventory"
             >
               <span class="nav-category-header-main">
-                <mat-icon class="category-icon" aria-hidden="true">inventory_2</mat-icon>
+                <mat-icon class="category-icon" aria-hidden="true"
+                  >inventory_2</mat-icon
+                >
                 <span class="category-title">Inventory</span>
               </span>
-              <mat-icon class="category-chevron" [class.is-expanded]="isCategoryExpanded('inventory')" aria-hidden="true">
+              <mat-icon
+                class="category-chevron"
+                [class.is-expanded]="isCategoryExpanded('inventory')"
+                aria-hidden="true"
+              >
                 chevron_right
               </mat-icon>
             </button>
@@ -76,18 +106,26 @@
               [hidden]="!isCategoryExpanded('inventory')"
             >
               <a routerLink="/products" routerLinkActive="is-active">
-                <mat-icon class="nav-icon" aria-hidden="true">inventory_2</mat-icon>
+                <mat-icon class="nav-icon" aria-hidden="true"
+                  >inventory_2</mat-icon
+                >
                 <span>Products</span>
               </a>
               <a routerLink="/inventory" routerLinkActive="is-active">
-                <mat-icon class="nav-icon" aria-hidden="true">warehouse</mat-icon>
+                <mat-icon class="nav-icon" aria-hidden="true"
+                  >warehouse</mat-icon
+                >
                 <span>Inventory</span>
               </a>
             </div>
           </div>
 
           <!-- Contacts -->
-          <div class="nav-category" routerLinkActive="has-active-child" [routerLinkActiveOptions]="{ exact: false }">
+          <div
+            class="nav-category"
+            routerLinkActive="has-active-child"
+            [routerLinkActiveOptions]="{ exact: false }"
+          >
             <button
               type="button"
               class="nav-category-header"
@@ -96,10 +134,16 @@
               aria-controls="category-contacts"
             >
               <span class="nav-category-header-main">
-                <mat-icon class="category-icon" aria-hidden="true">groups</mat-icon>
+                <mat-icon class="category-icon" aria-hidden="true"
+                  >groups</mat-icon
+                >
                 <span class="category-title">Contacts</span>
               </span>
-              <mat-icon class="category-chevron" [class.is-expanded]="isCategoryExpanded('contacts')" aria-hidden="true">
+              <mat-icon
+                class="category-chevron"
+                [class.is-expanded]="isCategoryExpanded('contacts')"
+                aria-hidden="true"
+              >
                 chevron_right
               </mat-icon>
             </button>
@@ -115,15 +159,21 @@
                 <span>Customers</span>
               </a>
               <a routerLink="/vendors" routerLinkActive="is-active">
-                <mat-icon class="nav-icon" aria-hidden="true">storefront</mat-icon>
+                <mat-icon class="nav-icon" aria-hidden="true"
+                  >storefront</mat-icon
+                >
                 <span>Vendors</span>
               </a>
             </div>
           </div>
 
           <!-- Store settings -->
-          @if (auth.user()?.role === 'OWNER') {
-            <div class="nav-category" routerLinkActive="has-active-child" [routerLinkActiveOptions]="{ exact: false }">
+          @if (auth.user()?.role === "OWNER") {
+            <div
+              class="nav-category"
+              routerLinkActive="has-active-child"
+              [routerLinkActiveOptions]="{ exact: false }"
+            >
               <button
                 type="button"
                 class="nav-category-header"
@@ -132,10 +182,16 @@
                 aria-controls="category-store-settings"
               >
                 <span class="nav-category-header-main">
-                  <mat-icon class="category-icon" aria-hidden="true">settings</mat-icon>
+                  <mat-icon class="category-icon" aria-hidden="true"
+                    >settings</mat-icon
+                  >
                   <span class="category-title">Store settings</span>
                 </span>
-                <mat-icon class="category-chevron" [class.is-expanded]="isCategoryExpanded('store-settings')" aria-hidden="true">
+                <mat-icon
+                  class="category-chevron"
+                  [class.is-expanded]="isCategoryExpanded('store-settings')"
+                  aria-hidden="true"
+                >
                   chevron_right
                 </mat-icon>
               </button>
@@ -159,7 +215,11 @@
           }
 
           <!-- Testing Pages -->
-          <div class="nav-category" routerLinkActive="has-active-child" [routerLinkActiveOptions]="{ exact: false }">
+          <div
+            class="nav-category"
+            routerLinkActive="has-active-child"
+            [routerLinkActiveOptions]="{ exact: false }"
+          >
             <button
               type="button"
               class="nav-category-header"
@@ -168,10 +228,16 @@
               aria-controls="category-testing"
             >
               <span class="nav-category-header-main">
-                <mat-icon class="category-icon" aria-hidden="true">biotech</mat-icon>
+                <mat-icon class="category-icon" aria-hidden="true"
+                  >biotech</mat-icon
+                >
                 <span class="category-title">Testing Pages</span>
               </span>
-              <mat-icon class="category-chevron" [class.is-expanded]="isCategoryExpanded('testing')" aria-hidden="true">
+              <mat-icon
+                class="category-chevron"
+                [class.is-expanded]="isCategoryExpanded('testing')"
+                aria-hidden="true"
+              >
                 chevron_right
               </mat-icon>
             </button>
@@ -188,11 +254,18 @@
               </a>
               @if (development) {
                 <a routerLink="/dev/test-scan" routerLinkActive="is-active">
-                  <mat-icon class="nav-icon" aria-hidden="true">qr_code_scanner</mat-icon>
+                  <mat-icon class="nav-icon" aria-hidden="true"
+                    >qr_code_scanner</mat-icon
+                  >
                   <span>Test Scan</span>
                 </a>
-                <a routerLink="/dev/receipt-preview" routerLinkActive="is-active">
-                  <mat-icon class="nav-icon" aria-hidden="true">receipt_long</mat-icon>
+                <a
+                  routerLink="/dev/receipt-preview"
+                  routerLinkActive="is-active"
+                >
+                  <mat-icon class="nav-icon" aria-hidden="true"
+                    >receipt_long</mat-icon
+                  >
                   <span>Receipt Preview</span>
                 </a>
               }
@@ -204,9 +277,13 @@
       <div class="sidebar-footer">
         <div class="store-status">
           <span class="status-dot" aria-hidden="true"></span>
-          <span>{{ onboarding.required() ? 'Setup in progress' : 'Store is open' }}</span>
+          <span>{{
+            onboarding.required() ? "Setup in progress" : "Store is open"
+          }}</span>
         </div>
-        <button mat-button type="button" class="location-button">Main counter</button>
+        <button mat-button type="button" class="location-button">
+          Main counter
+        </button>
       </div>
     </aside>
 
@@ -215,11 +292,20 @@
         <div></div>
         <div class="topbar-actions">
           <app-online-indicator />
-          <span class="profile-button inline-flex items-center px-2 font-extrabold">
+          <span
+            class="profile-button inline-flex items-center px-2 font-extrabold"
+          >
             <span class="avatar">{{ initial() }}</span>
             <span class="profile-name">{{ auth.user()?.name }}</span>
           </span>
-          <button mat-button type="button" class="sign-out-button" (click)="signOut()">Sign out</button>
+          <button
+            mat-button
+            type="button"
+            class="sign-out-button"
+            (click)="signOut()"
+          >
+            Sign out
+          </button>
         </div>
       </header>
 

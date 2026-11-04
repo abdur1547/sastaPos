@@ -40,7 +40,12 @@ describe("customer account navigation", () => {
             watchById: () => of(customer),
             watchPage: () => of({ items: [customer], total: 1 }),
             watchLedger: () =>
-              of({ items: [], total: 0, totalDebit: "0.00", totalCredit: "0.00" }),
+              of({
+                items: [],
+                total: 0,
+                totalDebit: "0.00",
+                totalCredit: "0.00",
+              }),
             update,
           },
         },

@@ -19,4 +19,3 @@ export interface UpdateVendorInput {
   readonly address?: string | null;
   readonly status?: VendorStatus;
 }
-

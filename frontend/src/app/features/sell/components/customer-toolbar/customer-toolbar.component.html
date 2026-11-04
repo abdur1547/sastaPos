@@ -1,7 +1,7 @@
-<div class="customer-toolbar">
+<div class="customer-toolbar flex items-center gap-2">
   <mat-form-field
     appearance="outline"
-    class="customer-field"
+    class="customer-field flex-1"
     subscriptSizing="dynamic"
   >
     <mat-label>Customer</mat-label>
@@ -23,8 +23,10 @@
   >
     @for (customer of filteredCustomers(); track customer.id) {
       <mat-option [value]="customer">
-        <span class="option-name">{{ customer.name }}</span>
-        <span class="option-phone">{{ customer.phoneNumber }}</span>
+        <span class="option-name font-bold">{{ customer.name }}</span>
+        <span class="option-phone ml-2 text-ink-muted text-xs">{{
+          customer.phoneNumber
+        }}</span>
       </mat-option>
     }
   </mat-autocomplete>
@@ -41,7 +43,7 @@
   <button
     mat-stroked-button
     type="button"
-    class="add-button"
+    class="add-button inline-flex items-center gap-1.5 whitespace-nowrap"
     (click)="addCustomer.emit()"
   >
     <mat-icon>person_add</mat-icon>

@@ -49,7 +49,6 @@ const QUICK_REASONS = [
     MatProgressBarModule,
   ],
   templateUrl: "./void-sale-dialog.component.html",
-  styleUrl: "./void-sale-dialog.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VoidSaleDialogComponent {
@@ -108,7 +107,9 @@ export class VoidSaleDialogComponent {
       this.dialogRef.close(true);
     } catch (error) {
       this.error.set(
-        error instanceof Error ? error.message : "The sale could not be voided.",
+        error instanceof Error
+          ? error.message
+          : "The sale could not be voided.",
       );
     } finally {
       this.saving.set(false);

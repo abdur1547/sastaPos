@@ -64,7 +64,7 @@ const DECIMAL_PATTERN = /^\d{1,16}(\.\d{1,2})?$/;
     FormAlertComponent,
   ],
   templateUrl: "./product-form.component.html",
-  styleUrl: "./product-form.component.scss",
+  host: { class: "block" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductFormComponent implements OnInit, OnDestroy {

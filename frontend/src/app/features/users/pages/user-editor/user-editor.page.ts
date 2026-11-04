@@ -27,7 +27,7 @@ type LoadState =
   selector: "app-user-editor-page",
   imports: [MatIconModule, RouterLink, UserFormComponent],
   templateUrl: "./user-editor.page.html",
-  styleUrl: "./user-editor.page.scss",
+  host: { class: "grid max-w-[720px] mx-auto gap-5" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserEditorPage {
@@ -50,7 +50,9 @@ export class UserEditorPage {
     const state = this.state();
     return state.status === "ready" ? state.user : null;
   });
-  protected readonly title = computed(() => (this.user() ? this.user()!.name : "New staff member"));
+  protected readonly title = computed(() =>
+    this.user() ? this.user()!.name : "New staff member",
+  );
 
   protected async save(value: UserFormValue): Promise<void> {
     this.saving.set(true);
@@ -58,14 +60,29 @@ export class UserEditorPage {
     try {
       const user = this.user();
       if (user) {
-        await this.users.update(user.id, { name: value.name, email: value.email });
+        await this.users.update(user.id, {
+          name: value.name,
+          email: value.email,
+        });
       } else {
-        await this.users.create({ name: value.name, email: value.email, password: value.password });
+        await this.users.create({
+          name: value.name,
+          email: value.email,
+          password: value.password,
+        });
       }
-      this.snackBar.open(user ? "Staff member updated" : "Staff member created", "Dismiss", { duration: 3000 });
+      this.snackBar.open(
+        user ? "Staff member updated" : "Staff member created",
+        "Dismiss",
+        { duration: 3000 },
+      );
       await this.goBack();
     } catch (error) {
-      this.saveError.set(error instanceof Error ? error.message : "Could not save the staff member.");
+      this.saveError.set(
+        error instanceof Error
+          ? error.message
+          : "Could not save the staff member.",
+      );
     } finally {
       this.saving.set(false);
     }
@@ -73,7 +90,10 @@ export class UserEditorPage {
 
   protected async remove(): Promise<void> {
     const user = this.user();
-    if (!user || !globalThis.confirm(`Delete ${user.name}? This cannot be undone.`)) {
+    if (
+      !user ||
+      !globalThis.confirm(`Delete ${user.name}? This cannot be undone.`)
+    ) {
       return;
     }
     this.saving.set(true);
@@ -83,7 +103,11 @@ export class UserEditorPage {
       this.snackBar.open("Staff member deleted", "Dismiss", { duration: 3000 });
       await this.goBack();
     } catch (error) {
-      this.saveError.set(error instanceof Error ? error.message : "Could not delete the staff member.");
+      this.saveError.set(
+        error instanceof Error
+          ? error.message
+          : "Could not delete the staff member.",
+      );
     } finally {
       this.saving.set(false);
     }
@@ -98,11 +122,16 @@ export class UserEditorPage {
       return of<LoadState>({ status: "ready", user: null });
     }
     return from(this.users.findById(id)).pipe(
-      map((user): LoadState => (user ? { status: "ready", user } : { status: "missing" })),
+      map((user): LoadState =>
+        user ? { status: "ready", user } : { status: "missing" },
+      ),
       catchError((error: unknown) =>
         of<LoadState>({
           status: "error",
-          message: error instanceof Error ? error.message : "Could not load the staff member.",
+          message:
+            error instanceof Error
+              ? error.message
+              : "Could not load the staff member.",
         }),
       ),
       startWith<LoadState>({ status: "loading" }),

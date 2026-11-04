@@ -2,10 +2,7 @@ import { Injectable, inject } from "@angular/core";
 import { Observable, map } from "rxjs";
 
 import { DatabaseService } from "../../core/database/database.service";
-import {
-  TaxCategoryOption,
-  UnitOfMeasureOption,
-} from "./product-lookup.model";
+import { TaxCategoryOption, UnitOfMeasureOption } from "./product-lookup.model";
 
 /** Reference data a product points to, read from the locally synced tables. */
 @Injectable({ providedIn: "root" })

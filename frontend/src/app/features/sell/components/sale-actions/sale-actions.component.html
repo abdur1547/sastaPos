@@ -1,7 +1,8 @@
-<div class="sale-actions">
+<div class="sale-actions flex items-center justify-end gap-2.5">
   <button
     mat-stroked-button
     type="button"
+    class="inline-flex items-center gap-1.5"
     [disabled]="!canSave()"
     (click)="addToPending.emit()"
   >
@@ -12,7 +13,7 @@
   <button
     mat-button
     type="button"
-    class="cancel-button"
+    class="cancel-button inline-flex items-center gap-1.5 !text-accent-coral"
     (click)="cancelSale.emit()"
   >
     <mat-icon>close</mat-icon>
@@ -22,7 +23,7 @@
   <button
     mat-flat-button
     type="button"
-    class="pay-button"
+    class="pay-button inline-flex items-center gap-1.5 !bg-accent-teal !text-white"
     [disabled]="!canPay()"
     (click)="pay.emit()"
   >

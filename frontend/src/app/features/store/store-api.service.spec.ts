@@ -71,17 +71,15 @@ describe("StoreApiService", () => {
   it("preserves backend validation errors for the page", () => {
     const failure = jest.fn();
     api.updateStore({ timezone: "invalid" }).subscribe({ error: failure });
-    http
-      .expectOne(`${environment.apiBaseUrl}/api/store`)
-      .flush(
-        {
-          message: "Invalid timezone",
-          fieldErrors: [
-            { property: "timezone", message: "Use an IANA timezone." },
-          ],
-        },
-        { status: 400, statusText: "Bad Request" },
-      );
+    http.expectOne(`${environment.apiBaseUrl}/api/store`).flush(
+      {
+        message: "Invalid timezone",
+        fieldErrors: [
+          { property: "timezone", message: "Use an IANA timezone." },
+        ],
+      },
+      { status: 400, statusText: "Bad Request" },
+    );
     expect(failure.mock.calls[0][0].fieldErrors).toEqual([
       { property: "timezone", message: "Use an IANA timezone." },
     ]);

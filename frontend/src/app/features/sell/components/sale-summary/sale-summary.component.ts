@@ -5,7 +5,6 @@ import { FormControl, ReactiveFormsModule } from "@angular/forms";
   selector: "app-sale-summary",
   imports: [ReactiveFormsModule],
   templateUrl: "./sale-summary.component.html",
-  styleUrl: "./sale-summary.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SaleSummaryComponent {

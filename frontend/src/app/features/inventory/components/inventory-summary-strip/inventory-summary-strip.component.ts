@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
+import { ChangeDetectionStrategy, Component, input } from "@angular/core";
+import { MatIconModule } from "@angular/material/icon";
 
-import { InventorySummary } from '../../models/inventory.model';
+import { InventorySummary } from "../../models/inventory.model";
 
 @Component({
-  selector: 'app-inventory-summary-strip',
+  selector: "app-inventory-summary-strip",
   imports: [MatIconModule],
   template: `
     <section class="strip" aria-label="Inventory summary for current filters">
@@ -18,7 +18,9 @@ import { InventorySummary } from '../../models/inventory.model';
         <div class="card">
           <span class="label">Qty ({{ unit.unitCode }})</span>
           <span class="value">{{ unit.netQuantity }}</span>
-          <span class="hint">+{{ unit.quantityIn }} in / -{{ unit.quantityOut }} out</span>
+          <span class="hint"
+            >+{{ unit.quantityIn }} in / -{{ unit.quantityOut }} out</span
+          >
         </div>
       }
 
@@ -56,13 +58,19 @@ import { InventorySummary } from '../../models/inventory.model';
           <div>
             <span class="metric-label">Current valuation</span>
             <span class="metric-val">
-              {{ p.currentInventoryValue ? 'Rs ' + p.currentInventoryValue : 'UNKNOWN' }}
+              {{
+                p.currentInventoryValue
+                  ? "Rs " + p.currentInventoryValue
+                  : "UNKNOWN"
+              }}
             </span>
           </div>
           <div>
             <span class="metric-label">Average cost</span>
             <span class="metric-val">
-              {{ p.currentAverageCost ? 'Rs ' + p.currentAverageCost : 'UNKNOWN' }}
+              {{
+                p.currentAverageCost ? "Rs " + p.currentAverageCost : "UNKNOWN"
+              }}
             </span>
           </div>
           @if (p.openingQuantity !== null) {
@@ -109,8 +117,12 @@ import { InventorySummary } from '../../models/inventory.model';
       background: #fff;
     }
 
-    .card.is-primary { border-left-color: var(--accent-teal); }
-    .card.is-warning { border-left-color: var(--accent-amber); }
+    .card.is-primary {
+      border-left-color: var(--accent-teal);
+    }
+    .card.is-warning {
+      border-left-color: var(--accent-amber);
+    }
 
     .label {
       color: var(--ink-muted);
@@ -198,4 +210,3 @@ import { InventorySummary } from '../../models/inventory.model';
 export class InventorySummaryStripComponent {
   readonly summary = input.required<InventorySummary>();
 }
-

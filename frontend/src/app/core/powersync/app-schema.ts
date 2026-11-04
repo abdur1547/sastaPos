@@ -1,4 +1,4 @@
-import { column, Schema, Table } from '@powersync/common';
+import { column, Schema, Table } from "@powersync/common";
 
 // Mirrors the operational tables in powersync/sync-config.yaml.
 const stores = new Table({
@@ -31,7 +31,7 @@ const users = new Table(
   },
   {
     indexes: {
-      users_store: ['store_id'],
+      users_store: ["store_id"],
     },
   },
 );
@@ -56,10 +56,10 @@ const products = new Table(
   },
   {
     indexes: {
-      products_store_name: ['store_id', 'name'],
-      products_store_sku: ['store_id', 'sku'],
-      products_store_barcode: ['store_id', 'barcode'],
-      products_store_pct_code: ['store_id', 'pct_code'],
+      products_store_name: ["store_id", "name"],
+      products_store_sku: ["store_id", "sku"],
+      products_store_barcode: ["store_id", "barcode"],
+      products_store_pct_code: ["store_id", "pct_code"],
     },
   },
 );
@@ -107,7 +107,7 @@ const productTaxCategories = new Table(
   },
   {
     indexes: {
-      product_tax_categories_product: ['product_id'],
+      product_tax_categories_product: ["product_id"],
     },
   },
 );
@@ -124,7 +124,7 @@ const productUniqueKeys = new Table(
   {
     localOnly: true,
     indexes: {
-      product_unique_keys_product: ['product_id'],
+      product_unique_keys_product: ["product_id"],
     },
   },
 );
@@ -160,11 +160,11 @@ const stockMovements = new Table(
   },
   {
     indexes: {
-      stock_movements_product: ['product_id'],
-      stock_movements_store: ['store_id'],
-      stock_movements_sale: ['sale_id'],
-      stock_movements_occurred_at: ['occurred_at'],
-      stock_movements_reversal_of: ['reversal_of_movement_id'],
+      stock_movements_product: ["product_id"],
+      stock_movements_store: ["store_id"],
+      stock_movements_sale: ["sale_id"],
+      stock_movements_occurred_at: ["occurred_at"],
+      stock_movements_reversal_of: ["reversal_of_movement_id"],
     },
   },
 );
@@ -190,8 +190,8 @@ const customers = new Table(
   },
   {
     indexes: {
-      customers_store_name: ['store_id', 'name'],
-      customers_store_phone: ['store_id', 'phone_number'],
+      customers_store_name: ["store_id", "name"],
+      customers_store_phone: ["store_id", "phone_number"],
     },
   },
 );
@@ -208,7 +208,7 @@ const customerUniqueKeys = new Table(
   {
     localOnly: true,
     indexes: {
-      customer_unique_keys_customer: ['customer_id'],
+      customer_unique_keys_customer: ["customer_id"],
     },
   },
 );
@@ -229,8 +229,8 @@ const vendors = new Table(
   },
   {
     indexes: {
-      vendors_store_name: ['store_id', 'name'],
-      vendors_store_phone: ['store_id', 'phone_number'],
+      vendors_store_name: ["store_id", "name"],
+      vendors_store_phone: ["store_id", "phone_number"],
     },
   },
 );
@@ -245,7 +245,7 @@ const vendorUniqueKeys = new Table(
   {
     localOnly: true,
     indexes: {
-      vendor_unique_keys_vendor: ['vendor_id'],
+      vendor_unique_keys_vendor: ["vendor_id"],
     },
   },
 );
@@ -290,9 +290,9 @@ const sales = new Table(
   },
   {
     indexes: {
-      sales_store_sold_at: ['store_id', 'sold_at'],
-      sales_store_status: ['store_id', 'status'],
-      sales_customer: ['customer_id'],
+      sales_store_sold_at: ["store_id", "sold_at"],
+      sales_store_status: ["store_id", "status"],
+      sales_customer: ["customer_id"],
     },
   },
 );
@@ -334,8 +334,8 @@ const saleItems = new Table(
   },
   {
     indexes: {
-      sale_items_sale: ['sale_id'],
-      sale_items_product: ['product_id'],
+      sale_items_sale: ["sale_id"],
+      sale_items_product: ["product_id"],
     },
   },
 );
@@ -361,9 +361,9 @@ const payments = new Table(
   },
   {
     indexes: {
-      payments_sale: ['sale_id'],
-      payments_customer: ['customer_id'],
-      payments_vendor: ['vendor_id'],
+      payments_sale: ["sale_id"],
+      payments_customer: ["customer_id"],
+      payments_vendor: ["vendor_id"],
     },
   },
 );
@@ -391,9 +391,9 @@ const ledgerEntries = new Table(
   },
   {
     indexes: {
-      ledger_entries_customer: ['customer_id'],
-      ledger_entries_vendor: ['vendor_id'],
-      ledger_entries_reversal_of: ['reversal_of_entry_id'],
+      ledger_entries_customer: ["customer_id"],
+      ledger_entries_vendor: ["vendor_id"],
+      ledger_entries_reversal_of: ["reversal_of_entry_id"],
     },
   },
 );
@@ -433,9 +433,9 @@ const fbrReportingIntents = new Table(
   },
   {
     indexes: {
-      fbr_intents_store: ['store_id'],
-      fbr_intents_sale: ['sale_id'],
-      fbr_intents_operation: ['business_operation_id'],
+      fbr_intents_store: ["store_id"],
+      fbr_intents_sale: ["sale_id"],
+      fbr_intents_operation: ["business_operation_id"],
     },
   },
 );
@@ -470,10 +470,10 @@ const fbrDocuments = new Table(
   },
   {
     indexes: {
-      fbr_documents_store: ['store_id'],
-      fbr_documents_intent: ['intent_id'],
-      fbr_documents_sale: ['sale_id'],
-      fbr_documents_state: ['state'],
+      fbr_documents_store: ["store_id"],
+      fbr_documents_intent: ["intent_id"],
+      fbr_documents_sale: ["sale_id"],
+      fbr_documents_state: ["state"],
     },
   },
 );
@@ -501,21 +501,21 @@ export const AppSchema = new Schema({
   fbr_documents: fbrDocuments,
 });
 
-export type Database = (typeof AppSchema)['types'];
-export type StoreRecord = Database['stores'];
-export type UserRecord = Database['users'];
-export type BusinessSettingsRecord = Database['business_settings'];
-export type ProductRecord = Database['products'];
-export type UnitOfMeasureRecord = Database['units_of_measures'];
-export type PosInfoRecord = Database['pos_info'];
-export type TaxCategoryRecord = Database['tax_categories'];
-export type ProductTaxCategoryRecord = Database['product_tax_categories'];
-export type StockMovementRecord = Database['stock_movements'];
-export type CustomerRecord = Database['customers'];
-export type VendorRecord = Database['vendors'];
-export type SaleRecord = Database['sales'];
-export type SaleItemRecord = Database['sale_items'];
-export type PaymentRecord = Database['payments'];
-export type LedgerEntryRecord = Database['ledger_entries'];
-export type FbrReportingIntentRecord = Database['fbr_reporting_intents'];
-export type FbrDocumentRecord = Database['fbr_documents'];
+export type Database = (typeof AppSchema)["types"];
+export type StoreRecord = Database["stores"];
+export type UserRecord = Database["users"];
+export type BusinessSettingsRecord = Database["business_settings"];
+export type ProductRecord = Database["products"];
+export type UnitOfMeasureRecord = Database["units_of_measures"];
+export type PosInfoRecord = Database["pos_info"];
+export type TaxCategoryRecord = Database["tax_categories"];
+export type ProductTaxCategoryRecord = Database["product_tax_categories"];
+export type StockMovementRecord = Database["stock_movements"];
+export type CustomerRecord = Database["customers"];
+export type VendorRecord = Database["vendors"];
+export type SaleRecord = Database["sales"];
+export type SaleItemRecord = Database["sale_items"];
+export type PaymentRecord = Database["payments"];
+export type LedgerEntryRecord = Database["ledger_entries"];
+export type FbrReportingIntentRecord = Database["fbr_reporting_intents"];
+export type FbrDocumentRecord = Database["fbr_documents"];

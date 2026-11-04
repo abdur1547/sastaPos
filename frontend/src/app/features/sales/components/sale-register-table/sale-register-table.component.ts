@@ -1,4 +1,9 @@
-import { ChangeDetectionStrategy, Component, input, output } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  output,
+} from "@angular/core";
 import { DatePipe, NgTemplateOutlet } from "@angular/common";
 import { MatIconModule } from "@angular/material/icon";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
@@ -20,7 +25,7 @@ const METHOD_LABELS: Record<PaymentMethod, string> = {
   selector: "app-sale-register-table",
   imports: [DatePipe, NgTemplateOutlet, MatIconModule, MatProgressBarModule],
   templateUrl: "./sale-register-table.component.html",
-  styleUrl: "./sale-register-table.component.scss",
+  host: { class: "flex flex-col min-h-0" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SaleRegisterTableComponent {
@@ -48,7 +53,9 @@ export class SaleRegisterTableComponent {
     });
   }
 
-  protected ariaSort(field: SaleSortField): "ascending" | "descending" | "none" {
+  protected ariaSort(
+    field: SaleSortField,
+  ): "ascending" | "descending" | "none" {
     const current = this.sort();
     if (current.field !== field) {
       return "none";
@@ -68,7 +75,9 @@ export class SaleRegisterTableComponent {
     if (sale.paymentMethods.length === 0) {
       return sale.saleType === "CREDIT" ? "On account" : "—";
     }
-    return sale.paymentMethods.map((method) => METHOD_LABELS[method]).join(" + ");
+    return sale.paymentMethods
+      .map((method) => METHOD_LABELS[method])
+      .join(" + ");
   }
 
   protected isDue(sale: SaleListItem): boolean {

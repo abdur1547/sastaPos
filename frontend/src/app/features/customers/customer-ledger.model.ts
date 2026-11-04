@@ -129,5 +129,8 @@ export const EMPTY_LEDGER_PAGE: CustomerLedgerPage = {
 };
 
 export function ledgerTypeLabel(type: string): string {
-  return LEDGER_TYPE_LABELS[type as LedgerEntryType] ?? type.replace(/_/g, " ").toLowerCase();
+  return (
+    LEDGER_TYPE_LABELS[type as LedgerEntryType] ??
+    type.replace(/_/g, " ").toLowerCase()
+  );
 }

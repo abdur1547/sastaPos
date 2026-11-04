@@ -46,7 +46,7 @@ const EMPTY_PAGE: VendorPage = { items: [], total: 0 };
     VendorTableComponent,
   ],
   templateUrl: "./vendor-list.page.html",
-  styleUrl: "./vendor-list.page.scss",
+  host: { class: "block max-w-[1200px] mx-auto p-6" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VendorListPage {
@@ -71,14 +71,12 @@ export class VendorListPage {
         this.vendors.watchPage(filters, { pageIndex, pageSize }).pipe(
           switchMap((page) =>
             this.vendors.watch().pipe(
-              map(
-                (allVendors): PageState => ({
-                  page,
-                  allVendors,
-                  loading: false,
-                  error: "",
-                }),
-              ),
+              map((allVendors): PageState => ({
+                page,
+                allVendors,
+                loading: false,
+                error: "",
+              })),
             ),
           ),
           catchError((error: unknown) =>
@@ -87,7 +85,9 @@ export class VendorListPage {
               allVendors: [],
               loading: false,
               error:
-                error instanceof Error ? error.message : "Could not load vendors.",
+                error instanceof Error
+                  ? error.message
+                  : "Could not load vendors.",
             }),
           ),
         ),
@@ -192,4 +192,3 @@ export class VendorListPage {
     }
   }
 }
-

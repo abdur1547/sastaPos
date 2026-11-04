@@ -1,6 +1,6 @@
-import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { AbstractControl, ValidationErrors, ValidatorFn } from "@angular/forms";
 
-export { applyApiError } from '../../../core/http/api-form-error';
+export { applyApiError } from "../../../core/http/api-form-error";
 
 export const MIN_PASSWORD_LENGTH = 8;
 

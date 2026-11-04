@@ -1,185 +1,189 @@
 @if (!vendor() && error()) {
-  <p class="load-error" role="alert">{{ error() }}</p>
-}
-
-@if (loading() && !vendor() && !error()) {
-  <p class="message" role="status">Loading vendor...</p>
-}
-
-@if (vendor(); as v) {
-  <header class="page-heading">
-    <a routerLink="/vendors" class="back-link">
-      <mat-icon>arrow_back</mat-icon> Vendors
-    </a>
-    <div class="heading-row">
-      <div>
-        <p class="section-label">{{ v.name }}</p>
-        <h1>Vendor Ledger</h1>
-      </div>
-      <div class="heading-actions">
-        <a
-          mat-flat-button
-          class="primary-button"
-          [routerLink]="['/vendors', v.id, 'payments', 'new']"
-        >
-          <mat-icon>payments</mat-icon>
-          Record Payment
-        </a>
-      </div>
+<p class="load-error" role="alert">{{ error() }}</p>
+} @if (loading() && !vendor() && !error()) {
+<p class="message" role="status">Loading vendor...</p>
+} @if (vendor(); as v) {
+<header class="page-heading">
+  <a routerLink="/vendors" class="back-link">
+    <mat-icon>arrow_back</mat-icon> Vendors
+  </a>
+  <div class="heading-row">
+    <div>
+      <p class="section-label">{{ v.name }}</p>
+      <h1>Vendor Ledger</h1>
     </div>
-  </header>
-
-  <section
-    class="flex flex-wrap items-start justify-between gap-4 border-b border-(--border-subtle) pb-6"
-    aria-label="Vendor information"
-  >
-    <div class="min-w-0">
-      <h2>{{ v.name }}</h2>
-      <dl
-        class="m-0 grid gap-3 text-sm text-(--ink-muted) sm:grid-cols-3 sm:gap-x-8"
+    <div class="heading-actions">
+      <a
+        mat-flat-button
+        class="primary-button"
+        [routerLink]="['/vendors', v.id, 'payments', 'new']"
       >
-        <div>
-          <dt class="font-bold">Phone number</dt>
-          <dd class="m-0 break-words">
-            {{ v.phoneNumber ?? 'Not provided' }}
-          </dd>
-        </div>
-        <div>
-          <dt class="font-bold">NTN</dt>
-          <dd class="m-0 break-words">
-            {{ v.ntn ?? 'Not provided' }}
-          </dd>
-        </div>
-        <div>
-          <dt class="font-bold">Status</dt>
-          <dd class="m-0">
-            {{ v.status === 'ACTIVE' ? 'Active' : 'Inactive' }}
-          </dd>
-        </div>
-        @if (v.strn) {
-          <div>
-            <dt class="font-bold">STRN</dt>
-            <dd class="m-0 break-words">{{ v.strn }}</dd>
-          </div>
-        }
-        @if (v.address) {
-          <div>
-            <dt class="font-bold">Address</dt>
-            <dd class="m-0 break-words">{{ v.address }}</dd>
-          </div>
-        }
-      </dl>
-      <p class="balance mb-0">
-        {{ balanceLabel(v.accountBalance) }}
-      </p>
-    </div>
-    <a
-      mat-stroked-button
-      class="edit-vendor-link shrink-0"
-      [routerLink]="['/vendors', v.id]"
-    >
-      <mat-icon>edit</mat-icon>
-      Edit Vendor
-    </a>
-  </section>
-
-  <section class="ledger-section" aria-label="Ledger entries">
-    <div class="ledger-heading">
-      <h2>Transactions</h2>
-      <dl class="ledger-totals">
-        <div>
-          <dt>Debits</dt>
-          <dd>Rs {{ totalDebit() }}</dd>
-        </div>
-        <div>
-          <dt>Credits</dt>
-          <dd>Rs {{ totalCredit() }}</dd>
-        </div>
-      </dl>
-    </div>
-
-    <app-vendor-ledger-filters
-      [initialFilters]="filters()"
-      (filtersChange)="onFiltersChange($event)"
-    />
-
-    @if (error()) {
-      <p class="load-error" role="alert">{{ error() }}</p>
-    }
-
-    <app-vendor-ledger-table
-      class="ledger-table"
-      [entries]="items()"
-      [loading]="loading()"
-      [sort]="sort()"
-      (sortChange)="onSortChange($event)"
-      (voidEntry)="openVoidDialog($event)"
-    />
-
-    <footer class="ledger-footer">
-      <span class="result-count">{{ total() }} entr{{ total() === 1 ? 'y' : 'ies' }}</span>
-      <mat-paginator
-        [length]="total()"
-        [pageIndex]="pageIndex()"
-        [pageSize]="pageSize()"
-        [pageSizeOptions]="pageSizeOptions"
-        showFirstLastButtons
-        aria-label="Select vendor ledger page"
-        (page)="onPage($event)"
-      />
-    </footer>
-  </section>
-}
-
-@if (voidingEntry(); as entry) {
-  <div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="void-modal-title">
-    <button type="button" class="backdrop-dismiss" aria-label="Close dialog" (click)="closeVoidDialog()"></button>
-    <div class="modal-card">
-      <div class="modal-header">
-        <mat-icon color="warn">warning</mat-icon>
-        <h3 id="void-modal-title">Void Standalone Settlement</h3>
-      </div>
-      <p class="modal-intro">
-        Voiding is a permanent audit action for recording errors. A compensating reversal
-        ledger entry will be posted and the vendor's balance adjusted.
-      </p>
-      <div class="modal-summary">
-        <div><strong>Amount:</strong> Rs {{ entry.amount }}</div>
-        <div><strong>Direction:</strong> {{ entry.direction === 'DEBIT' ? 'Outgoing Payment (We paid vendor)' : 'Incoming Refund (Vendor returned)' }}</div>
-        <div><strong>Date:</strong> {{ entry.occurredAt | date:'medium' }}</div>
-      </div>
-
-      @if (voidError()) {
-        <p class="modal-error">{{ voidError() }}</p>
-      }
-
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Void reason (explains recording error)</mat-label>
-        <textarea
-          matInput
-          rows="3"
-          [ngModel]="voidReason()"
-          (ngModelChange)="voidReason.set($event)"
-          placeholder="e.g. Wrong amount entered; cheque bounced; recorded under wrong supplier"
-          required
-        ></textarea>
-      </mat-form-field>
-
-      <div class="modal-actions">
-        <button mat-stroked-button type="button" [disabled]="isVoiding()" (click)="closeVoidDialog()">
-          Cancel
-        </button>
-        <button
-          mat-flat-button
-          color="warn"
-          type="button"
-          [disabled]="isVoiding() || !voidReason().trim()"
-          (click)="confirmVoid()"
-        >
-          Confirm Void
-        </button>
-      </div>
+        <mat-icon>payments</mat-icon>
+        Record Payment
+      </a>
     </div>
   </div>
-}
+</header>
 
+<section
+  class="flex flex-wrap items-start justify-between gap-4 border-b border-(--border-subtle) pb-6"
+  aria-label="Vendor information"
+>
+  <div class="min-w-0">
+    <h2>{{ v.name }}</h2>
+    <dl
+      class="m-0 grid gap-3 text-sm text-(--ink-muted) sm:grid-cols-3 sm:gap-x-8"
+    >
+      <div>
+        <dt class="font-bold">Phone number</dt>
+        <dd class="m-0 break-words">{{ v.phoneNumber ?? 'Not provided' }}</dd>
+      </div>
+      <div>
+        <dt class="font-bold">NTN</dt>
+        <dd class="m-0 break-words">{{ v.ntn ?? 'Not provided' }}</dd>
+      </div>
+      <div>
+        <dt class="font-bold">Status</dt>
+        <dd class="m-0">{{ v.status === 'ACTIVE' ? 'Active' : 'Inactive' }}</dd>
+      </div>
+      @if (v.strn) {
+      <div>
+        <dt class="font-bold">STRN</dt>
+        <dd class="m-0 break-words">{{ v.strn }}</dd>
+      </div>
+      } @if (v.address) {
+      <div>
+        <dt class="font-bold">Address</dt>
+        <dd class="m-0 break-words">{{ v.address }}</dd>
+      </div>
+      }
+    </dl>
+    <p class="balance mb-0">{{ balanceLabel(v.accountBalance) }}</p>
+  </div>
+  <a
+    mat-stroked-button
+    class="edit-vendor-link shrink-0"
+    [routerLink]="['/vendors', v.id]"
+  >
+    <mat-icon>edit</mat-icon>
+    Edit Vendor
+  </a>
+</section>
+
+<section class="ledger-section" aria-label="Ledger entries">
+  <div class="ledger-heading">
+    <h2>Transactions</h2>
+    <dl class="ledger-totals">
+      <div>
+        <dt>Debits</dt>
+        <dd>Rs {{ totalDebit() }}</dd>
+      </div>
+      <div>
+        <dt>Credits</dt>
+        <dd>Rs {{ totalCredit() }}</dd>
+      </div>
+    </dl>
+  </div>
+
+  <app-vendor-ledger-filters
+    [initialFilters]="filters()"
+    (filtersChange)="onFiltersChange($event)"
+  />
+
+  @if (error()) {
+  <p class="load-error" role="alert">{{ error() }}</p>
+  }
+
+  <app-vendor-ledger-table
+    class="ledger-table"
+    [entries]="items()"
+    [loading]="loading()"
+    [sort]="sort()"
+    (sortChange)="onSortChange($event)"
+    (voidEntry)="openVoidDialog($event)"
+  />
+
+  <footer class="ledger-footer">
+    <span class="result-count"
+      >{{ total() }} entr{{ total() === 1 ? 'y' : 'ies' }}</span
+    >
+    <mat-paginator
+      [length]="total()"
+      [pageIndex]="pageIndex()"
+      [pageSize]="pageSize()"
+      [pageSizeOptions]="pageSizeOptions"
+      showFirstLastButtons
+      aria-label="Select vendor ledger page"
+      (page)="onPage($event)"
+    />
+  </footer>
+</section>
+} @if (voidingEntry(); as entry) {
+<div
+  class="modal-backdrop"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="void-modal-title"
+>
+  <button
+    type="button"
+    class="backdrop-dismiss"
+    aria-label="Close dialog"
+    (click)="closeVoidDialog()"
+  ></button>
+  <div class="modal-card">
+    <div class="modal-header">
+      <mat-icon color="warn">warning</mat-icon>
+      <h3 id="void-modal-title">Void Standalone Settlement</h3>
+    </div>
+    <p class="modal-intro">
+      Voiding is a permanent audit action for recording errors. A compensating
+      reversal ledger entry will be posted and the vendor's balance adjusted.
+    </p>
+    <div class="modal-summary">
+      <div><strong>Amount:</strong> Rs {{ entry.amount }}</div>
+      <div>
+        <strong>Direction:</strong> {{ entry.direction === 'DEBIT' ? 'Outgoing
+        Payment (We paid vendor)' : 'Incoming Refund (Vendor returned)' }}
+      </div>
+      <div><strong>Date:</strong> {{ entry.occurredAt | date:'medium' }}</div>
+    </div>
+
+    @if (voidError()) {
+    <p class="modal-error">{{ voidError() }}</p>
+    }
+
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Void reason (explains recording error)</mat-label>
+      <textarea
+        matInput
+        rows="3"
+        [ngModel]="voidReason()"
+        (ngModelChange)="voidReason.set($event)"
+        placeholder="e.g. Wrong amount entered; cheque bounced; recorded under wrong supplier"
+        required
+      ></textarea>
+    </mat-form-field>
+
+    <div class="modal-actions">
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="isVoiding()"
+        (click)="closeVoidDialog()"
+      >
+        Cancel
+      </button>
+      <button
+        mat-flat-button
+        color="warn"
+        type="button"
+        [disabled]="isVoiding() || !voidReason().trim()"
+        (click)="confirmVoid()"
+      >
+        Confirm Void
+      </button>
+    </div>
+  </div>
+</div>
+}

@@ -33,7 +33,7 @@ import { vendorBalanceInWords } from "../../../../shared/utils/number-to-words";
     MatTooltipModule,
   ],
   templateUrl: "./vendor-table.component.html",
-  styleUrl: "./vendor-table.component.scss",
+  host: { class: "flex flex-col min-h-0" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VendorTableComponent {
@@ -60,4 +60,3 @@ export class VendorTableComponent {
     return vendorBalanceInWords(vendor.accountBalance);
   }
 }
-

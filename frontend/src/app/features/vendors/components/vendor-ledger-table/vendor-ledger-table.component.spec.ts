@@ -16,8 +16,12 @@ describe("VendorLedgerTableComponent", () => {
     const icon = emptyRow?.querySelector("mat-icon");
     expect(icon?.textContent?.trim()).toBe("account_balance_wallet");
 
-    expect(emptyRow?.textContent).toContain("No ledger entries match the current filters.");
-    expect(emptyRow?.textContent).toContain("Try a wider period or reset the filters.");
+    expect(emptyRow?.textContent).toContain(
+      "No ledger entries match the current filters.",
+    );
+    expect(emptyRow?.textContent).toContain(
+      "Try a wider period or reset the filters.",
+    );
   });
 
   it("does not show the empty-row while loading is true and entries are empty", () => {
@@ -60,4 +64,3 @@ describe("VendorLedgerTableComponent", () => {
     expect(element.textContent).toContain("Settled");
   });
 });
-

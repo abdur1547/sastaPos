@@ -128,7 +128,9 @@ describe("CustomerLedgerPage", () => {
     expect(rows[1].textContent).toContain("INV-7");
     expect(rows[1].getAttribute("role")).toBe("link");
     expect(rows[0].getAttribute("role")).toBeNull();
-    const section = element.querySelector('section[aria-label="Ledger entries"]');
+    const section = element.querySelector(
+      'section[aria-label="Ledger entries"]',
+    );
     expect(section?.textContent).toContain("Rs 150.00");
     expect(section?.textContent).toContain("Rs 50.00");
     expect(section?.textContent).toContain("2 entries");
@@ -138,9 +140,9 @@ describe("CustomerLedgerPage", () => {
     const fixture = TestBed.createComponent(CustomerLedgerPage);
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
-    const balanceHeader = Array.from(element.querySelectorAll<HTMLButtonElement>(".sort-button")).find(
-      (button) => button.textContent?.includes("Balance"),
-    );
+    const balanceHeader = Array.from(
+      element.querySelectorAll<HTMLButtonElement>(".sort-button"),
+    ).find((button) => button.textContent?.includes("Balance"));
 
     balanceHeader?.click();
     fixture.detectChanges();
@@ -160,7 +162,9 @@ describe("CustomerLedgerPage", () => {
     const fixture = TestBed.createComponent(CustomerLedgerPage);
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
-    expect(element.querySelector(".load-error")?.textContent).toContain("Ledger unavailable.");
+    expect(element.querySelector(".load-error")?.textContent).toContain(
+      "Ledger unavailable.",
+    );
     expect(element.querySelector("h1")?.textContent).toBe("Customer Ledger");
   });
 

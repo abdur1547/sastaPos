@@ -4,31 +4,31 @@ import {
   computed,
   inject,
   signal,
-} from '@angular/core';
-import { CommonModule } from '@angular/common';
+} from "@angular/core";
+import { CommonModule } from "@angular/common";
 import {
   FormControl,
   FormGroup,
   ReactiveFormsModule,
   Validators,
-} from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
+} from "@angular/forms";
+import { MatButtonModule } from "@angular/material/button";
+import { MatButtonToggleModule } from "@angular/material/button-toggle";
 import {
   MAT_DIALOG_DATA,
   MatDialogModule,
   MatDialogRef,
-} from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
+} from "@angular/material/dialog";
+import { MatFormFieldModule } from "@angular/material/form-field";
+import { MatIconModule } from "@angular/material/icon";
+import { MatInputModule } from "@angular/material/input";
+import { MatSelectModule } from "@angular/material/select";
 
 import {
   NewStockAdjustment,
   ProductOption,
   StockMovementReason,
-} from '../../models/inventory.model';
+} from "../../models/inventory.model";
 
 export interface AdjustmentDialogData {
   readonly products: readonly ProductOption[];
@@ -36,7 +36,7 @@ export interface AdjustmentDialogData {
 }
 
 @Component({
-  selector: 'app-inventory-adjustment-dialog',
+  selector: "app-inventory-adjustment-dialog",
   imports: [
     CommonModule,
     ReactiveFormsModule,
@@ -48,35 +48,34 @@ export interface AdjustmentDialogData {
     MatButtonToggleModule,
     MatIconModule,
   ],
-  templateUrl: './inventory-adjustment-dialog.component.html',
-  styleUrl: './inventory-adjustment-dialog.component.scss',
+  templateUrl: "./inventory-adjustment-dialog.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryAdjustmentDialogComponent {
-  private readonly dialogRef = inject(MatDialogRef<InventoryAdjustmentDialogComponent>);
+  private readonly dialogRef = inject(
+    MatDialogRef<InventoryAdjustmentDialogComponent>,
+  );
   protected readonly data = inject<AdjustmentDialogData>(MAT_DIALOG_DATA);
 
-  protected readonly errorMessage = signal('');
+  protected readonly errorMessage = signal("");
   protected readonly saving = signal(false);
 
   protected readonly form = new FormGroup({
-    productId: new FormControl(this.data.preselectedProductId ?? '', [
+    productId: new FormControl(this.data.preselectedProductId ?? "", [
       Validators.required,
     ]),
-    type: new FormControl<'ADJUSTMENT_IN' | 'ADJUSTMENT_OUT'>('ADJUSTMENT_IN', {
+    type: new FormControl<"ADJUSTMENT_IN" | "ADJUSTMENT_OUT">("ADJUSTMENT_IN", {
       nonNullable: true,
     }),
-    quantity: new FormControl('', [
+    quantity: new FormControl("", [
       Validators.required,
       Validators.pattern(/^\d+(\.\d{1,2})?$/),
     ]),
-    unitCost: new FormControl('', [
-      Validators.pattern(/^\d+(\.\d{1,6})?$/),
-    ]),
-    reason: new FormControl<StockMovementReason>('STOCKTAKE', [
+    unitCost: new FormControl("", [Validators.pattern(/^\d+(\.\d{1,6})?$/)]),
+    reason: new FormControl<StockMovementReason>("STOCKTAKE", [
       Validators.required,
     ]),
-    description: new FormControl('', [
+    description: new FormControl("", [
       Validators.required,
       Validators.maxLength(1000),
     ]),
@@ -97,7 +96,7 @@ export class InventoryAdjustmentDialogComponent {
     if (!qty || qty <= 0 || Number.isNaN(qty)) return null;
 
     const type = this.form.controls.type.value;
-    const isOut = type === 'ADJUSTMENT_OUT';
+    const isOut = type === "ADJUSTMENT_OUT";
     const currentQty = Number(prod.stockQuantity);
     const newQty = isOut ? currentQty - qty : currentQty + qty;
 
@@ -145,14 +144,15 @@ export class InventoryAdjustmentDialogComponent {
       unitCode: prod.unitCode,
       valueChange: valueChange !== null ? valueChange.toFixed(2) : null,
       currentVal: currentVal !== null ? currentVal.toFixed(2) : null,
-      newInventoryValue: newInventoryValue !== null ? newInventoryValue.toFixed(2) : null,
+      newInventoryValue:
+        newInventoryValue !== null ? newInventoryValue.toFixed(2) : null,
       currentAvg: currentAvg !== null ? currentAvg.toFixed(4) : null,
       newAvgCost: newAvgCost !== null ? newAvgCost.toFixed(4) : null,
     };
   });
 
   protected isAdd(): boolean {
-    return this.form.controls.type.value === 'ADJUSTMENT_IN';
+    return this.form.controls.type.value === "ADJUSTMENT_IN";
   }
 
   protected submit(): void {
@@ -163,18 +163,22 @@ export class InventoryAdjustmentDialogComponent {
 
     const prev = this.preview();
     if (prev?.hasInsufficientStock) {
-      this.errorMessage.set('Insufficient stock quantity for reduction.');
+      this.errorMessage.set("Insufficient stock quantity for reduction.");
       return;
     }
 
     const p = this.selectedProduct();
-    if (p && !p.allowsFraction && !Number.isInteger(Number(this.form.controls.quantity.value))) {
-      this.errorMessage.set('This product does not allow decimal quantities.');
+    if (
+      p &&
+      !p.allowsFraction &&
+      !Number.isInteger(Number(this.form.controls.quantity.value))
+    ) {
+      this.errorMessage.set("This product does not allow decimal quantities.");
       return;
     }
 
     if (this.isAdd() && !this.form.controls.unitCost.value) {
-      this.errorMessage.set('Unit cost is required for manual stock addition.');
+      this.errorMessage.set("Unit cost is required for manual stock addition.");
       return;
     }
 
@@ -194,4 +198,3 @@ export class InventoryAdjustmentDialogComponent {
     this.dialogRef.close(null);
   }
 }
-

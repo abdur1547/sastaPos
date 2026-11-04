@@ -1,7 +1,12 @@
 <ng-template #sortHeader let-field="field" let-label="label">
   <button type="button" class="sort-button" (click)="toggleSort(field)">
     {{ label }}
-    <mat-icon class="sort-icon" [class.is-active]="sort().field === field" aria-hidden="true">{{ sortIcon(field) }}</mat-icon>
+    <mat-icon
+      class="sort-icon"
+      [class.is-active]="sort().field === field"
+      aria-hidden="true"
+      >{{ sortIcon(field) }}</mat-icon
+    >
   </button>
 </ng-template>
 
@@ -13,21 +18,41 @@
     <thead>
       <tr>
         <th [attr.aria-sort]="ariaSort('invoiceNumber')">
-          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'invoiceNumber', label: 'Invoice' }" />
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'invoiceNumber', label: 'Invoice' }
+            "
+          />
         </th>
         <th [attr.aria-sort]="ariaSort('soldAt')">
-          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'soldAt', label: 'Date & time' }" />
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'soldAt', label: 'Date & time' }
+            "
+          />
         </th>
         <th class="col-wide">Customer</th>
         <th>Cashier</th>
         <th class="col-number">Items</th>
         <th>Payment</th>
         <th class="col-number" [attr.aria-sort]="ariaSort('totalAmount')">
-          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'totalAmount', label: 'Total' }" />
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'totalAmount', label: 'Total' }
+            "
+          />
         </th>
         <th class="col-number">Paid</th>
         <th class="col-number" [attr.aria-sort]="ariaSort('remaining')">
-          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'remaining', label: 'Due' }" />
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'remaining', label: 'Due' }
+            "
+          />
         </th>
         <th>Status</th>
       </tr>
@@ -43,10 +68,12 @@
           (keydown.enter)="selectSale.emit(sale)"
           (keydown.space)="$event.preventDefault(); selectSale.emit(sale)"
         >
-          <td><span class="invoice">{{ sale.invoiceNumber }}</span></td>
           <td>
-            <span class="primary">{{ sale.soldAt | date: 'mediumDate' }}</span>
-            <span class="secondary">{{ sale.soldAt | date: 'shortTime' }}</span>
+            <span class="invoice">{{ sale.invoiceNumber }}</span>
+          </td>
+          <td>
+            <span class="primary">{{ sale.soldAt | date: "mediumDate" }}</span>
+            <span class="secondary">{{ sale.soldAt | date: "shortTime" }}</span>
           </td>
           <td class="col-wide">
             @if (sale.customer; as customer) {
@@ -55,11 +82,13 @@
               <span class="muted">Walk-in</span>
             }
           </td>
-          <td>{{ sale.cashierName ?? '—' }}</td>
+          <td>{{ sale.cashierName ?? "—" }}</td>
           <td class="col-number">{{ sale.itemCount }}</td>
           <td>
             <span class="primary">{{ methods(sale) }}</span>
-            <span class="secondary">{{ sale.saleType === 'CREDIT' ? 'On account' : 'Paid sale' }}</span>
+            <span class="secondary">{{
+              sale.saleType === "CREDIT" ? "On account" : "Paid sale"
+            }}</span>
           </td>
           <td class="col-number amount strong">Rs {{ sale.totalAmount }}</td>
           <td class="col-number amount">Rs {{ sale.totalPaid }}</td>
@@ -72,7 +101,7 @@
           </td>
           <td>
             <div class="status-cell">
-              @if (sale.status === 'VOIDED') {
+              @if (sale.status === "VOIDED") {
                 <span class="pill pill-voided">Voided</span>
               } @else {
                 <span class="pill pill-completed">Completed</span>
@@ -80,15 +109,27 @@
               @if (sale.fbrStatus) {
                 <span
                   class="pill pill-fbr"
-                  [class.pill-fbr-accepted]="sale.fbrStatus === 'FISCAL_ACCEPTED'"
-                  [class.pill-fbr-attention]="sale.fbrStatus === 'NEEDS_ATTENTION'"
+                  [class.pill-fbr-accepted]="
+                    sale.fbrStatus === 'FISCAL_ACCEPTED'
+                  "
+                  [class.pill-fbr-attention]="
+                    sale.fbrStatus === 'NEEDS_ATTENTION'
+                  "
                   [class.pill-fbr-pending]="sale.fbrStatus === 'PENDING_UPLOAD'"
-                  [attr.title]="sale.fbrInvoiceId ? 'FBR Invoice: ' + sale.fbrInvoiceId : ''"
+                  [attr.title]="
+                    sale.fbrInvoiceId ? 'FBR Invoice: ' + sale.fbrInvoiceId : ''
+                  "
                 >
                   @switch (sale.fbrStatus) {
-                    @case ('FISCAL_ACCEPTED') { Fiscal Accepted }
-                    @case ('NEEDS_ATTENTION') { Needs Attention }
-                    @case ('PENDING_UPLOAD') { Pending Upload }
+                    @case ("FISCAL_ACCEPTED") {
+                      Fiscal Accepted
+                    }
+                    @case ("NEEDS_ATTENTION") {
+                      Needs Attention
+                    }
+                    @case ("PENDING_UPLOAD") {
+                      Pending Upload
+                    }
                   }
                 </span>
               }
@@ -101,7 +142,9 @@
             <td [attr.colspan]="columnCount">
               <mat-icon>receipt_long</mat-icon>
               <span>No sales match the current filters.</span>
-              <span class="secondary">Try a wider period or reset the filters.</span>
+              <span class="secondary"
+                >Try a wider period or reset the filters.</span
+              >
             </td>
           </tr>
         }

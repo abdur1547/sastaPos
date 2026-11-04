@@ -5,25 +5,32 @@ import {
   inject,
   OnInit,
   signal,
-} from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
-import { MatIconModule } from '@angular/material/icon';
-import { MatMenuModule } from '@angular/material/menu';
-import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
-import { catchError, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
+} from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { toObservable, toSignal } from "@angular/core/rxjs-interop";
+import { ActivatedRoute } from "@angular/router";
+import { MatButtonModule } from "@angular/material/button";
+import { MatDialog } from "@angular/material/dialog";
+import { MatIconModule } from "@angular/material/icon";
+import { MatMenuModule } from "@angular/material/menu";
+import { MatPaginatorModule, PageEvent } from "@angular/material/paginator";
+import {
+  catchError,
+  firstValueFrom,
+  map,
+  of,
+  startWith,
+  switchMap,
+} from "rxjs";
 
-import { AuthService } from '../../../../core/auth/auth.service';
-import { InventoryAdjustmentDialogComponent } from '../../components/inventory-adjustment-dialog/inventory-adjustment-dialog.component';
-import { InventoryFiltersComponent } from '../../components/inventory-filters/inventory-filters.component';
-import { InventorySummaryStripComponent } from '../../components/inventory-summary-strip/inventory-summary-strip.component';
-import { InventoryTableComponent } from '../../components/inventory-table/inventory-table.component';
-import { StockMovementDetailDialogComponent } from '../../components/stock-movement-detail-dialog/stock-movement-detail-dialog.component';
-import { InventoryService } from '../../inventory.service';
-import { InventoryState } from '../../inventory.state';
+import { AuthService } from "../../../../core/auth/auth.service";
+import { InventoryAdjustmentDialogComponent } from "../../components/inventory-adjustment-dialog/inventory-adjustment-dialog.component";
+import { InventoryFiltersComponent } from "../../components/inventory-filters/inventory-filters.component";
+import { InventorySummaryStripComponent } from "../../components/inventory-summary-strip/inventory-summary-strip.component";
+import { InventoryTableComponent } from "../../components/inventory-table/inventory-table.component";
+import { StockMovementDetailDialogComponent } from "../../components/stock-movement-detail-dialog/stock-movement-detail-dialog.component";
+import { InventoryService } from "../../inventory.service";
+import { InventoryState } from "../../inventory.state";
 import {
   EMPTY_INVENTORY_SUMMARY,
   InventoryFilters,
@@ -32,7 +39,7 @@ import {
   PAGE_SIZE_OPTIONS,
   ProductOption,
   StockMovementItem,
-} from '../../models/inventory.model';
+} from "../../models/inventory.model";
 
 interface PageState {
   readonly page: InventoryPageModel;
@@ -43,7 +50,7 @@ interface PageState {
 const EMPTY_PAGE: InventoryPageModel = { items: [], total: 0 };
 
 @Component({
-  selector: 'app-inventory-page',
+  selector: "app-inventory-page",
   imports: [
     CommonModule,
     MatIconModule,
@@ -54,8 +61,8 @@ const EMPTY_PAGE: InventoryPageModel = { items: [], total: 0 };
     InventoryFiltersComponent,
     InventoryTableComponent,
   ],
-  templateUrl: './inventory.page.html',
-  styleUrl: './inventory.page.scss',
+  templateUrl: "./inventory.page.html",
+  host: { class: "flex flex-col gap-4 w-full max-w-full min-w-0 box-border" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryPage implements OnInit {
@@ -66,11 +73,13 @@ export class InventoryPage implements OnInit {
   protected readonly state = inject(InventoryState);
 
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
-  protected readonly successMessage = signal('');
-  protected readonly errorMessage = signal('');
+  protected readonly successMessage = signal("");
+  protected readonly errorMessage = signal("");
 
   protected readonly products = toSignal(
-    this.inventory.watchProducts().pipe(catchError(() => of<readonly ProductOption[]>([]))),
+    this.inventory
+      .watchProducts()
+      .pipe(catchError(() => of<readonly ProductOption[]>([]))),
     { initialValue: [] },
   );
 
@@ -85,25 +94,30 @@ export class InventoryPage implements OnInit {
     ).pipe(
       switchMap(({ filters, sort, pageIndex, pageSize }) =>
         this.inventory.watchPage(filters, sort, { pageIndex, pageSize }).pipe(
-          map((page): PageState => ({ page, loading: false, error: '' })),
-          startWith<PageState>({ page: EMPTY_PAGE, loading: true, error: '' }),
+          map((page): PageState => ({ page, loading: false, error: "" })),
+          startWith<PageState>({ page: EMPTY_PAGE, loading: true, error: "" }),
           catchError((err: unknown) =>
             of<PageState>({
               page: EMPTY_PAGE,
               loading: false,
-              error: err instanceof Error ? err.message : 'Could not load inventory movements.',
+              error:
+                err instanceof Error
+                  ? err.message
+                  : "Could not load inventory movements.",
             }),
           ),
         ),
       ),
     ),
-    { initialValue: { page: EMPTY_PAGE, loading: true, error: '' } },
+    { initialValue: { page: EMPTY_PAGE, loading: true, error: "" } },
   );
 
   protected readonly summary = toSignal(
     toObservable(this.state.filters).pipe(
       switchMap((filters) =>
-        this.inventory.watchSummary(filters).pipe(catchError(() => of(EMPTY_INVENTORY_SUMMARY))),
+        this.inventory
+          .watchSummary(filters)
+          .pipe(catchError(() => of(EMPTY_INVENTORY_SUMMARY))),
       ),
     ),
     { initialValue: EMPTY_INVENTORY_SUMMARY },
@@ -111,18 +125,20 @@ export class InventoryPage implements OnInit {
 
   protected readonly items = computed(() => this.pageState()?.page.items ?? []);
   protected readonly total = computed(() => this.pageState()?.page.total ?? 0);
-  protected readonly loading = computed(() => this.pageState()?.loading ?? false);
-  protected readonly error = computed(() => this.pageState()?.error ?? '');
+  protected readonly loading = computed(
+    () => this.pageState()?.loading ?? false,
+  );
+  protected readonly error = computed(() => this.pageState()?.error ?? "");
 
   ngOnInit(): void {
-    const routeProductId = this.route.snapshot.queryParamMap.get('productId');
+    const routeProductId = this.route.snapshot.queryParamMap.get("productId");
     if (routeProductId) {
       this.state.filters.update((f) => ({ ...f, productId: routeProductId }));
     }
   }
 
   isOwner(): boolean {
-    return this.auth.user()?.role === 'OWNER';
+    return this.auth.user()?.role === "OWNER";
   }
 
   onFiltersChange(filters: InventoryFilters): void {
@@ -142,8 +158,8 @@ export class InventoryPage implements OnInit {
   openDetail(movement: StockMovementItem): void {
     this.dialog.open(StockMovementDetailDialogComponent, {
       data: movement,
-      width: '680px',
-      maxWidth: '92vw',
+      width: "680px",
+      maxWidth: "92vw",
     });
   }
 
@@ -153,19 +169,21 @@ export class InventoryPage implements OnInit {
         products: this.products(),
         preselectedProductId: this.state.filters().productId || undefined,
       },
-      width: '720px',
-      maxWidth: '92vw',
+      width: "720px",
+      maxWidth: "92vw",
     });
 
     const adjustment = await firstValueFrom(ref.afterClosed());
     if (!adjustment) return;
     try {
       await this.inventory.recordAdjustment(adjustment);
-      this.successMessage.set('Stock adjustment recorded successfully.');
-      setTimeout(() => this.successMessage.set(''), 4000);
+      this.successMessage.set("Stock adjustment recorded successfully.");
+      setTimeout(() => this.successMessage.set(""), 4000);
     } catch (err: unknown) {
-      this.errorMessage.set(err instanceof Error ? err.message : 'Failed to record adjustment.');
-      setTimeout(() => this.errorMessage.set(''), 5000);
+      this.errorMessage.set(
+        err instanceof Error ? err.message : "Failed to record adjustment.",
+      );
+      setTimeout(() => this.errorMessage.set(""), 5000);
     }
   }
 

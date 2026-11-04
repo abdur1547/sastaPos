@@ -87,7 +87,11 @@ export class SaleDetailRepository {
 
 function toHeader(row: SqliteRecord): SaleDetailHeader {
   const customerId = nullableText(row["customer_id"], "customer_id");
-  const status = oneOf(row["status"], ["IN_PROGRESS", "COMPLETED", "VOIDED"], "status");
+  const status = oneOf(
+    row["status"],
+    ["IN_PROGRESS", "COMPLETED", "VOIDED"],
+    "status",
+  );
   const { fbrStatus, fbrInvoiceId } = determineDetailFbrStatus(row);
   return {
     id: requiredText(row["id"], "id"),
@@ -106,7 +110,9 @@ function toHeader(row: SqliteRecord): SaleDetailHeader {
     customer: customerId
       ? {
           id: customerId,
-          name: nullableText(row["customer_name"], "customer_name") ?? "Unknown customer",
+          name:
+            nullableText(row["customer_name"], "customer_name") ??
+            "Unknown customer",
           phoneNumber: nullableText(row["customer_phone"], "customer_phone"),
         }
       : null,
@@ -117,7 +123,9 @@ function toHeader(row: SqliteRecord): SaleDetailHeader {
     voided:
       status === "VOIDED"
         ? {
-            reason: nullableText(row["void_reason"], "void_reason") ?? "No reason recorded",
+            reason:
+              nullableText(row["void_reason"], "void_reason") ??
+              "No reason recorded",
             at: nullableDate(row["voided_at"]),
             byName: nullableText(row["voided_by_name"], "voided_by_name"),
           }
@@ -131,7 +139,10 @@ function determineDetailFbrStatus(row: SqliteRecord): {
   fbrStatus: FbrPillStatus;
   fbrInvoiceId: string | null;
 } {
-  const docState = nullableText(row["fbr_document_state"], "fbr_document_state");
+  const docState = nullableText(
+    row["fbr_document_state"],
+    "fbr_document_state",
+  );
   const fbrInvoiceId = nullableText(row["fbr_invoice_id"], "fbr_invoice_id");
   const intentId = nullableText(row["fbr_intent_id"], "fbr_intent_id");
 
@@ -156,7 +167,10 @@ function determineDetailFbrStatus(row: SqliteRecord): {
 }
 
 function toItem(row: SqliteRecord): SaleDetailItem {
-  const lineSubtotal = requiredMoney(row["taxable_amount"], "sale_items.taxable_amount");
+  const lineSubtotal = requiredMoney(
+    row["taxable_amount"],
+    "sale_items.taxable_amount",
+  );
   const lineTotal = requiredMoney(row["line_total"], "sale_items.line_total");
   return {
     id: requiredText(row["id"], "sale_items.id"),
@@ -167,7 +181,10 @@ function toItem(row: SqliteRecord): SaleDetailItem {
     unitPrice: requiredMoney(row["unit_price"], "sale_items.unit_price"),
     taxRate: requiredDecimal(row["tax_rate"], "sale_items.tax_rate"),
     lineSubtotal,
-    taxAmount: fromScaled(toScaled(lineTotal, 2) - toScaled(lineSubtotal, 2), 2),
+    taxAmount: fromScaled(
+      toScaled(lineTotal, 2) - toScaled(lineSubtotal, 2),
+      2,
+    ),
     lineTotal,
   };
 }
@@ -177,7 +194,10 @@ function toPayment(row: SqliteRecord): SaleDetailPayment {
     id: requiredText(row["id"], "payments.id"),
     amount: requiredMoney(row["amount"], "payments.amount"),
     method: oneOf(row["method"], ["CASH", "BANK", "CREDIT"], "payments.method"),
-    referenceNumber: nullableText(row["reference_number"], "payments.reference_number"),
+    referenceNumber: nullableText(
+      row["reference_number"],
+      "payments.reference_number",
+    ),
     description: nullableText(row["description"], "payments.description"),
     createdAt: nullableDate(row["date_created"]),
   };
@@ -189,9 +209,18 @@ function toMovement(row: SqliteRecord): SaleStockMovement {
     type: requiredText(row["type"], "stock_movements.type"),
     productName: nullableText(row["product_name"], "products.name"),
     quantity: requiredDecimal(row["quantity"], "stock_movements.quantity"),
-    quantityBefore: requiredDecimal(row["quantity_before"], "stock_movements.quantity_before"),
-    quantityAfter: requiredDecimal(row["quantity_after"], "stock_movements.quantity_after"),
-    description: nullableText(row["description"], "stock_movements.description"),
+    quantityBefore: requiredDecimal(
+      row["quantity_before"],
+      "stock_movements.quantity_before",
+    ),
+    quantityAfter: requiredDecimal(
+      row["quantity_after"],
+      "stock_movements.quantity_after",
+    ),
+    description: nullableText(
+      row["description"],
+      "stock_movements.description",
+    ),
     createdAt: nullableDate(row["date_created"]),
   };
 }
@@ -199,7 +228,11 @@ function toMovement(row: SqliteRecord): SaleStockMovement {
 function toLedgerEntry(row: SqliteRecord): SaleLedgerEntry {
   return {
     id: requiredText(row["id"], "ledger_entries.id"),
-    direction: oneOf(row["direction"], ["DEBIT", "CREDIT"], "ledger_entries.direction"),
+    direction: oneOf(
+      row["direction"],
+      ["DEBIT", "CREDIT"],
+      "ledger_entries.direction",
+    ),
     type: requiredText(row["type"], "ledger_entries.type"),
     amount: requiredMoney(row["amount"], "ledger_entries.amount"),
     description: nullableText(row["description"], "ledger_entries.description"),

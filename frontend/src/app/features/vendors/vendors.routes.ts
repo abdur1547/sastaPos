@@ -32,4 +32,3 @@ export const VENDOR_ROUTES: Routes = [
     title: "Edit Vendor | Counter",
   },
 ];
-

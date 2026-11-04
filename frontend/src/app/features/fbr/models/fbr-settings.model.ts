@@ -1,9 +1,6 @@
 export type FbrRegistrationStatus = "UNREGISTERED" | "REGISTERED";
 export type FbrOnboardingStatus =
-  | "NOT_STARTED"
-  | "IN_PROGRESS"
-  | "COMPLETED"
-  | "ACTIVATED";
+  "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "ACTIVATED";
 
 export interface StoreFbrSettings {
   readonly id: string;
@@ -53,4 +50,3 @@ export interface FbrReadiness {
   readonly overallReady: boolean;
   readonly actionableItems: readonly string[];
 }
-

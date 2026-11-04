@@ -41,7 +41,10 @@ describe("CustomerLedgerRepository", () => {
 
   it("scopes to the customer in the store, newest first, with a running balance and paging", () => {
     repository
-      .watchPage(BASE_QUERY, DEFAULT_LEDGER_SORT, { pageIndex: 2, pageSize: 25 })
+      .watchPage(BASE_QUERY, DEFAULT_LEDGER_SORT, {
+        pageIndex: 2,
+        pageSize: 25,
+      })
       .subscribe();
 
     const [sql, parameters] = watch.mock.calls[0];
@@ -100,14 +103,24 @@ describe("CustomerLedgerRepository", () => {
   });
 
   it.each([
-    ["debit", "CASE WHEN f.direction = 'DEBIT' THEN f.amount_cents END DESC NULLS LAST"],
-    ["credit", "CASE WHEN f.direction = 'CREDIT' THEN f.amount_cents END DESC NULLS LAST"],
+    [
+      "debit",
+      "CASE WHEN f.direction = 'DEBIT' THEN f.amount_cents END DESC NULLS LAST",
+    ],
+    [
+      "credit",
+      "CASE WHEN f.direction = 'CREDIT' THEN f.amount_cents END DESC NULLS LAST",
+    ],
     ["balance", "f.balance_cents DESC NULLS LAST"],
     ["type", "f.type COLLATE NOCASE DESC NULLS LAST"],
     ["description", "f.description COLLATE NOCASE DESC NULLS LAST"],
   ] as const)("sorts by %s", (field, order) => {
     repository
-      .watchPage(BASE_QUERY, { field, direction: "desc" }, { pageIndex: 0, pageSize: 10 })
+      .watchPage(
+        BASE_QUERY,
+        { field, direction: "desc" },
+        { pageIndex: 0, pageSize: 10 },
+      )
       .subscribe();
     expect(watch.mock.calls[0][0]).toContain(`ORDER BY ${order}, f.seq DESC`);
   });
@@ -135,7 +148,10 @@ describe("CustomerLedgerRepository", () => {
     );
 
     const page = await firstValueFrom(
-      repository.watchPage(BASE_QUERY, DEFAULT_LEDGER_SORT, { pageIndex: 0, pageSize: 10 }),
+      repository.watchPage(BASE_QUERY, DEFAULT_LEDGER_SORT, {
+        pageIndex: 0,
+        pageSize: 10,
+      }),
     );
 
     expect(page).toEqual({
@@ -162,18 +178,36 @@ describe("CustomerLedgerRepository", () => {
 
   it("returns an empty page when nothing matches", async () => {
     const page = await firstValueFrom(
-      repository.watchPage(BASE_QUERY, DEFAULT_LEDGER_SORT, { pageIndex: 0, pageSize: 10 }),
+      repository.watchPage(BASE_QUERY, DEFAULT_LEDGER_SORT, {
+        pageIndex: 0,
+        pageSize: 10,
+      }),
     );
-    expect(page).toEqual({ items: [], total: 0, totalDebit: "0.00", totalCredit: "0.00" });
+    expect(page).toEqual({
+      items: [],
+      total: 0,
+      totalDebit: "0.00",
+      totalCredit: "0.00",
+    });
   });
 
   it("rejects corrupt local rows", async () => {
     watch.mockReturnValue(
-      of([{ id: "entry", direction: "SIDEWAYS", date_created: "2026-03-01", balance_cents: 0 }]),
+      of([
+        {
+          id: "entry",
+          direction: "SIDEWAYS",
+          date_created: "2026-03-01",
+          balance_cents: 0,
+        },
+      ]),
     );
     await expect(
       firstValueFrom(
-        repository.watchPage(BASE_QUERY, DEFAULT_LEDGER_SORT, { pageIndex: 0, pageSize: 10 }),
+        repository.watchPage(BASE_QUERY, DEFAULT_LEDGER_SORT, {
+          pageIndex: 0,
+          pageSize: 10,
+        }),
       ),
     ).rejects.toBeInstanceOf(CustomerPersistenceError);
   });

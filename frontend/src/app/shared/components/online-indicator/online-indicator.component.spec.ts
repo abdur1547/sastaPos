@@ -10,7 +10,9 @@ describe("OnlineIndicatorComponent", () => {
   const checkingSignal = signal(false);
   const backendOnlineSignal = signal(true);
   const powersyncOnlineSignal = signal(true);
-  const lastCheckedSignal = signal<Date | null>(new Date("2026-11-04T12:00:00Z"));
+  const lastCheckedSignal = signal<Date | null>(
+    new Date("2026-11-04T12:00:00Z"),
+  );
   const checkOnlineMock = jest.fn();
 
   beforeEach(async () => {
@@ -43,7 +45,8 @@ describe("OnlineIndicatorComponent", () => {
   });
 
   it("renders online state with green badge and appropriate text", () => {
-    const button: HTMLButtonElement = fixture.nativeElement.querySelector("button");
+    const button: HTMLButtonElement =
+      fixture.nativeElement.querySelector("button");
     expect(button.classList.contains("is-online")).toBe(true);
     expect(button.classList.contains("is-offline")).toBe(false);
     expect(button.textContent).toContain("Online");
@@ -56,7 +59,8 @@ describe("OnlineIndicatorComponent", () => {
     powersyncOnlineSignal.set(true);
     fixture.detectChanges();
 
-    const button: HTMLButtonElement = fixture.nativeElement.querySelector("button");
+    const button: HTMLButtonElement =
+      fixture.nativeElement.querySelector("button");
     expect(button.classList.contains("is-online")).toBe(false);
     expect(button.classList.contains("is-offline")).toBe(true);
     expect(button.textContent).toContain("Offline");
@@ -72,7 +76,8 @@ describe("OnlineIndicatorComponent", () => {
   });
 
   it("triggers checkOnline on click", () => {
-    const button: HTMLButtonElement = fixture.nativeElement.querySelector("button");
+    const button: HTMLButtonElement =
+      fixture.nativeElement.querySelector("button");
     button.click();
     expect(checkOnlineMock).toHaveBeenCalledTimes(1);
   });

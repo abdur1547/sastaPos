@@ -62,7 +62,7 @@ import { OnboardingApiService, optionalText } from "./onboarding-api.service";
     ProductTableComponent,
   ],
   templateUrl: "./onboarding.page.html",
-  styleUrl: "./onboarding.page.scss",
+  host: { class: "block" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OnboardingPage implements OnInit {

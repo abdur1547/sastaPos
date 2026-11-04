@@ -1,17 +1,24 @@
-<div class="pending-bills">
-  <p class="label">Pending bills</p>
+<div class="pending-bills flex items-center gap-3">
+  <p
+    class="label m-0 text-ink-muted text-[11px] font-extrabold tracking-[0.08em] uppercase whitespace-nowrap"
+  >
+    Pending bills
+  </p>
   @if (bills().length) {
-    <mat-chip-set aria-label="Pending bills">
+    <mat-chip-set class="flex-1" aria-label="Pending bills">
       @for (bill of bills(); track bill.id) {
-        <mat-chip (click)="resumed.emit(bill.id)" (removed)="removed.emit(bill.id)">
+        <mat-chip
+          (click)="resumed.emit(bill.id)"
+          (removed)="removed.emit(bill.id)"
+        >
           {{ bill.label }}
           <button matChipRemove aria-label="Delete pending bill">
-            <span class="material-icons">close</span>
+            <span class="material-icons text-[16px]">close</span>
           </button>
         </mat-chip>
       }
     </mat-chip-set>
   } @else {
-    <p class="empty">No pending bills</p>
+    <p class="empty m-0 text-ink-muted text-[13px]">No pending bills</p>
   }
 </div>

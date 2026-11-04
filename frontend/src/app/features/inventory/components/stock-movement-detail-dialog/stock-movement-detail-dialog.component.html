@@ -9,7 +9,9 @@
       <h3 class="product-name">{{ movement.productName }}</h3>
       <span class="product-code">
         {{ movement.productSku ?? movement.productPctCode }}
-        @if (movement.productBarcode) { &bull; Barcode: {{ movement.productBarcode }} }
+        @if (movement.productBarcode) {
+          &bull; Barcode: {{ movement.productBarcode }}
+        }
       </span>
     </div>
     <span
@@ -24,7 +26,7 @@
   <div class="details-grid">
     <div class="detail-item">
       <span class="label">Posting time</span>
-      <span class="val">{{ movement.occurredAt | date: 'medium' }}</span>
+      <span class="val">{{ movement.occurredAt | date: "medium" }}</span>
     </div>
 
     <div class="detail-item">
@@ -35,15 +37,19 @@
     <div class="detail-item">
       <span class="label">Stock quantity change</span>
       <span class="val font-bold">
-        {{ movement.direction === 'IN' ? '+' : '-' }}{{ movement.quantity }} {{ movement.unitCode }}
-        <span class="hint">({{ movement.quantityBefore }} &rarr; {{ movement.quantityAfter }})</span>
+        {{ movement.direction === "IN" ? "+" : "-" }}{{ movement.quantity }}
+        {{ movement.unitCode }}
+        <span class="hint"
+          >({{ movement.quantityBefore }} &rarr;
+          {{ movement.quantityAfter }})</span
+        >
       </span>
     </div>
 
     <div class="detail-item">
       <span class="label">Unit cost</span>
       <span class="val">
-        @if (movement.costStatus === 'UNKNOWN') {
+        @if (movement.costStatus === "UNKNOWN") {
           <span class="badge-unknown">UNKNOWN</span>
         } @else if (movement.unitCost) {
           Rs {{ movement.unitCost }}
@@ -67,7 +73,11 @@
     <div class="detail-item">
       <span class="label">Carrying value after</span>
       <span class="val">
-        {{ movement.inventoryValueAfter ? 'Rs ' + movement.inventoryValueAfter : '—' }}
+        {{
+          movement.inventoryValueAfter
+            ? "Rs " + movement.inventoryValueAfter
+            : "—"
+        }}
       </span>
     </div>
 
@@ -75,7 +85,9 @@
       <span class="label">Source document</span>
       <span class="val">
         @if (movement.sourceInvoiceNumber) {
-          <strong>{{ movement.sourceInvoiceNumber }}</strong> ({{ movement.sourceType }})
+          <strong>{{ movement.sourceInvoiceNumber }}</strong> ({{
+            movement.sourceType
+          }})
         } @else {
           {{ movement.sourceType }}
         }
@@ -84,12 +96,12 @@
 
     <div class="detail-item">
       <span class="label">Customer / Vendor</span>
-      <span class="val">{{ movement.partyName ?? '—' }}</span>
+      <span class="val">{{ movement.partyName ?? "—" }}</span>
     </div>
 
     <div class="detail-item">
       <span class="label">Staff member</span>
-      <span class="val">{{ movement.staffName ?? '—' }}</span>
+      <span class="val">{{ movement.staffName ?? "—" }}</span>
     </div>
 
     <div class="detail-item">
@@ -118,4 +130,3 @@
 <mat-dialog-actions align="end" class="dialog-actions">
   <button mat-button type="button" (click)="close()">Close</button>
 </mat-dialog-actions>
-

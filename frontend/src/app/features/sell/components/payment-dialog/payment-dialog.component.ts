@@ -55,7 +55,6 @@ export interface PaymentDialogResult {
     MatSelectModule,
   ],
   templateUrl: "./payment-dialog.component.html",
-  styleUrl: "./payment-dialog.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PaymentDialogComponent {

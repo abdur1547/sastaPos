@@ -1,13 +1,13 @@
-<div class="sell-page">
+<div class="sell-page grid gap-5 max-w-[960px] mx-auto">
   <app-pending-bills-bar
-    class="section"
+    class="section block"
     [bills]="pendingBills()"
     (resumed)="onResumeBill($event)"
     (removed)="onRemoveBill($event)"
   />
 
   <app-customer-toolbar
-    class="section"
+    class="section block"
     [customers]="customers()"
     [customer]="store.customer()"
     (customerSelected)="onCustomerSelected($event)"
@@ -16,7 +16,7 @@
   />
 
   <app-product-toolbar
-    class="section"
+    class="section block"
     [products]="products()"
     (productSelected)="store.addProduct($event)"
     (addProduct)="onAddProduct()"
@@ -24,7 +24,7 @@
   />
 
   @if (development) {
-  <section class="section">
+  <section class="section block">
     <h2 class="text-sm font-bold">Simulated scanner (dev)</h2>
     <p class="mb-3 text-sm">
       No physical device connected. Scans add exact barcode matches anywhere on
@@ -57,14 +57,14 @@
   }
 
   <app-sale-items-table
-    class="section"
+    class="section block"
     [lines]="store.lines"
     [priced]="store.totals().lines"
     (removeItem)="store.removeProduct($event)"
   />
 
   <app-sale-summary
-    class="section"
+    class="section block"
     [itemCount]="store.items().length"
     [totalQuantity]="store.totalQuantity()"
     [subtotal]="store.totals().subtotal"
@@ -75,7 +75,7 @@
   />
 
   <app-sale-actions
-    class="section"
+    class="section block"
     [canSave]="canSubmit()"
     [canPay]="canSubmit()"
     (addToPending)="onAddToPending()"

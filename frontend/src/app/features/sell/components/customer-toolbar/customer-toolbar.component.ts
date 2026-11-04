@@ -31,7 +31,6 @@ import { SellCustomer } from "../../models/sell.model";
     MatInputModule,
   ],
   templateUrl: "./customer-toolbar.component.html",
-  styleUrl: "./customer-toolbar.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomerToolbarComponent {

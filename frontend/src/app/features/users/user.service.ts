@@ -1,22 +1,12 @@
 import { Injectable, inject } from "@angular/core";
-import {
-  BehaviorSubject,
-  Observable,
-  from,
-  map,
-  switchMap,
-} from "rxjs";
+import { BehaviorSubject, Observable, from, map, switchMap } from "rxjs";
 
 import { AuthService } from "../../core/auth/auth.service";
 import { CreateUserInput, UpdateUserInput } from "./user-input.model";
 import { UserValidationError } from "./user.errors";
 import { UserRepository } from "./user.repository";
 import { User } from "./user.model";
-import {
-  UserFilters,
-  UserPage,
-  UserPageRequest,
-} from "./user-query.model";
+import { UserFilters, UserPage, UserPageRequest } from "./user-query.model";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

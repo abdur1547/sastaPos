@@ -42,4 +42,3 @@ export interface VendorPageRequest {
   readonly pageIndex: number;
   readonly pageSize: number;
 }
-

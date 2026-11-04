@@ -10,7 +10,9 @@ export function toSqliteUtc(date: Date): string {
 }
 
 /** Parses either `sold_at` shape; zone-less values are UTC. */
-export function parseSqlTimestamp(value: string | null | undefined): Date | null {
+export function parseSqlTimestamp(
+  value: string | null | undefined,
+): Date | null {
   if (!value) {
     return null;
   }
@@ -67,7 +69,11 @@ export function parseLocalDate(value: string): Date | null {
   if (!match) {
     return null;
   }
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  const date = new Date(
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3]),
+  );
   return date.getMonth() === Number(match[2]) - 1 ? date : null;
 }
 

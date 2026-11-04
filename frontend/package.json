@@ -14,11 +14,10 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "test:scripts": "node --test scripts/tests/*.test.mjs",
-    "lint": "yarn lint:eslint && yarn lint:scss",
+    "lint": "yarn lint:eslint",
     "lint:eslint": "eslint \"src/app/**/*.ts\" \"src/**/*.html\"",
-    "lint:scss": "stylelint \"src/**/*.scss\"",
-    "lint:fix": "prettier --write \"src/app/**/*.ts\" \"src/**/*.html\" \"src/**/*.scss\" && yarn lint:eslint --fix && yarn lint:scss --fix",
-    "prettier": "prettier --write \"src/app/**/*.{js,json,css,scss,less,md,ts,html,component.html}\"",
+    "lint:fix": "prettier --write \"src/app/**/*.ts\" \"src/**/*.html\" \"src/**/*.css\" && yarn lint:eslint --fix",
+    "prettier": "prettier --write \"src/app/**/*.{js,json,css,less,md,ts,html,component.html}\"",
     "clean:db": "node scripts/clean-db.mjs",
     "e2e": "playwright test",
     "tauri": "tauri",
@@ -81,8 +80,6 @@
     "postcss": "^8.5.26",
     "prettier": "^3.9.6",
     "source-map-explorer": "^2.5.3",
-    "stylelint": "^17.16.0",
-    "stylelint-config-standard-scss": "^17.0.0",
     "ts-node": "~10.9.2",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.71.2"
@@ -94,10 +91,6 @@
     "src/app/**/*.{ts,html}": [
       "eslint --fix",
       "prettier --write"
-    ],
-    "*.scss": [
-      "prettier --write",
-      "stylelint --fix"
     ]
   }
 }

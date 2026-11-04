@@ -1,7 +1,11 @@
 <ng-template #sortHeader let-field="field" let-label="label">
   <button type="button" class="sort-button" (click)="toggleSort(field)">
     {{ label }}
-    <mat-icon class="sort-icon" [class.is-active]="sort().field === field" aria-hidden="true">
+    <mat-icon
+      class="sort-icon"
+      [class.is-active]="sort().field === field"
+      aria-hidden="true"
+    >
       {{ sortIcon(field) }}
     </mat-icon>
   </button>
@@ -16,27 +20,65 @@
     <thead>
       <tr>
         <th [attr.aria-sort]="ariaSort('occurredAt')">
-          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'occurredAt', label: 'Posting time' }" />
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'occurredAt', label: 'Posting time' }
+            "
+          />
         </th>
         <th [attr.aria-sort]="ariaSort('productName')">
-          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'productName', label: 'Product' }" />
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'productName', label: 'Product' }
+            "
+          />
         </th>
         <th [attr.aria-sort]="ariaSort('type')">
-          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'type', label: 'Movement label' }" />
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'type', label: 'Movement label' }
+            "
+          />
         </th>
         <th class="col-number">Qty In</th>
         <th class="col-number">Qty Out</th>
         <th class="col-number" [attr.aria-sort]="ariaSort('quantityAfter')">
-          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'quantityAfter', label: 'Stock balance' }" />
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'quantityAfter', label: 'Stock balance' }
+            "
+          />
         </th>
         <th class="col-number" [attr.aria-sort]="ariaSort('unitCost')">
-          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'unitCost', label: 'Unit cost' }" />
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'unitCost', label: 'Unit cost' }
+            "
+          />
         </th>
         <th class="col-number" [attr.aria-sort]="ariaSort('valueChange')">
-          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'valueChange', label: 'Value change' }" />
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'valueChange', label: 'Value change' }
+            "
+          />
         </th>
-        <th class="col-number" [attr.aria-sort]="ariaSort('inventoryValueAfter')">
-          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'inventoryValueAfter', label: 'Value after' }" />
+        <th
+          class="col-number"
+          [attr.aria-sort]="ariaSort('inventoryValueAfter')"
+        >
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'inventoryValueAfter', label: 'Value after' }
+            "
+          />
         </th>
         <th>Source / Ref</th>
         <th>Customer / Vendor</th>
@@ -57,14 +99,18 @@
           (keydown.space)="$event.preventDefault(); selectMovement.emit(m)"
         >
           <td>
-            <span class="primary">{{ m.occurredAt | date: 'mediumDate' }}</span>
-            <span class="secondary">{{ m.occurredAt | date: 'shortTime' }}</span>
+            <span class="primary">{{ m.occurredAt | date: "mediumDate" }}</span>
+            <span class="secondary">{{
+              m.occurredAt | date: "shortTime"
+            }}</span>
           </td>
           <td>
             <span class="primary font-bold">{{ m.productName }}</span>
             <span class="secondary">
               {{ m.productSku ?? m.productPctCode }}
-              @if (m.productBarcode) { &bull; {{ m.productBarcode }} }
+              @if (m.productBarcode) {
+                &bull; {{ m.productBarcode }}
+              }
             </span>
           </td>
           <td>
@@ -91,11 +137,13 @@
             }
           </td>
           <td class="col-number">
-            <span class="primary font-bold">{{ m.quantityAfter }} {{ m.unitCode }}</span>
+            <span class="primary font-bold"
+              >{{ m.quantityAfter }} {{ m.unitCode }}</span
+            >
             <span class="secondary">from {{ m.quantityBefore }}</span>
           </td>
           <td class="col-number">
-            @if (m.costStatus === 'UNKNOWN') {
+            @if (m.costStatus === "UNKNOWN") {
               <span class="pill pill-unknown">UNKNOWN</span>
             } @else if (m.unitCost) {
               <span>Rs {{ m.unitCost }}</span>
@@ -105,8 +153,15 @@
           </td>
           <td class="col-number font-bold">
             @if (m.valueChange) {
-              <span [class.val-in]="!m.valueChange.startsWith('-')" [class.val-out]="m.valueChange.startsWith('-')">
-                {{ m.valueChange.startsWith('-') ? '-Rs ' + m.valueChange.slice(1) : '+Rs ' + m.valueChange }}
+              <span
+                [class.val-in]="!m.valueChange.startsWith('-')"
+                [class.val-out]="m.valueChange.startsWith('-')"
+              >
+                {{
+                  m.valueChange.startsWith("-")
+                    ? "-Rs " + m.valueChange.slice(1)
+                    : "+Rs " + m.valueChange
+                }}
               </span>
             } @else {
               <span class="muted">—</span>
@@ -126,8 +181,8 @@
               <span class="muted">{{ m.sourceType }}</span>
             }
           </td>
-          <td>{{ m.partyName ?? '—' }}</td>
-          <td>{{ m.staffName ?? '—' }}</td>
+          <td>{{ m.partyName ?? "—" }}</td>
+          <td>{{ m.staffName ?? "—" }}</td>
           <td class="col-desc" [title]="m.description">{{ m.description }}</td>
           <td>
             @if (m.isReversal) {
@@ -146,7 +201,9 @@
             <td [attr.colspan]="columnCount">
               <mat-icon>warehouse</mat-icon>
               <span>No stock movements match the current filters.</span>
-              <span class="secondary">Try expanding the date range or resetting filters.</span>
+              <span class="secondary"
+                >Try expanding the date range or resetting filters.</span
+              >
             </td>
           </tr>
         }
@@ -154,4 +211,3 @@
     </tbody>
   </table>
 </div>
-

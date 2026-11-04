@@ -10,7 +10,12 @@ import {
   signal,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { FormBuilder, FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
+import {
+  FormBuilder,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+} from "@angular/forms";
 import { provideNativeDateAdapter } from "@angular/material/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatButtonToggleModule } from "@angular/material/button-toggle";
@@ -52,17 +57,22 @@ export const DATE_PRESET_LABELS: Record<DatePreset, string> = {
     MatSelectModule,
   ],
   templateUrl: "./sale-register-filters.component.html",
-  styleUrl: "./sale-register-filters.component.scss",
+  host: { class: "block" },
   providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SaleRegisterFiltersComponent implements OnInit {
   /** Restores filters when returning to the register. */
-  readonly initialFilters = input<SaleRegisterFilters>(DEFAULT_SALE_REGISTER_FILTERS);
+  readonly initialFilters = input<SaleRegisterFilters>(
+    DEFAULT_SALE_REGISTER_FILTERS,
+  );
   readonly cashiers = input<readonly CashierOption[]>([]);
   readonly filtersChange = output<SaleRegisterFilters>();
 
-  protected readonly presets = Object.entries(DATE_PRESET_LABELS) as [DatePreset, string][];
+  protected readonly presets = Object.entries(DATE_PRESET_LABELS) as [
+    DatePreset,
+    string,
+  ][];
 
   private readonly formBuilder = inject(FormBuilder).nonNullable;
   protected readonly form = this.formBuilder.group({
@@ -75,9 +85,13 @@ export class SaleRegisterFiltersComponent implements OnInit {
     end: new FormControl<Date | null>(null),
   });
 
-  protected readonly filters = signal<SaleRegisterFilters>(DEFAULT_SALE_REGISTER_FILTERS);
+  protected readonly filters = signal<SaleRegisterFilters>(
+    DEFAULT_SALE_REGISTER_FILTERS,
+  );
 
-  protected readonly isCustom = computed(() => this.filters().datePreset === "custom");
+  protected readonly isCustom = computed(
+    () => this.filters().datePreset === "custom",
+  );
 
   /** Search is not counted: it is visible in its own field. */
   protected readonly activeFilterCount = computed(() => {
@@ -104,7 +118,10 @@ export class SaleRegisterFiltersComponent implements OnInit {
     this.customRange.valueChanges
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(({ start, end }) =>
-        this.form.patchValue({ customFrom: toDateText(start), customTo: toDateText(end) }),
+        this.form.patchValue({
+          customFrom: toDateText(start),
+          customTo: toDateText(end),
+        }),
       );
   }
 

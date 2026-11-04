@@ -292,11 +292,19 @@ export class VendorRepository {
       where.push("CAST(v.account_balance AS REAL) = 0");
     }
 
-    if (filters.minBalance !== null && filters.minBalance !== undefined && filters.minBalance !== "") {
+    if (
+      filters.minBalance !== null &&
+      filters.minBalance !== undefined &&
+      filters.minBalance !== ""
+    ) {
       where.push("CAST(v.account_balance AS REAL) >= CAST(? AS REAL)");
       parameters.push(filters.minBalance);
     }
-    if (filters.maxBalance !== null && filters.maxBalance !== undefined && filters.maxBalance !== "") {
+    if (
+      filters.maxBalance !== null &&
+      filters.maxBalance !== undefined &&
+      filters.maxBalance !== ""
+    ) {
       where.push("CAST(v.account_balance AS REAL) <= CAST(? AS REAL)");
       parameters.push(filters.maxBalance);
     }
@@ -436,4 +444,3 @@ function requiredBalance(value: SqliteValue, column: string): string {
   }
   return value;
 }
-

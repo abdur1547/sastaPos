@@ -110,7 +110,8 @@ export function integerToWords(num: bigint): string {
  *      "0"       -> "Zero Rupees"
  */
 export function currencyToWords(amountStr: string | number): string {
-  const normalized = typeof amountStr === "number" ? amountStr.toFixed(2) : amountStr.trim();
+  const normalized =
+    typeof amountStr === "number" ? amountStr.toFixed(2) : amountStr.trim();
   const isNegative = normalized.startsWith("-");
   const clean = isNegative ? normalized.slice(1) : normalized;
   const [wholeStr, fractionStr = ""] = clean.split(".");
@@ -138,7 +139,12 @@ export function currencyToWords(amountStr: string | number): string {
  */
 export function vendorBalanceInWords(balanceStr: string): string {
   const normalized = balanceStr.trim();
-  if (!normalized || normalized === "0" || normalized === "0.0" || normalized === "0.00") {
+  if (
+    !normalized ||
+    normalized === "0" ||
+    normalized === "0.0" ||
+    normalized === "0.00"
+  ) {
     return "Account is settled (Zero Rupees)";
   }
 
@@ -158,7 +164,12 @@ export function vendorBalanceInWords(balanceStr: string): string {
  */
 export function customerBalanceInWords(balanceStr: string): string {
   const normalized = balanceStr.trim();
-  if (!normalized || normalized === "0" || normalized === "0.0" || normalized === "0.00") {
+  if (
+    !normalized ||
+    normalized === "0" ||
+    normalized === "0.0" ||
+    normalized === "0.00"
+  ) {
     return "Account is settled (Zero Rupees)";
   }
 
@@ -169,4 +180,3 @@ export function customerBalanceInWords(balanceStr: string): string {
 
   return `Customer owes store ${currencyToWords(normalized)}`;
 }
-

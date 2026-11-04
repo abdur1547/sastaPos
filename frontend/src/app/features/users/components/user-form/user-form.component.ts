@@ -45,7 +45,7 @@ const MAX_PASSWORD = 72;
     FormAlertComponent,
   ],
   templateUrl: "./user-form.component.html",
-  styleUrl: "./user-form.component.scss",
+  host: { class: "block" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserFormComponent {

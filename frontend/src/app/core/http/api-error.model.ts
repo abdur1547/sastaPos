@@ -15,7 +15,8 @@ export interface ApiErrorResponse {
   readonly fieldErrors?: readonly ApiFieldError[];
 }
 
-export type ApiErrorKind = 'network' | 'unauthorized' | 'validation' | 'server' | 'unknown';
+export type ApiErrorKind =
+  "network" | "unauthorized" | "validation" | "server" | "unknown";
 
 /** Normalised error thrown by every API service. */
 export class ApiError extends Error {
@@ -27,10 +28,10 @@ export class ApiError extends Error {
     readonly fieldErrors: readonly ApiFieldError[] = [],
   ) {
     super(message);
-    this.name = 'ApiError';
+    this.name = "ApiError";
   }
 
   get isNetworkError(): boolean {
-    return this.kind === 'network';
+    return this.kind === "network";
   }
 }

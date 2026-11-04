@@ -12,7 +12,6 @@ import { PendingBill } from "../../models/sell.model";
   selector: "app-pending-bills-bar",
   imports: [MatChipsModule],
   templateUrl: "./pending-bills-bar.component.html",
-  styleUrl: "./pending-bills-bar.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PendingBillsBarComponent {

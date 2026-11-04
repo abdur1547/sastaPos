@@ -30,7 +30,7 @@ import { DEFAULT_USER_FILTERS, UserFilters } from "../../user-query.model";
     MatSelectModule,
   ],
   templateUrl: "./user-filters.component.html",
-  styleUrl: "./user-filters.component.scss",
+  host: { class: "block" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserFiltersComponent {
@@ -61,7 +61,8 @@ export class UserFiltersComponent {
 
   protected toggleSortDirection(): void {
     this.form.patchValue({
-      sortDirection: this.form.controls.sortDirection.value === "asc" ? "desc" : "asc",
+      sortDirection:
+        this.form.controls.sortDirection.value === "asc" ? "desc" : "asc",
     });
   }
 

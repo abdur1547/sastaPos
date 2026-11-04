@@ -1,276 +1,405 @@
-<a class="back-link" routerLink="/sales">
-  <mat-icon>arrow_back</mat-icon>
+<a
+  class="back-link inline-flex items-center self-start gap-1 text-ink-muted font-bold no-underline hover:text-ink-strong"
+  routerLink="/sales"
+>
+  <mat-icon class="w-[18px] h-[18px] text-[18px]">arrow_back</mat-icon>
   Sales register
 </a>
 
-@switch (state().status) {
-  @case ('loading') {
-    <mat-progress-bar mode="indeterminate" />
-  }
-  @case ('missing') {
-    <section class="card empty-state">
-      <mat-icon>search_off</mat-icon>
-      <h2>Sale not found</h2>
-      <p>It may belong to another store or has not synced to this device yet.</p>
-    </section>
-  }
-  @case ('error') {
-    <p class="load-error" role="alert">{{ $any(state()).message }}</p>
-  }
+@switch (state().status) { @case ('loading') {
+<mat-progress-bar mode="indeterminate" />
+} @case ('missing') {
+<section
+  class="card empty-state p-5 border border-border-subtle rounded-lg bg-white grid justify-items-center gap-1 py-12 px-5 text-ink-muted text-center"
+>
+  <mat-icon class="w-10 h-10 text-[40px]">search_off</mat-icon>
+  <h2 class="m-0 mb-3 text-ink-strong text-base font-extrabold">
+    Sale not found
+  </h2>
+  <p>It may belong to another store or has not synced to this device yet.</p>
+</section>
+} @case ('error') {
+<p class="load-error m-0 text-accent-coral font-bold" role="alert">
+  {{ $any(state()).message }}
+</p>
+} } @if (sale(); as detail) { @let header = detail.header;
+
+<header class="doc-header flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <p
+      class="section-label m-0 mb-2.5 text-accent-amber text-xs font-extrabold tracking-wider uppercase"
+    >
+      Sale record
+    </p>
+    <h1
+      class="flex flex-wrap items-center gap-3 m-0 text-ink-strong font-display text-4xl leading-tight"
+    >
+      {{ header.invoiceNumber }} @if (header.status === 'VOIDED') {
+      <span class="status-chip is-voided">Voided</span>
+      } @else {
+      <span class="status-chip is-completed">Completed</span>
+      } @if (header.fbrStatus) {
+      <span
+        class="status-chip is-fbr"
+        [class.is-fbr-accepted]="header.fbrStatus === 'FISCAL_ACCEPTED'"
+        [class.is-fbr-attention]="header.fbrStatus === 'NEEDS_ATTENTION'"
+        [class.is-fbr-pending]="header.fbrStatus === 'PENDING_UPLOAD'"
+      >
+        @switch (header.fbrStatus) { @case ('FISCAL_ACCEPTED') { Fiscal Accepted
+        } @case ('NEEDS_ATTENTION') { Needs Attention } @case ('PENDING_UPLOAD')
+        { Pending Upload } }
+      </span>
+      }
+    </h1>
+    <p class="subtitle mt-2 text-ink-muted text-base">
+      {{ header.soldAt | date: 'EEEE, d MMMM y, h:mm a' }} · {{ itemCount() }}
+      item{{ itemCount() === 1 ? '' : 's' }}
+    </p>
+  </div>
+
+  <div class="actions flex gap-2">
+    @if (header.status !== 'VOIDED') {
+    <span
+      [matTooltip]="voidDecision()?.allowed ? '' : $any(voidDecision()).reason"
+      matTooltipPosition="below"
+    >
+      <button
+        type="button"
+        class="danger-button inline-flex items-center gap-1.5 min-h-10 px-4 rounded-lg font-extrabold cursor-pointer border-0 bg-accent-coral text-white disabled:bg-slate-200 disabled:text-ink-muted disabled:cursor-not-allowed"
+        [disabled]="!voidDecision()?.allowed || voiding()"
+        (click)="openVoidDialog()"
+      >
+        <mat-icon class="w-[18px] h-[18px] text-[18px]">block</mat-icon>
+        Void sale
+      </button>
+    </span>
+    }
+  </div>
+</header>
+
+@if (header.voided; as voided) {
+<section class="void-banner" role="status">
+  <mat-icon>block</mat-icon>
+  <div>
+    <strong>This sale was voided</strong>
+    <span>
+      {{ voided.at ? (voided.at | date: 'medium') : 'Date unknown' }} @if
+      (voided.byName) { by {{ voided.byName }} }
+    </span>
+    <span class="void-reason">“{{ voided.reason }}”</span>
+    <span class="hint text-ink-muted text-xs font-normal"
+      >Stock and customer balances were reversed by the entries in the audit
+      trail below.</span
+    >
+  </div>
+</section>
 }
 
-@if (sale(); as detail) {
-  @let header = detail.header;
-
-  <header class="doc-header">
-    <div>
-      <p class="section-label">Sale record</p>
-      <h1>
-        {{ header.invoiceNumber }}
-        @if (header.status === 'VOIDED') {
-          <span class="status-chip is-voided">Voided</span>
-        } @else {
-          <span class="status-chip is-completed">Completed</span>
-        }
-        @if (header.fbrStatus) {
-          <span
-            class="status-chip is-fbr"
-            [class.is-fbr-accepted]="header.fbrStatus === 'FISCAL_ACCEPTED'"
-            [class.is-fbr-attention]="header.fbrStatus === 'NEEDS_ATTENTION'"
-            [class.is-fbr-pending]="header.fbrStatus === 'PENDING_UPLOAD'"
-          >
-            @switch (header.fbrStatus) {
-              @case ('FISCAL_ACCEPTED') { Fiscal Accepted }
-              @case ('NEEDS_ATTENTION') { Needs Attention }
-              @case ('PENDING_UPLOAD') { Pending Upload }
-            }
-          </span>
-        }
-      </h1>
-      <p class="subtitle">
-        {{ header.soldAt | date: 'EEEE, d MMMM y, h:mm a' }} · {{ itemCount() }} item{{ itemCount() === 1 ? '' : 's' }}
-      </p>
-    </div>
-
-    <div class="actions">
-      @if (header.status !== 'VOIDED') {
-        <span [matTooltip]="voidDecision()?.allowed ? '' : $any(voidDecision()).reason" matTooltipPosition="below">
-          <button
-            type="button"
-            class="danger-button"
-            [disabled]="!voidDecision()?.allowed || voiding()"
-            (click)="openVoidDialog()"
-          >
-            <mat-icon>block</mat-icon>
-            Void sale
-          </button>
-        </span>
-      }
-    </div>
-  </header>
-
-  @if (header.voided; as voided) {
-    <section class="void-banner" role="status">
-      <mat-icon>block</mat-icon>
-      <div>
-        <strong>This sale was voided</strong>
-        <span>
-          {{ voided.at ? (voided.at | date: 'medium') : 'Date unknown' }}
-          @if (voided.byName) { by {{ voided.byName }} }
-        </span>
-        <span class="void-reason">“{{ voided.reason }}”</span>
-        <span class="hint">Stock and customer balances were reversed by the entries in the audit trail below.</span>
-      </div>
-    </section>
+<section
+  class="card overview p-5 border border-border-subtle rounded-lg bg-white grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4"
+  aria-label="Sale overview"
+>
+  <div class="field grid gap-1 content-start">
+    <span
+      class="label text-ink-muted text-[11px] font-extrabold tracking-wider uppercase"
+      >Customer</span
+    >
+    @if (header.customer; as customer) {
+    <a
+      class="value link text-accent-teal font-bold no-underline hover:underline"
+      [routerLink]="['/customers', customer.id]"
+      >{{ customer.name }}</a
+    >
+    @if (customer.phoneNumber) {
+    <span class="hint text-ink-muted text-xs font-normal"
+      >{{ customer.phoneNumber }}</span
+    >
+    } } @else {
+    <span class="value text-ink-strong font-bold">Walk-in customer</span>
+    }
+  </div>
+  <div class="field grid gap-1 content-start">
+    <span
+      class="label text-ink-muted text-[11px] font-extrabold tracking-wider uppercase"
+      >Cashier</span
+    >
+    <span class="value text-ink-strong font-bold"
+      >{{ header.cashier.name ?? 'Unknown user' }}</span
+    >
+  </div>
+  <div class="field grid gap-1 content-start">
+    <span
+      class="label text-ink-muted text-[11px] font-extrabold tracking-wider uppercase"
+      >Sale type</span
+    >
+    <span class="value text-ink-strong font-bold"
+      >{{ header.saleType === 'CREDIT' ? 'On account' : 'Paid sale' }}</span
+    >
+  </div>
+  @if (header.fbrInvoiceId) {
+  <div class="field grid gap-1 content-start">
+    <span
+      class="label text-ink-muted text-[11px] font-extrabold tracking-wider uppercase"
+      >FBR Invoice ID</span
+    >
+    <span class="value strong text-ink-strong font-extrabold"
+      >{{ header.fbrInvoiceId }}</span
+    >
+  </div>
   }
-
-  <section class="card overview" aria-label="Sale overview">
-    <div class="field">
-      <span class="label">Customer</span>
-      @if (header.customer; as customer) {
-        <a class="value link" [routerLink]="['/customers', customer.id]">{{ customer.name }}</a>
-        @if (customer.phoneNumber) {
-          <span class="hint">{{ customer.phoneNumber }}</span>
-        }
-      } @else {
-        <span class="value">Walk-in customer</span>
-      }
-    </div>
-    <div class="field">
-      <span class="label">Cashier</span>
-      <span class="value">{{ header.cashier.name ?? 'Unknown user' }}</span>
-    </div>
-    <div class="field">
-      <span class="label">Sale type</span>
-      <span class="value">{{ header.saleType === 'CREDIT' ? 'On account' : 'Paid sale' }}</span>
-    </div>
-    @if (header.fbrInvoiceId) {
-      <div class="field">
-        <span class="label">FBR Invoice ID</span>
-        <span class="value strong">{{ header.fbrInvoiceId }}</span>
-      </div>
-    }
-    <div class="field">
-      <span class="label">Payment status</span>
-      @if (isPositive(header.remaining) && header.status === 'COMPLETED') {
-        <span class="value"><span class="pill pill-due">Rs {{ header.remaining }} due</span></span>
-      } @else if (header.status === 'COMPLETED') {
-        <span class="value"><span class="pill pill-paid">Paid in full</span></span>
-      } @else {
-        <span class="value">—</span>
-      }
-    </div>
-    @if (header.description) {
-      <div class="field is-wide">
-        <span class="label">Note</span>
-        <span class="value">{{ header.description }}</span>
-      </div>
-    }
-  </section>
-
-  <section class="card" aria-labelledby="items-heading">
-    <h2 id="items-heading">Items</h2>
-    <table class="doc-table">
-      <thead>
-        <tr>
-          <th>#</th>
-          <th class="col-wide">Product</th>
-          <th class="col-number">Unit price</th>
-          <th class="col-number">Units</th>
-          <th class="col-number">Line subtotal</th>
-          <th class="col-number">Tax %</th>
-          <th class="col-number">Tax amount</th>
-          <th class="col-number">Line total</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (item of detail.items; track item.id; let index = $index) {
-          <tr>
-            <td class="muted">{{ index + 1 }}</td>
-            <td class="col-wide">
-              <span class="strong">{{ item.productName }}</span>
-              @if (item.sku) { <span class="hint">SKU {{ item.sku }}</span> }
-            </td>
-            <td class="col-number">Rs {{ item.unitPrice }}</td>
-            <td class="col-number">{{ item.quantity }}</td>
-            <td class="col-number">Rs {{ item.lineSubtotal }}</td>
-            <td class="col-number">{{ item.taxRate | percent: "1.0-2" }}</td>
-            <td class="col-number">Rs {{ item.taxAmount }}</td>
-            <td class="col-number strong">Rs {{ item.lineTotal }}</td>
-          </tr>
-        } @empty {
-          <tr><td colspan="8" class="muted empty-cell">No items recorded.</td></tr>
-        }
-      </tbody>
-    </table>
-
-    <dl class="totals">
-      <div><dt>Subtotal</dt><dd>Rs {{ header.subtotal }}</dd></div>
-      @if (isPositive(header.discountAmount)) {
-        <div><dt>Discount</dt><dd>− Rs {{ header.discountAmount }}</dd></div>
-      }
-      <div><dt>Tax</dt><dd>Rs {{ header.taxAmount }}</dd></div>
-      <div class="grand"><dt>Total</dt><dd>Rs {{ header.totalAmount }}</dd></div>
-      <div><dt>Paid</dt><dd>Rs {{ header.totalPaid }}</dd></div>
-      <div [class.is-due]="isPositive(header.remaining)"><dt>Balance due</dt><dd>Rs {{ header.remaining }}</dd></div>
-    </dl>
-  </section>
-
-  <section class="card" aria-labelledby="payments-heading">
-    <h2 id="payments-heading">Payments</h2>
-    @if (detail.payments.length) {
-      <table class="doc-table">
-        <thead>
-          <tr>
-            <th>Method</th>
-            <th class="col-wide">Reference / note</th>
-            <th>Received</th>
-            <th class="col-number">Amount</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (payment of detail.payments; track payment.id) {
-            <tr>
-              <td class="strong">{{ methodLabel(payment.method) }}</td>
-              <td class="col-wide">
-                {{ payment.referenceNumber ?? '' }}
-                @if (payment.description) { <span class="hint">{{ payment.description }}</span> }
-                @if (!payment.referenceNumber && !payment.description) { <span class="muted">—</span> }
-              </td>
-              <td>{{ payment.createdAt ? (payment.createdAt | date: 'short') : '—' }}</td>
-              <td class="col-number strong">Rs {{ payment.amount }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+  <div class="field grid gap-1 content-start">
+    <span
+      class="label text-ink-muted text-[11px] font-extrabold tracking-wider uppercase"
+      >Payment status</span
+    >
+    @if (isPositive(header.remaining) && header.status === 'COMPLETED') {
+    <span class="value"
+      ><span class="pill pill-due">Rs {{ header.remaining }} due</span></span
+    >
+    } @else if (header.status === 'COMPLETED') {
+    <span class="value"><span class="pill pill-paid">Paid in full</span></span>
     } @else {
-      <p class="muted">No payment was taken. The full amount was charged to the customer's account.</p>
+    <span class="value text-ink-strong font-bold">—</span>
     }
-  </section>
-
-  @if (hasAuditTrail()) {
-    <section class="card" aria-labelledby="audit-heading">
-      <h2 id="audit-heading">Audit trail</h2>
-      <p class="hint section-hint">Entries this sale wrote to stock and to the customer's account. They are never edited; a void adds reversing entries.</p>
-
-      @if (detail.stockMovements.length) {
-        <h3>Stock movements</h3>
-        <table class="doc-table">
-          <thead>
-            <tr>
-              <th>When</th>
-              <th class="col-wide">Product</th>
-              <th>Movement</th>
-              <th class="col-number">Qty</th>
-              <th class="col-number">Stock before → after</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (movement of detail.stockMovements; track movement.id) {
-              <tr>
-                <td>{{ movement.createdAt ? (movement.createdAt | date: 'short') : '—' }}</td>
-                <td class="col-wide">
-                  {{ movement.productName ?? 'Deleted product' }}
-                  @if (movement.description) { <span class="hint">{{ movement.description }}</span> }
-                </td>
-                <td>
-                  <span class="pill" [class.pill-in]="movement.type === 'ADJUSTMENT_IN'" [class.pill-out]="movement.type !== 'ADJUSTMENT_IN'">
-                    {{ movementLabel(movement.type) }}
-                  </span>
-                </td>
-                <td class="col-number">{{ movement.type === 'ADJUSTMENT_IN' ? '+' : '−' }}{{ movement.quantity }}</td>
-                <td class="col-number muted">{{ movement.quantityBefore }} → {{ movement.quantityAfter }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      }
-
-      @if (detail.ledgerEntries.length) {
-        <h3>Customer account entries</h3>
-        <table class="doc-table">
-          <thead>
-            <tr>
-              <th>When</th>
-              <th>Entry</th>
-              <th class="col-wide">Description</th>
-              <th class="col-number">Debit</th>
-              <th class="col-number">Credit</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (entry of detail.ledgerEntries; track entry.id) {
-              <tr>
-                <td>{{ entry.createdAt ? (entry.createdAt | date: 'short') : '—' }}</td>
-                <td class="strong">{{ ledgerLabel(entry.type) }}</td>
-                <td class="col-wide muted">{{ entry.description ?? '—' }}</td>
-                <td class="col-number">{{ entry.direction === 'DEBIT' ? 'Rs ' + entry.amount : '' }}</td>
-                <td class="col-number">{{ entry.direction === 'CREDIT' ? 'Rs ' + entry.amount : '' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      }
-    </section>
+  </div>
+  @if (header.description) {
+  <div class="field is-wide col-span-full grid gap-1 content-start">
+    <span
+      class="label text-ink-muted text-[11px] font-extrabold tracking-wider uppercase"
+      >Note</span
+    >
+    <span class="value text-ink-strong font-bold"
+      >{{ header.description }}</span
+    >
+  </div>
   }
-}
+</section>
+
+<section
+  class="card p-5 border border-border-subtle rounded-lg bg-white"
+  aria-labelledby="items-heading"
+>
+  <h2
+    id="items-heading"
+    class="m-0 mb-3 text-ink-strong text-base font-extrabold"
+  >
+    Items
+  </h2>
+  <table class="doc-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th class="col-wide">Product</th>
+        <th class="col-number">Unit price</th>
+        <th class="col-number">Units</th>
+        <th class="col-number">Line subtotal</th>
+        <th class="col-number">Tax %</th>
+        <th class="col-number">Tax amount</th>
+        <th class="col-number">Line total</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of detail.items; track item.id; let index = $index) {
+      <tr>
+        <td class="muted">{{ index + 1 }}</td>
+        <td class="col-wide">
+          <span class="strong">{{ item.productName }}</span>
+          @if (item.sku) {
+          <span class="hint text-ink-muted text-xs font-normal"
+            >SKU {{ item.sku }}</span
+          >
+          }
+        </td>
+        <td class="col-number">Rs {{ item.unitPrice }}</td>
+        <td class="col-number">{{ item.quantity }}</td>
+        <td class="col-number">Rs {{ item.lineSubtotal }}</td>
+        <td class="col-number">{{ item.taxRate | percent: "1.0-2" }}</td>
+        <td class="col-number">Rs {{ item.taxAmount }}</td>
+        <td class="col-number strong">Rs {{ item.lineTotal }}</td>
+      </tr>
+      } @empty {
+      <tr>
+        <td colspan="8" class="muted empty-cell">No items recorded.</td>
+      </tr>
+      }
+    </tbody>
+  </table>
+
+  <dl class="totals">
+    <div>
+      <dt>Subtotal</dt>
+      <dd>Rs {{ header.subtotal }}</dd>
+    </div>
+    @if (isPositive(header.discountAmount)) {
+    <div>
+      <dt>Discount</dt>
+      <dd>− Rs {{ header.discountAmount }}</dd>
+    </div>
+    }
+    <div>
+      <dt>Tax</dt>
+      <dd>Rs {{ header.taxAmount }}</dd>
+    </div>
+    <div class="grand">
+      <dt>Total</dt>
+      <dd>Rs {{ header.totalAmount }}</dd>
+    </div>
+    <div>
+      <dt>Paid</dt>
+      <dd>Rs {{ header.totalPaid }}</dd>
+    </div>
+    <div [class.is-due]="isPositive(header.remaining)">
+      <dt>Balance due</dt>
+      <dd>Rs {{ header.remaining }}</dd>
+    </div>
+  </dl>
+</section>
+
+<section
+  class="card p-5 border border-border-subtle rounded-lg bg-white"
+  aria-labelledby="payments-heading"
+>
+  <h2
+    id="payments-heading"
+    class="m-0 mb-3 text-ink-strong text-base font-extrabold"
+  >
+    Payments
+  </h2>
+  @if (detail.payments.length) {
+  <table class="doc-table">
+    <thead>
+      <tr>
+        <th>Method</th>
+        <th class="col-wide">Reference / note</th>
+        <th>Received</th>
+        <th class="col-number">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (payment of detail.payments; track payment.id) {
+      <tr>
+        <td class="strong">{{ methodLabel(payment.method) }}</td>
+        <td class="col-wide">
+          {{ payment.referenceNumber ?? '' }} @if (payment.description) {
+          <span class="hint text-ink-muted text-xs font-normal"
+            >{{ payment.description }}</span
+          >
+          } @if (!payment.referenceNumber && !payment.description) {
+          <span class="muted">—</span> }
+        </td>
+        <td>
+          {{ payment.createdAt ? (payment.createdAt | date: 'short') : '—' }}
+        </td>
+        <td class="col-number strong">Rs {{ payment.amount }}</td>
+      </tr>
+      }
+    </tbody>
+  </table>
+  } @else {
+  <p class="muted text-ink-muted">
+    No payment was taken. The full amount was charged to the customer's account.
+  </p>
+  }
+</section>
+
+@if (hasAuditTrail()) {
+<section
+  class="card p-5 border border-border-subtle rounded-lg bg-white"
+  aria-labelledby="audit-heading"
+>
+  <h2
+    id="audit-heading"
+    class="m-0 mb-3 text-ink-strong text-base font-extrabold"
+  >
+    Audit trail
+  </h2>
+  <p class="hint section-hint text-ink-muted text-xs font-normal -mt-1.5 mb-0">
+    Entries this sale wrote to stock and to the customer's account. They are
+    never edited; a void adds reversing entries.
+  </p>
+
+  @if (detail.stockMovements.length) {
+  <h3
+    class="mt-5 mb-2 text-ink-muted text-xs font-extrabold tracking-wider uppercase"
+  >
+    Stock movements
+  </h3>
+  <table class="doc-table">
+    <thead>
+      <tr>
+        <th>When</th>
+        <th class="col-wide">Product</th>
+        <th>Movement</th>
+        <th class="col-number">Qty</th>
+        <th class="col-number">Stock before → after</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (movement of detail.stockMovements; track movement.id) {
+      <tr>
+        <td>
+          {{ movement.createdAt ? (movement.createdAt | date: 'short') : '—' }}
+        </td>
+        <td class="col-wide">
+          {{ movement.productName ?? 'Deleted product' }} @if
+          (movement.description) {
+          <span class="hint text-ink-muted text-xs font-normal"
+            >{{ movement.description }}</span
+          >
+          }
+        </td>
+        <td>
+          <span
+            class="pill"
+            [class.pill-in]="movement.type === 'ADJUSTMENT_IN'"
+            [class.pill-out]="movement.type !== 'ADJUSTMENT_IN'"
+          >
+            {{ movementLabel(movement.type) }}
+          </span>
+        </td>
+        <td class="col-number">
+          {{ movement.type === 'ADJUSTMENT_IN' ? '+' : '−' }}{{
+          movement.quantity }}
+        </td>
+        <td class="col-number muted">
+          {{ movement.quantityBefore }} → {{ movement.quantityAfter }}
+        </td>
+      </tr>
+      }
+    </tbody>
+  </table>
+  } @if (detail.ledgerEntries.length) {
+  <h3
+    class="mt-5 mb-2 text-ink-muted text-xs font-extrabold tracking-wider uppercase"
+  >
+    Customer account entries
+  </h3>
+  <table class="doc-table">
+    <thead>
+      <tr>
+        <th>When</th>
+        <th>Entry</th>
+        <th class="col-wide">Description</th>
+        <th class="col-number">Debit</th>
+        <th class="col-number">Credit</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (entry of detail.ledgerEntries; track entry.id) {
+      <tr>
+        <td>{{ entry.createdAt ? (entry.createdAt | date: 'short') : '—' }}</td>
+        <td class="strong">{{ ledgerLabel(entry.type) }}</td>
+        <td class="col-wide muted">{{ entry.description ?? '—' }}</td>
+        <td class="col-number">
+          {{ entry.direction === 'DEBIT' ? 'Rs ' + entry.amount : '' }}
+        </td>
+        <td class="col-number">
+          {{ entry.direction === 'CREDIT' ? 'Rs ' + entry.amount : '' }}
+        </td>
+      </tr>
+      }
+    </tbody>
+  </table>
+  }
+</section>
+} }

@@ -52,6 +52,10 @@ export class PosInfoRepository {
   watch(): Observable<PosInfo | null> {
     return this.database
       .watch(POS_INFO_SELECT)
-      .pipe(map((rows) => (rows.length > 0 ? mapPosInfo(rows[0] as PosInfoRow) : null)));
+      .pipe(
+        map((rows) =>
+          rows.length > 0 ? mapPosInfo(rows[0] as PosInfoRow) : null,
+        ),
+      );
   }
 }

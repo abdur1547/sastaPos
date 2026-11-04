@@ -31,22 +31,30 @@ describe("vendor payment model rules", () => {
   describe("balanceAfterVendorPayment", () => {
     it("handles paying vendor (OUTGOING) reducing debt", () => {
       // Store owes vendor 1000 (-1000). We pay 600. Result: -400.
-      expect(balanceAfterVendorPayment("-1000.00", "600.00", "OUTGOING")).toBe("-400.00");
+      expect(balanceAfterVendorPayment("-1000.00", "600.00", "OUTGOING")).toBe(
+        "-400.00",
+      );
     });
 
     it("handles paying vendor (OUTGOING) crossing into advance", () => {
       // Store owes vendor 400 (-400). We pay 500. Result: +100.
-      expect(balanceAfterVendorPayment("-400.00", "500.00", "OUTGOING")).toBe("100.00");
+      expect(balanceAfterVendorPayment("-400.00", "500.00", "OUTGOING")).toBe(
+        "100.00",
+      );
     });
 
     it("handles receiving refund/settlement from vendor (INCOMING)", () => {
       // Vendor owes store 100 (+100). Vendor refunds 100. Result: 0.00.
-      expect(balanceAfterVendorPayment("100.00", "100.00", "INCOMING")).toBe("0.00");
+      expect(balanceAfterVendorPayment("100.00", "100.00", "INCOMING")).toBe(
+        "0.00",
+      );
     });
 
     it("handles receiving refund from vendor (INCOMING) crossing into debt", () => {
       // Vendor owes store 100 (+100). Vendor returns 150. Result: -50.00.
-      expect(balanceAfterVendorPayment("100.00", "150.00", "INCOMING")).toBe("-50.00");
+      expect(balanceAfterVendorPayment("100.00", "150.00", "INCOMING")).toBe(
+        "-50.00",
+      );
     });
   });
 
@@ -90,4 +98,3 @@ describe("vendor payment model rules", () => {
     });
   });
 });
-

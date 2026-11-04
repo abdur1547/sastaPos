@@ -68,7 +68,12 @@ class TestOnboardingPage extends OnboardingPage {
 describe("OnboardingPage", () => {
   const user = signal<AuthenticatedUser>(OWNER);
   const online = signal(true);
-  const auth = { user, isAuthenticated: () => true, updateUser: jest.fn(), refreshUser: jest.fn() };
+  const auth = {
+    user,
+    isAuthenticated: () => true,
+    updateUser: jest.fn(),
+    refreshUser: jest.fn(),
+  };
   const storeApi = {
     getStore: jest.fn(),
     createStore: jest.fn(),
@@ -216,7 +221,9 @@ describe("OnboardingPage", () => {
   it("retains setup and retries server user recovery if interrupted promotion cannot be refreshed", async () => {
     user.set({ ...OWNER, role: "CASHIER" });
     storeApi.getStore.mockReturnValue(of(STORE));
-    auth.refreshUser.mockRejectedValueOnce(new Error("Could not refresh the session"));
+    auth.refreshUser.mockRejectedValueOnce(
+      new Error("Could not refresh the session"),
+    );
     await page.reload();
     expect(page.loadFailure()).toBe("Could not refresh the session");
     expect(page.currentStep()).toBe(0);

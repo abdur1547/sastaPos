@@ -32,8 +32,7 @@ export interface RegisterQuery {
   readonly range: SoldAtRange;
 }
 
-const FROM_SQL =
-  "FROM sales s LEFT JOIN customers c ON c.id = s.customer_id";
+const FROM_SQL = "FROM sales s LEFT JOIN customers c ON c.id = s.customer_id";
 
 /** Zone-less (synced) and `Z` (local) timestamps only compare correctly once normalised. */
 const SOLD_AT = "datetime(s.sold_at)";
@@ -191,12 +190,18 @@ function toListItem(row: SqliteRecord): SaleListItem {
     id: requiredText(row["id"], "id"),
     invoiceNumber: requiredText(row["invoice_number"], "invoice_number"),
     soldAt: requiredDate(row["sold_at"], "sold_at"),
-    status: oneOf(row["status"], ["IN_PROGRESS", "COMPLETED", "VOIDED"], "status"),
+    status: oneOf(
+      row["status"],
+      ["IN_PROGRESS", "COMPLETED", "VOIDED"],
+      "status",
+    ),
     saleType: oneOf(row["sale_type"], ["DEBIT", "CREDIT"], "sale_type"),
     customer: customerId
       ? {
           id: customerId,
-          name: nullableText(row["customer_name"], "customer_name") ?? "Unknown customer",
+          name:
+            nullableText(row["customer_name"], "customer_name") ??
+            "Unknown customer",
         }
       : null,
     cashierName: nullableText(row["cashier_name"], "cashier_name"),
@@ -221,7 +226,10 @@ function determineFbrStatus(row: SqliteRecord): {
   fbrStatus: FbrPillStatus;
   fbrInvoiceId: string | null;
 } {
-  const docState = nullableText(row["fbr_document_state"], "fbr_document_state");
+  const docState = nullableText(
+    row["fbr_document_state"],
+    "fbr_document_state",
+  );
   const fbrInvoiceId = nullableText(row["fbr_invoice_id"], "fbr_invoice_id");
   const intentId = nullableText(row["fbr_intent_id"], "fbr_intent_id");
 

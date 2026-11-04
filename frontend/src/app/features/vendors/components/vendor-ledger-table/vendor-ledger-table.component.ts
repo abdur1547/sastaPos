@@ -29,7 +29,7 @@ import { vendorBalanceInWords } from "../../../../shared/utils/number-to-words";
     MatTooltipModule,
   ],
   templateUrl: "./vendor-ledger-table.component.html",
-  styleUrl: "./vendor-ledger-table.component.scss",
+  host: { class: "flex flex-col min-h-0" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VendorLedgerTableComponent {
@@ -83,10 +83,11 @@ export class VendorLedgerTableComponent {
     return current.direction === "asc" ? "arrow_upward" : "arrow_downward";
   }
 
-  protected ariaSort(field: LedgerSortField): "ascending" | "descending" | "none" {
+  protected ariaSort(
+    field: LedgerSortField,
+  ): "ascending" | "descending" | "none" {
     const current = this.sort();
     if (current.field !== field) return "none";
     return current.direction === "asc" ? "ascending" : "descending";
   }
 }
-

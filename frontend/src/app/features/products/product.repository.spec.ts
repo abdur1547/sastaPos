@@ -22,7 +22,12 @@ describe("ProductRepository.watchPage", () => {
   });
 
   it("only shows active products by default and binds every placeholder", () => {
-    repository.watchPage("store", DEFAULT_PRODUCT_FILTERS, { pageIndex: 2, pageSize: 10 }).subscribe();
+    repository
+      .watchPage("store", DEFAULT_PRODUCT_FILTERS, {
+        pageIndex: 2,
+        pageSize: 10,
+      })
+      .subscribe();
 
     const [sql, parameters] = watch.mock.calls[0];
     expect(sql).toContain("p.status = ?");

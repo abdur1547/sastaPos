@@ -1,4 +1,9 @@
-import { ChangeDetectionStrategy, Component, input, output } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  output,
+} from "@angular/core";
 import { DatePipe } from "@angular/common";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
 
@@ -8,7 +13,7 @@ import { UserListItem } from "../../user-query.model";
   selector: "app-user-table",
   imports: [DatePipe, MatProgressBarModule],
   templateUrl: "./user-table.component.html",
-  styleUrl: "./user-table.component.scss",
+  host: { class: "flex flex-col min-h-0" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserTableComponent {
@@ -18,6 +23,10 @@ export class UserTableComponent {
   readonly selectUser = output<UserListItem>();
 
   protected roleLabel(user: UserListItem): string {
-    return user.role === "OWNER" ? "Owner" : user.role === "CASHIER" ? "Cashier" : "Admin";
+    return user.role === "OWNER"
+      ? "Owner"
+      : user.role === "CASHIER"
+        ? "Cashier"
+        : "Admin";
   }
 }

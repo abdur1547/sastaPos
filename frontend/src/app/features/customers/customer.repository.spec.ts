@@ -22,7 +22,12 @@ describe("CustomerRepository.watchPage", () => {
   });
 
   it("only shows active customers by default and binds every placeholder", () => {
-    repository.watchPage("store", DEFAULT_CUSTOMER_FILTERS, { pageIndex: 2, pageSize: 10 }).subscribe();
+    repository
+      .watchPage("store", DEFAULT_CUSTOMER_FILTERS, {
+        pageIndex: 2,
+        pageSize: 10,
+      })
+      .subscribe();
 
     const [sql, parameters] = watch.mock.calls[0];
     expect(sql).toContain("c.status = ?");
@@ -34,7 +39,12 @@ describe("CustomerRepository.watchPage", () => {
     repository
       .watchPage(
         "store",
-        { ...DEFAULT_CUSTOMER_FILTERS, search: "50%", status: "ALL", balance: "OWES" },
+        {
+          ...DEFAULT_CUSTOMER_FILTERS,
+          search: "50%",
+          status: "ALL",
+          balance: "OWES",
+        },
         { pageIndex: 0, pageSize: 25 },
       )
       .subscribe();

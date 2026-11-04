@@ -1,4 +1,9 @@
-import { ChangeDetectionStrategy, Component, input, output } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  output,
+} from "@angular/core";
 import { DatePipe, NgTemplateOutlet } from "@angular/common";
 import { MatIconModule } from "@angular/material/icon";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
@@ -21,7 +26,7 @@ const ASCENDING_FIRST: ReadonlySet<LedgerSortField> = new Set([
   selector: "app-customer-ledger-table",
   imports: [DatePipe, NgTemplateOutlet, MatIconModule, MatProgressBarModule],
   templateUrl: "./customer-ledger-table.component.html",
-  styleUrl: "./customer-ledger-table.component.scss",
+  host: { class: "flex flex-col min-h-0" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomerLedgerTableComponent {
@@ -50,7 +55,9 @@ export class CustomerLedgerTableComponent {
     });
   }
 
-  protected ariaSort(field: LedgerSortField): "ascending" | "descending" | "none" {
+  protected ariaSort(
+    field: LedgerSortField,
+  ): "ascending" | "descending" | "none" {
     const current = this.sort();
     if (current.field !== field) {
       return "none";

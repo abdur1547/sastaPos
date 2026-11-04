@@ -1,8 +1,8 @@
 /** Contracts mirror the backend's sale DTOs (docs/use-cases.md 5-5b). */
-export type SaleType = 'DEBIT' | 'CREDIT';
-export type SaleStatus = 'COMPLETED' | 'IN_PROGRESS' | 'VOIDED';
+export type SaleType = "DEBIT" | "CREDIT";
+export type SaleStatus = "COMPLETED" | "IN_PROGRESS" | "VOIDED";
 /** CREDIT is derived by the system and never accepted as input. */
-export type PaymentMethod = 'CASH' | 'BANK';
+export type PaymentMethod = "CASH" | "BANK";
 
 export interface SaleItemRequest {
   readonly productId: string;
@@ -24,7 +24,7 @@ export interface SaleRequest {
   readonly saleType: SaleType;
   readonly customerId: string | null;
   readonly discount: string;
-  readonly saleStatus: 'COMPLETED' | 'IN_PROGRESS';
+  readonly saleStatus: "COMPLETED" | "IN_PROGRESS";
   readonly description: string | null;
   readonly saleItems: readonly SaleItemRequest[];
   readonly payments: readonly SalePaymentRequest[];
@@ -36,7 +36,7 @@ export interface SaleRequest {
 export interface SaleReceipt {
   readonly id: string;
   readonly invoiceNumber: string;
-  readonly status: 'COMPLETED' | 'IN_PROGRESS';
+  readonly status: "COMPLETED" | "IN_PROGRESS";
   readonly totalAmount: string;
   readonly totalPaid: string;
   readonly remaining: string;

@@ -4,12 +4,18 @@
       <p class="section-label">Inventory</p>
       <h1>Stock Movement Journal</h1>
       <p class="subtitle">
-        Local-first journal for every product stock movement, newest first. Track additions, sales, void reversals and manual adjustments.
+        Local-first journal for every product stock movement, newest first.
+        Track additions, sales, void reversals and manual adjustments.
       </p>
     </div>
 
     <div class="heading-actions">
-      <button mat-stroked-button [matMenuTriggerFor]="exportMenu" type="button" class="export-button">
+      <button
+        mat-stroked-button
+        [matMenuTriggerFor]="exportMenu"
+        type="button"
+        class="export-button"
+      >
         <mat-icon>download</mat-icon> Export Report
       </button>
       <mat-menu #exportMenu="matMenu">
@@ -22,24 +28,28 @@
       </mat-menu>
 
       @if (isOwner()) {
-        <button mat-flat-button color="primary" type="button" class="primary-button" (click)="openNewAdjustment()">
-          <mat-icon>tune</mat-icon> New Adjustment
-        </button>
+      <button
+        mat-flat-button
+        color="primary"
+        type="button"
+        class="primary-button"
+        (click)="openNewAdjustment()"
+      >
+        <mat-icon>tune</mat-icon> New Adjustment
+      </button>
       }
     </div>
   </div>
 </header>
 
 @if (successMessage()) {
-  <div class="success-banner" role="status">
-    <mat-icon>check_circle</mat-icon> {{ successMessage() }}
-  </div>
-}
-
-@if (errorMessage()) {
-  <div class="error-banner" role="alert">
-    <mat-icon>error</mat-icon> {{ errorMessage() }}
-  </div>
+<div class="success-banner" role="status">
+  <mat-icon>check_circle</mat-icon> {{ successMessage() }}
+</div>
+} @if (errorMessage()) {
+<div class="error-banner" role="alert">
+  <mat-icon>error</mat-icon> {{ errorMessage() }}
+</div>
 }
 
 <app-inventory-summary-strip [summary]="summary()" />
@@ -51,7 +61,7 @@
 />
 
 @if (error()) {
-  <p class="load-error" role="alert">{{ error() }}</p>
+<p class="load-error" role="alert">{{ error() }}</p>
 }
 
 <app-inventory-table
@@ -64,7 +74,9 @@
 />
 
 <footer class="footer">
-  <span class="result-count">{{ total() }} movement{{ total() === 1 ? '' : 's' }}</span>
+  <span class="result-count"
+    >{{ total() }} movement{{ total() === 1 ? '' : 's' }}</span
+  >
   <mat-paginator
     [length]="total()"
     [pageIndex]="state.pageIndex()"
@@ -75,4 +87,3 @@
     (page)="onPage($event)"
   />
 </footer>
-

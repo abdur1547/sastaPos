@@ -47,7 +47,7 @@ import {
     MatNativeDateModule,
   ],
   templateUrl: "./vendor-ledger-filters.component.html",
-  styleUrl: "./vendor-ledger-filters.component.scss",
+  host: { class: "block" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VendorLedgerFiltersComponent implements OnInit {
@@ -70,7 +70,9 @@ export class VendorLedgerFiltersComponent implements OnInit {
 
   protected readonly form = this.fb.nonNullable.group({
     search: [DEFAULT_VENDOR_LEDGER_FILTERS.search],
-    direction: [DEFAULT_VENDOR_LEDGER_FILTERS.direction as LedgerDirection | "ALL"],
+    direction: [
+      DEFAULT_VENDOR_LEDGER_FILTERS.direction as LedgerDirection | "ALL",
+    ],
     datePreset: [DEFAULT_VENDOR_LEDGER_FILTERS.datePreset as LedgerDatePreset],
     type: [DEFAULT_VENDOR_LEDGER_FILTERS.type as LedgerEntryType | "ALL"],
     status: [DEFAULT_VENDOR_LEDGER_FILTERS.status as LedgerStatusFilter],
@@ -134,9 +136,7 @@ export class VendorLedgerFiltersComponent implements OnInit {
 
   protected toggleVoided(): void {
     const current = this.form.controls.status.value;
-    this.form.controls.status.setValue(
-      current === "VOIDED" ? "ALL" : "VOIDED",
-    );
+    this.form.controls.status.setValue(current === "VOIDED" ? "ALL" : "VOIDED");
   }
 
   private emitFilters(): void {
@@ -163,4 +163,3 @@ export class VendorLedgerFiltersComponent implements OnInit {
     });
   }
 }
-

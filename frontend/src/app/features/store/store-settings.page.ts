@@ -60,7 +60,7 @@ export type StoreSettingsSection = "details" | "invoices" | "fbr";
     FormFieldComponent,
   ],
   templateUrl: "./store-settings.page.html",
-  styleUrl: "./store-settings.page.scss",
+  host: { class: "grid max-w-[1080px] mx-auto gap-5" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StoreSettingsPage implements OnInit {
@@ -128,9 +128,9 @@ export class StoreSettingsPage implements OnInit {
   ngOnInit(): void {
     const sectionParam =
       this.section() ??
-      (this.route?.snapshot?.queryParamMap?.get("section") as
-        | StoreSettingsSection
-        | null);
+      (this.route?.snapshot?.queryParamMap?.get(
+        "section",
+      ) as StoreSettingsSection | null);
     if (
       sectionParam === "details" ||
       sectionParam === "invoices" ||

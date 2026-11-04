@@ -1,18 +1,18 @@
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from "@angular/common/http";
 import {
   ApplicationConfig,
   inject,
   provideAppInitializer,
   provideZonelessChangeDetection,
-} from '@angular/core';
-import { provideRouter } from '@angular/router';
+} from "@angular/core";
+import { provideRouter } from "@angular/router";
 
-import { environment } from '../environments/environment';
-import { routes } from './app.routes';
-import { AuthService } from './core/auth/auth.service';
-import { authTokenInterceptor } from './core/auth/auth-token.interceptor';
-import { LocalDbSeeder } from './core/dev/local-db-seeder';
-import { PowerSyncService } from './core/powersync/powersync.service';
+import { environment } from "../environments/environment";
+import { routes } from "./app.routes";
+import { AuthService } from "./core/auth/auth.service";
+import { authTokenInterceptor } from "./core/auth/auth-token.interceptor";
+import { LocalDbSeeder } from "./core/dev/local-db-seeder";
+import { PowerSyncService } from "./core/powersync/powersync.service";
 
 export const appConfig: ApplicationConfig = {
   providers: [

@@ -5,20 +5,30 @@
 
 <mat-dialog-content class="dialog-content">
   <p class="dialog-subtitle">
-    Manual stock adjustments update on-hand quantities and inventory carrying values directly without commercial document or party balance changes.
+    Manual stock adjustments update on-hand quantities and inventory carrying
+    values directly without commercial document or party balance changes.
   </p>
 
   @if (errorMessage()) {
     <p class="error-banner" role="alert">{{ errorMessage() }}</p>
   }
 
-  <form [formGroup]="form" class="adjustment-form" (submit)="$event.preventDefault()">
-    <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+  <form
+    [formGroup]="form"
+    class="adjustment-form"
+    (submit)="$event.preventDefault()"
+  >
+    <mat-form-field
+      appearance="outline"
+      class="full-width"
+      subscriptSizing="dynamic"
+    >
       <mat-label>Product</mat-label>
       <mat-select formControlName="productId">
         @for (prod of data.products; track prod.id) {
           <mat-option [value]="prod.id">
-            {{ prod.name }} ({{ prod.stockQuantity }} {{ prod.unitCode }} on hand)
+            {{ prod.name }} ({{ prod.stockQuantity }} {{ prod.unitCode }} on
+            hand)
           </mat-option>
         }
       </mat-select>
@@ -44,7 +54,11 @@
         </mat-button-toggle-group>
       </div>
 
-      <mat-form-field appearance="outline" class="reason-field half-width" subscriptSizing="dynamic">
+      <mat-form-field
+        appearance="outline"
+        class="reason-field half-width"
+        subscriptSizing="dynamic"
+      >
         <mat-label>Reason</mat-label>
         <mat-select formControlName="reason">
           <mat-option value="OPENING_STOCK">Opening stock</mat-option>
@@ -57,25 +71,55 @@
     </div>
 
     <div class="form-row">
-      <mat-form-field appearance="outline" class="half-width" subscriptSizing="dynamic">
+      <mat-form-field
+        appearance="outline"
+        class="half-width"
+        subscriptSizing="dynamic"
+      >
         <mat-label>Quantity</mat-label>
-        <input matInput formControlName="quantity" type="number" step="any" min="0.01" placeholder="e.g. 5" />
+        <input
+          matInput
+          formControlName="quantity"
+          type="number"
+          step="any"
+          min="0.01"
+          placeholder="e.g. 5"
+        />
         @if (selectedProduct(); as p) {
           <span matSuffix class="unit-suffix">{{ p.unitCode }}</span>
         }
       </mat-form-field>
 
       @if (isAdd()) {
-        <mat-form-field appearance="outline" class="half-width" subscriptSizing="dynamic">
+        <mat-form-field
+          appearance="outline"
+          class="half-width"
+          subscriptSizing="dynamic"
+        >
           <mat-label>Unit Cost (Rs)</mat-label>
-          <input matInput formControlName="unitCost" type="number" step="any" min="0" placeholder="e.g. 150.00" />
+          <input
+            matInput
+            formControlName="unitCost"
+            type="number"
+            step="any"
+            min="0"
+            placeholder="e.g. 150.00"
+          />
         </mat-form-field>
       }
     </div>
 
-    <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+    <mat-form-field
+      appearance="outline"
+      class="full-width"
+      subscriptSizing="dynamic"
+    >
       <mat-label>Description / Audit note</mat-label>
-      <input matInput formControlName="description" placeholder="e.g. Annual stocktake physical count adjustment" />
+      <input
+        matInput
+        formControlName="description"
+        placeholder="e.g. Annual stocktake physical count adjustment"
+      />
     </mat-form-field>
 
     @if (preview(); as p) {
@@ -85,15 +129,27 @@
           <div>
             <span class="preview-label">Stock balance</span>
             <span class="preview-val">
-              {{ p.currentQty }} &rarr; <strong [class.val-danger]="p.hasInsufficientStock">{{ p.newQty }}</strong> {{ p.unitCode }}
+              {{ p.currentQty }} &rarr;
+              <strong [class.val-danger]="p.hasInsufficientStock">{{
+                p.newQty
+              }}</strong>
+              {{ p.unitCode }}
             </span>
           </div>
 
           @if (p.valueChange) {
             <div>
               <span class="preview-label">Value change</span>
-              <span class="preview-val" [class.val-success]="!p.valueChange.startsWith('-')" [class.val-danger]="p.valueChange.startsWith('-')">
-                {{ p.valueChange.startsWith('-') ? '-Rs ' + p.valueChange.slice(1) : '+Rs ' + p.valueChange }}
+              <span
+                class="preview-val"
+                [class.val-success]="!p.valueChange.startsWith('-')"
+                [class.val-danger]="p.valueChange.startsWith('-')"
+              >
+                {{
+                  p.valueChange.startsWith("-")
+                    ? "-Rs " + p.valueChange.slice(1)
+                    : "+Rs " + p.valueChange
+                }}
               </span>
             </div>
           }
@@ -101,21 +157,28 @@
           @if (p.newInventoryValue !== null) {
             <div>
               <span class="preview-label">Carrying value</span>
-              <span class="preview-val">Rs {{ p.currentVal ?? '0.00' }} &rarr; Rs {{ p.newInventoryValue }}</span>
+              <span class="preview-val"
+                >Rs {{ p.currentVal ?? "0.00" }} &rarr; Rs
+                {{ p.newInventoryValue }}</span
+              >
             </div>
           }
 
           @if (p.newAvgCost !== null) {
             <div>
               <span class="preview-label">Average cost</span>
-              <span class="preview-val">Rs {{ p.currentAvg ?? '0.00' }} &rarr; Rs {{ p.newAvgCost }}</span>
+              <span class="preview-val"
+                >Rs {{ p.currentAvg ?? "0.00" }} &rarr; Rs
+                {{ p.newAvgCost }}</span
+              >
             </div>
           }
         </div>
 
         @if (p.hasInsufficientStock) {
           <p class="insufficient-warning">
-            <mat-icon>warning</mat-icon> Requested reduction exceeds available stock ({{ p.currentQty }} {{ p.unitCode }}).
+            <mat-icon>warning</mat-icon> Requested reduction exceeds available
+            stock ({{ p.currentQty }} {{ p.unitCode }}).
           </p>
         }
       </div>
@@ -136,4 +199,3 @@
     Confirm adjustment
   </button>
 </mat-dialog-actions>
-

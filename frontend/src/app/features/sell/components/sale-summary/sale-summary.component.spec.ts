@@ -13,7 +13,10 @@ describe("SaleSummaryComponent", () => {
 
     fixture = TestBed.createComponent(SaleSummaryComponent);
     component = fixture.componentInstance;
-    fixture.componentRef.setInput("discount", new FormControl<number | null>(0));
+    fixture.componentRef.setInput(
+      "discount",
+      new FormControl<number | null>(0),
+    );
     await fixture.whenStable();
   });
 

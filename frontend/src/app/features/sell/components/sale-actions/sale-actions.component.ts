@@ -11,7 +11,6 @@ import { MatIconModule } from "@angular/material/icon";
   selector: "app-sale-actions",
   imports: [MatButtonModule, MatIconModule],
   templateUrl: "./sale-actions.component.html",
-  styleUrl: "./sale-actions.component.scss",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SaleActionsComponent {

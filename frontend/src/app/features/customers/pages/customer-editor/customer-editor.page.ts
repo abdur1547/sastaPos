@@ -32,7 +32,7 @@ type LoadState =
   selector: "app-customer-editor-page",
   imports: [MatIconModule, MatButtonModule, RouterLink, CustomerFormComponent],
   templateUrl: "./customer-editor.page.html",
-  styleUrl: "./customer-editor.page.scss",
+  host: { class: "grid max-w-[720px] mx-auto gap-5" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomerEditorPage {

@@ -1,7 +1,12 @@
 <ng-template #sortHeader let-field="field" let-label="label">
   <button type="button" class="sort-button" (click)="toggleSort(field)">
     {{ label }}
-    <mat-icon class="sort-icon" [class.is-active]="sort().field === field" aria-hidden="true">{{ sortIcon(field) }}</mat-icon>
+    <mat-icon
+      class="sort-icon"
+      [class.is-active]="sort().field === field"
+      aria-hidden="true"
+      >{{ sortIcon(field) }}</mat-icon
+    >
   </button>
 </ng-template>
 
@@ -13,25 +18,60 @@
     <thead>
       <tr>
         <th [attr.aria-sort]="ariaSort('occurredAt')">
-          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'occurredAt', label: 'Date & time' }" />
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'occurredAt', label: 'Date & time' }
+            "
+          />
         </th>
         <th [attr.aria-sort]="ariaSort('type')">
-          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'type', label: 'Type' }" />
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'type', label: 'Type' }
+            "
+          />
         </th>
         <th [attr.aria-sort]="ariaSort('referenceNumber')">
-          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'referenceNumber', label: 'Reference' }" />
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'referenceNumber', label: 'Reference' }
+            "
+          />
         </th>
         <th class="col-wide" [attr.aria-sort]="ariaSort('description')">
-          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'description', label: 'Description' }" />
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'description', label: 'Description' }
+            "
+          />
         </th>
         <th class="col-number" [attr.aria-sort]="ariaSort('debit')">
-          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'debit', label: 'Debit' }" />
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'debit', label: 'Debit' }
+            "
+          />
         </th>
         <th class="col-number" [attr.aria-sort]="ariaSort('credit')">
-          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'credit', label: 'Credit' }" />
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'credit', label: 'Credit' }
+            "
+          />
         </th>
         <th class="col-number" [attr.aria-sort]="ariaSort('balance')">
-          <ng-container *ngTemplateOutlet="sortHeader; context: { field: 'balance', label: 'Balance' }" />
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'balance', label: 'Balance' }
+            "
+          />
         </th>
         <th>Status</th>
       </tr>
@@ -43,16 +83,24 @@
           [class.is-link]="!!entry.saleId"
           [attr.tabindex]="entry.saleId ? 0 : null"
           [attr.role]="entry.saleId ? 'link' : null"
-          [attr.aria-label]="entry.saleId ? 'Open sale ' + (entry.referenceNumber ?? '') : null"
+          [attr.aria-label]="
+            entry.saleId ? 'Open sale ' + (entry.referenceNumber ?? '') : null
+          "
           (click)="open(entry)"
           (keydown.enter)="open(entry, $event)"
           (keydown.space)="open(entry, $event)"
         >
           <td>
-            <span class="primary">{{ entry.occurredAt | date: 'mediumDate' }}</span>
-            <span class="secondary">{{ entry.occurredAt | date: 'shortTime' }}</span>
+            <span class="primary">{{
+              entry.occurredAt | date: "mediumDate"
+            }}</span>
+            <span class="secondary">{{
+              entry.occurredAt | date: "shortTime"
+            }}</span>
           </td>
-          <td><span class="pill pill-type">{{ typeLabel(entry.type) }}</span></td>
+          <td>
+            <span class="pill pill-type">{{ typeLabel(entry.type) }}</span>
+          </td>
           <td>
             @if (entry.referenceNumber) {
               <span class="reference">{{ entry.referenceNumber }}</span>
@@ -61,27 +109,32 @@
             }
           </td>
           <td class="col-wide">
-            <span class="primary">{{ entry.description ?? '—' }}</span>
+            <span class="primary">{{ entry.description ?? "—" }}</span>
             @if (entry.voided && entry.voidReason) {
-              <span class="secondary void-reason">Voided: {{ entry.voidReason }}</span>
+              <span class="secondary void-reason"
+                >Voided: {{ entry.voidReason }}</span
+              >
             }
           </td>
           <td class="col-number amount">
-            @if (entry.direction === 'DEBIT') {
+            @if (entry.direction === "DEBIT") {
               <span class="strong">Rs {{ entry.amount }}</span>
             } @else {
               <span class="muted">—</span>
             }
           </td>
           <td class="col-number amount">
-            @if (entry.direction === 'CREDIT') {
+            @if (entry.direction === "CREDIT") {
               <span class="strong">Rs {{ entry.amount }}</span>
             } @else {
               <span class="muted">—</span>
             }
           </td>
           <td class="col-number">
-            <span class="primary balance-value" [class.balance-credit]="isCreditBalance(entry)">
+            <span
+              class="primary balance-value"
+              [class.balance-credit]="isCreditBalance(entry)"
+            >
               Rs {{ absolute(entry.balanceAfter) }}
             </span>
             <span class="secondary">{{ balanceNote(entry) }}</span>
@@ -100,7 +153,9 @@
             <td [attr.colspan]="columnCount">
               <mat-icon>account_balance_wallet</mat-icon>
               <span>No ledger entries match the current filters.</span>
-              <span class="secondary">Try a wider period or reset the filters.</span>
+              <span class="secondary"
+                >Try a wider period or reset the filters.</span
+              >
             </td>
           </tr>
         }

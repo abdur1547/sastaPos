@@ -101,25 +101,37 @@ describe("VendorLedgerPage", () => {
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
 
-    expect(element.querySelector(".section-label")?.textContent).toContain("Al-Rehman Traders");
-    expect(element.querySelector("h1")?.textContent).toBe("Vendor Ledger");
-    expect(element.querySelector(".heading-actions a")?.getAttribute("href")).toBe(
-      "/vendors/vendor-1/payments/new",
+    expect(element.querySelector(".section-label")?.textContent).toContain(
+      "Al-Rehman Traders",
     );
-    expect(element.querySelector("h2")?.textContent).toContain("Al-Rehman Traders");
+    expect(element.querySelector("h1")?.textContent).toBe("Vendor Ledger");
+    expect(
+      element.querySelector(".heading-actions a")?.getAttribute("href"),
+    ).toBe("/vendors/vendor-1/payments/new");
+    expect(element.querySelector("h2")?.textContent).toContain(
+      "Al-Rehman Traders",
+    );
     expect(element.querySelector(".balance")?.textContent).toContain(
       "You owe vendor Rs 1500.00",
     );
 
     // Transactions totals header matching reference design
-    expect(element.querySelector(".ledger-totals")?.textContent).toContain("Rs 0.00");
+    expect(element.querySelector(".ledger-totals")?.textContent).toContain(
+      "Rs 0.00",
+    );
 
     // Table is present and shows clear empty state
     const emptyRow = element.querySelector(".empty-row");
     expect(emptyRow).toBeTruthy();
-    expect(emptyRow?.querySelector("mat-icon")?.textContent?.trim()).toBe("account_balance_wallet");
-    expect(emptyRow?.textContent).toContain("No ledger entries match the current filters.");
-    expect(emptyRow?.textContent).toContain("Try a wider period or reset the filters.");
+    expect(emptyRow?.querySelector("mat-icon")?.textContent?.trim()).toBe(
+      "account_balance_wallet",
+    );
+    expect(emptyRow?.textContent).toContain(
+      "No ledger entries match the current filters.",
+    );
+    expect(emptyRow?.textContent).toContain(
+      "Try a wider period or reset the filters.",
+    );
   });
 
   it("shows ledger load errors without hiding the vendor information", () => {
@@ -131,9 +143,13 @@ describe("VendorLedgerPage", () => {
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
 
-    expect(element.querySelector(".section-label")?.textContent).toContain("Al-Rehman Traders");
+    expect(element.querySelector(".section-label")?.textContent).toContain(
+      "Al-Rehman Traders",
+    );
     expect(element.querySelector("h1")?.textContent).toBe("Vendor Ledger");
-    expect(element.querySelector("h2")?.textContent).toContain("Al-Rehman Traders");
+    expect(element.querySelector("h2")?.textContent).toContain(
+      "Al-Rehman Traders",
+    );
     expect(element.querySelector(".load-error")?.textContent).toContain(
       "Database timeout while reading ledger.",
     );
