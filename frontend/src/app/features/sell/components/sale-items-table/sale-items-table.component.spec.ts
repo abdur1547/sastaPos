@@ -115,6 +115,7 @@ describe("SaleItemsTableComponent", () => {
 
   it("increments whole-unit quantities by exactly one from the first step", () => {
     store.addProduct(product);
+    fixture.componentRef.setInput("priced", store.totals().lines);
     fixture.detectChanges();
     const input = quantityInput();
 
@@ -131,6 +132,7 @@ describe("SaleItemsTableComponent", () => {
 
   it("decrements whole-unit quantities by one without going below one", () => {
     store.addProduct(product, 3);
+    fixture.componentRef.setInput("priced", store.totals().lines);
     fixture.detectChanges();
     const input = quantityInput();
 
@@ -146,6 +148,7 @@ describe("SaleItemsTableComponent", () => {
 
   it("preserves fractional-product steps and minimum quantity", () => {
     store.addProduct({ ...product, allowsFraction: true }, 0.01);
+    fixture.componentRef.setInput("priced", store.totals().lines);
     fixture.detectChanges();
     const input = quantityInput();
 
