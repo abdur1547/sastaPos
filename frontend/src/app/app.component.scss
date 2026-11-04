@@ -331,6 +331,13 @@
   gap: 8px;
 }
 
+.unauth-indicator {
+  position: fixed;
+  top: 16px;
+  right: 20px;
+  z-index: 1000;
+}
+
 .sign-out-button {
   color: var(--ink-muted) !important;
   font-weight: 700;

@@ -6,10 +6,19 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { OnboardingProgressService } from './core/onboarding/onboarding-progress.service';
 import { environment } from '../environments/environment';
+import { OnlineIndicatorComponent } from './shared/components/online-indicator/online-indicator.component';
 
 @Component({
   selector: 'app-root',
-  imports: [CdkScrollable, MatButtonModule, MatIconModule, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [
+    CdkScrollable,
+    MatButtonModule,
+    MatIconModule,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    OnlineIndicatorComponent,
+  ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

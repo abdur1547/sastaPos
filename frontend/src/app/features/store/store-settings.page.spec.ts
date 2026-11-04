@@ -5,6 +5,7 @@ import { MatSnackBar } from "@angular/material/snack-bar";
 import { Subject, of, throwError } from "rxjs";
 
 import { AuthService } from "../../core/auth/auth.service";
+import { OnlineService } from "../../core/network/online.service";
 import { ApiError } from "../../core/http/api-error.model";
 import { StoreApiService } from "./store-api.service";
 import { StoreSettingsPage } from "./store-settings.page";
@@ -115,6 +116,26 @@ describe("StoreSettingsPage", () => {
     expect(
       element.querySelector('textarea[formControlName="receiptFooter"]'),
     ).not.toBeNull();
+  });
+
+  it("displays the internet required warning only when offline", async () => {
+    const fixture = TestBed.createComponent(StoreSettingsPage);
+    const network = TestBed.inject(OnlineService);
+    network.online.set(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.textContent).not.toContain(
+      "An internet connection is required. Changes are saved directly to the server and are not queued offline.",
+    );
+
+    network.online.set(false);
+    fixture.detectChanges();
+    expect(element.textContent).toContain(
+      "An internet connection is required. Changes are saved directly to the server and are not queued offline.",
+    );
   });
 
   it("renders internal sidebar sub-menu and switches visible section on click", async () => {

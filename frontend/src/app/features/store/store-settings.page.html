@@ -14,10 +14,12 @@
   </span>
 </header>
 
+@if (!network.online()) {
 <app-form-alert tone="warning">
   An internet connection is required. Changes are saved directly to the server
   and are not queued offline.
 </app-form-alert>
+}
 
 @if (loading()) {
 <section

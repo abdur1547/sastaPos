@@ -47,6 +47,7 @@ describe('AppComponent', () => {
     expect(header.querySelector('.topbar-date')).toBeNull();
     expect(header.textContent).not.toContain('Help');
     expect(header.textContent).toContain('Cashier');
+    expect(header.querySelector('app-online-indicator')).not.toBeNull();
     const signOut = header.querySelector<HTMLButtonElement>('.sign-out-button');
     expect(signOut?.textContent).toContain('Sign out');
     signOut?.click();

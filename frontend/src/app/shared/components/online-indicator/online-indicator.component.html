@@ -1,0 +1,21 @@
+<button
+  type="button"
+  class="online-indicator"
+  [class.is-online]="isOnline()"
+  [class.is-offline]="!isOnline()"
+  [class.is-checking]="isChecking()"
+  [matTooltip]="statusTooltip()"
+  matTooltipPosition="below"
+  [attr.aria-label]="statusTooltip()"
+  [attr.aria-live]="'polite'"
+  role="status"
+  (click)="checkNow()"
+>
+  @if (isChecking()) {
+    <span class="status-spinner" aria-hidden="true"></span>
+  } @else {
+    <span class="status-dot" aria-hidden="true"></span>
+  }
+  <span class="status-text">{{ statusLabel() }}</span>
+</button>
+

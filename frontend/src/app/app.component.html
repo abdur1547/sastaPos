@@ -214,6 +214,7 @@
       <header class="topbar">
         <div></div>
         <div class="topbar-actions">
+          <app-online-indicator />
           <span class="profile-button inline-flex items-center px-2 font-extrabold">
             <span class="avatar">{{ initial() }}</span>
             <span class="profile-name">{{ auth.user()?.name }}</span>
@@ -230,5 +231,8 @@
     </div>
   </div>
 } @else {
+  <div class="unauth-indicator">
+    <app-online-indicator />
+  </div>
   <router-outlet />
 }
