@@ -299,8 +299,12 @@ export class SaleRepository {
     await tx.execute(
       `INSERT INTO sales (id, invoice_number, sale_type, subtotal, discount_amount, taxable_amount,
          tax_amount, total_amount, currency_code, sold_at, status, total_paid, remaining, description,
-         customer_id, user_id, store_id, date_created, last_updated)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         customer_id, user_id, store_id, date_created, last_updated,
+         further_tax_amount, extra_tax_amount, fed_amount, sales_tax_withheld_amount,
+         income_tax_withheld_amount, tax_pricing_mode,
+         customer_registration_status_snapshot, store_registration_status_snapshot)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+         '0.00', '0.00', '0.00', '0.00', '0.00', 'TAX_EXCLUSIVE', 'UNREGISTERED', 'UNREGISTERED')`,
       [
         saleId,
         invoiceNumber,
@@ -335,10 +339,20 @@ export class SaleRepository {
   ): Promise<void> {
     for (const line of lines) {
       const itemId = globalThis.crypto.randomUUID();
+      const taxAmount = (Number(line.lineTotal) - Number(line.taxable)).toFixed(2);
       await tx.execute(
         `INSERT INTO sale_items (id, product_name, sku, quantity, unit_price, tax_rate,
-           taxable_amount, line_total, sale_id, product_id, date_created, last_updated)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           taxable_amount, line_total, tax_mode, tax_basis, tax_base, discount_amount,
+           sales_tax_rate, sales_tax_amount, further_tax_rate, further_tax_amount,
+           extra_tax_rate, extra_tax_amount, fed_rate, fed_amount,
+           sales_tax_withheld_rate, sales_tax_withheld_amount,
+           income_tax_withheld_rate, income_tax_withheld_amount,
+           total_tax_amount, tax_classification,
+           sale_id, product_id, date_created, last_updated)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'EXCLUSIVE', 'TRANSACTION_VALUE', ?, '0.00',
+           ?, ?, '0.0000', '0.00', '0.0000', '0.00', '0.0000', '0.00',
+           '0.0000', '0.00', '0.0000', '0.00', ?, 'STANDARD_RATED',
+           ?, ?, ?, ?)`,
         [
           itemId,
           line.product.name,
@@ -348,6 +362,10 @@ export class SaleRepository {
           line.taxRate,
           line.taxable,
           line.lineTotal,
+          line.taxable,
+          line.taxRate,
+          taxAmount,
+          taxAmount,
           saleId,
           line.product.id,
           now,
@@ -362,8 +380,8 @@ export class SaleRepository {
       const after = fromScaled(before - sold, 2);
       await tx.execute(
         `INSERT INTO stock_movements (id, type, quantity, quantity_before, quantity_after,
-           description, product_id, sale_id, sale_item_id, store_id, date_created, last_updated)
-         VALUES (?, 'SALE', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           description, product_id, sale_id, sale_item_id, store_id, cost_status, occurred_at, date_created, last_updated)
+         VALUES (?, 'SALE', ?, ?, ?, ?, ?, ?, ?, ?, 'UNKNOWN', ?, ?, ?)`,
         [
           globalThis.crypto.randomUUID(),
           line.quantity,
@@ -374,6 +392,7 @@ export class SaleRepository {
           saleId,
           itemId,
           stock.storeId,
+          now,
           now,
           now,
         ],

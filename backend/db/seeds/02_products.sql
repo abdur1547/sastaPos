@@ -21,6 +21,7 @@ ALTER TABLE products ADD COLUMN IF NOT EXISTS fed_calculation_type varchar(50) D
 ALTER TABLE products ADD COLUMN IF NOT EXISTS average_cost numeric(18,6);
 ALTER TABLE products ADD COLUMN IF NOT EXISTS inventory_value numeric(18,2);
 ALTER TABLE products ADD COLUMN IF NOT EXISTS cost_status varchar(50) NOT NULL DEFAULT 'UNKNOWN';
+ALTER TABLE products ALTER COLUMN cost_status SET DEFAULT 'UNKNOWN';
 
 CREATE TEMP TABLE seed_products (
     name text, sku text, barcode text, pct_code text, description text,

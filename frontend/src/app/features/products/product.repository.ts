@@ -89,7 +89,7 @@ export class ProductRepository {
         this.uniqueValues(product),
       );
       await transaction.execute(
-        `INSERT INTO products (${PRODUCT_COLUMNS}) VALUES (${Array.from({ length: 13 }, () => "?").join(", ")})`,
+        `INSERT INTO products (${PRODUCT_COLUMNS}, cost_status) VALUES (${Array.from({ length: 14 }, () => "?").join(", ")})`,
         [
           product.id,
           product.name,
@@ -104,6 +104,7 @@ export class ProductRepository {
           product.storeId,
           product.dateCreated,
           product.lastUpdated,
+          "UNKNOWN",
         ],
       );
       await this.insertTaxCategories(
@@ -507,14 +508,15 @@ export class ProductRepository {
     await transaction.execute(
       `INSERT INTO stock_movements (
         id, type, quantity, quantity_before, quantity_after, description,
-        product_id, store_id, date_created, last_updated
-      ) VALUES (?, 'ADJUSTMENT_IN', ?, '0.00', ?, 'Initial stock', ?, ?, ?, ?)`,
+        product_id, store_id, cost_status, occurred_at, date_created, last_updated
+      ) VALUES (?, 'ADJUSTMENT_IN', ?, '0.00', ?, 'Initial stock', ?, ?, 'UNKNOWN', ?, ?, ?)`,
       [
         id,
         product.stockQuantity,
         product.stockQuantity,
         product.id,
         product.storeId,
+        product.dateCreated,
         product.dateCreated,
         product.lastUpdated,
       ],

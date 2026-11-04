@@ -5,9 +5,11 @@ import com.sastapos.sasta_pos.bulk.BulkColumn;
 import com.sastapos.sasta_pos.bulk.BulkRejection;
 import com.sastapos.sasta_pos.bulk.BulkTable;
 import com.sastapos.sasta_pos.bulk.BulkWriter;
+import com.sastapos.sasta_pos.stock_movement.CostStatus;
 import com.sastapos.sasta_pos.store.RowStatus;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -30,6 +32,9 @@ public class ProductBulkService extends AbstractBulkEntityService {
             BulkColumn.text("description"),
             BulkColumn.numeric("unit_price", 2).required().nonNegative(),
             BulkColumn.numeric("stock_quantity", 2).required().nonNegative().defaultTo(0),
+            BulkColumn.numeric("average_cost", 6),
+            BulkColumn.numeric("inventory_value", 2),
+            BulkColumn.text("cost_status").oneOf(CostStatus.class).defaultTo(CostStatus.UNKNOWN.name()),
             BulkColumn.text("status").required().oneOf(RowStatus.class).defaultTo(RowStatus.ACTIVE.name()),
             BulkColumn.text("tax_basis").oneOf(TaxBasis.class).defaultTo(TaxBasis.TRANSACTION_VALUE.name()),
             BulkColumn.numeric("retail_price", 2),
@@ -44,6 +49,13 @@ public class ProductBulkService extends AbstractBulkEntityService {
 
     public ProductBulkService(final BulkWriter writer, final PlatformTransactionManager transactionManager) {
         super(TABLE, writer, transactionManager);
+    }
+
+    @Override
+    protected void normalize(final Map<String, Object> values, final boolean insert) {
+        if (insert && values.get("cost_status") == null) {
+            values.put("cost_status", CostStatus.UNKNOWN.name());
+        }
     }
 
     @Override

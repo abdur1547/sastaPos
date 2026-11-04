@@ -9,6 +9,7 @@ import com.sastapos.sasta_pos.bulk.BulkWriter;
 import com.sastapos.sasta_pos.customer.CustomerPaymentBulkService;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -23,6 +24,11 @@ public class PaymentBulkService extends AbstractBulkEntityService {
             "payments.sale_id IN (SELECT id FROM sales WHERE store_id = CAST(:store_id AS uuid))",
             BulkColumn.numeric("amount", 2).required().nonNegative(),
             BulkColumn.text("method").required().oneOf(Set.of(PaymentMethod.CASH.name(), PaymentMethod.BANK.name())),
+            BulkColumn.text("direction").oneOf(PaymentDirection.class).defaultTo(PaymentDirection.INCOMING.name()),
+            BulkColumn.bool("voided").defaultTo(false),
+            BulkColumn.text("void_reason"),
+            BulkColumn.timestamp("voided_at"),
+            BulkColumn.uuid("voided_by").refersToStoreRow("users"),
             BulkColumn.text("reference_number"),
             BulkColumn.text("description"),
             BulkColumn.uuid("sale_id").required().immutable().refersToStoreRow("sales"),
@@ -35,6 +41,18 @@ public class PaymentBulkService extends AbstractBulkEntityService {
             final CustomerPaymentBulkService customerPayments) {
         super(TABLE, writer, transactionManager);
         this.customerPayments = customerPayments;
+    }
+
+    @Override
+    protected void normalize(final Map<String, Object> values, final boolean insert) {
+        if (insert) {
+            if (values.get("direction") == null) {
+                values.put("direction", PaymentDirection.INCOMING.name());
+            }
+            if (values.get("voided") == null) {
+                values.put("voided", false);
+            }
+        }
     }
 
     @Override

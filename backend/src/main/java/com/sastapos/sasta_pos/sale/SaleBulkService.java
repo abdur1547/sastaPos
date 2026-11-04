@@ -6,6 +6,7 @@ import com.sastapos.sasta_pos.bulk.BulkRejection;
 import com.sastapos.sasta_pos.bulk.BulkTable;
 import com.sastapos.sasta_pos.bulk.BulkValidationException;
 import com.sastapos.sasta_pos.bulk.BulkWriter;
+import com.sastapos.sasta_pos.vendor.TaxRegistrationStatus;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +26,19 @@ public class SaleBulkService extends AbstractBulkEntityService {
             BulkColumn.numeric("discount_amount", 2).required().nonNegative(),
             BulkColumn.numeric("taxable_amount", 2).required().nonNegative(),
             BulkColumn.numeric("tax_amount", 2).required().nonNegative(),
+            BulkColumn.numeric("further_tax_amount", 2).defaultTo(0),
+            BulkColumn.numeric("extra_tax_amount", 2).defaultTo(0),
+            BulkColumn.numeric("fed_amount", 2).defaultTo(0),
+            BulkColumn.numeric("sales_tax_withheld_amount", 2).defaultTo(0),
+            BulkColumn.numeric("income_tax_withheld_amount", 2).defaultTo(0),
             BulkColumn.numeric("total_amount", 2).required().nonNegative(),
+            BulkColumn.numeric("net_payable_amount", 2),
+            BulkColumn.text("tax_pricing_mode").oneOf(TaxPricingMode.class).defaultTo(TaxPricingMode.TAX_EXCLUSIVE.name()),
+            BulkColumn.text("customer_registration_status_snapshot").oneOf(TaxRegistrationStatus.class).defaultTo(TaxRegistrationStatus.UNREGISTERED.name()),
+            BulkColumn.text("customer_strn_snapshot"),
+            BulkColumn.text("customer_ntn_cnic_snapshot"),
+            BulkColumn.text("store_registration_status_snapshot").oneOf(TaxRegistrationStatus.class).defaultTo(TaxRegistrationStatus.UNREGISTERED.name()),
+            BulkColumn.text("store_strn_snapshot"),
             BulkColumn.text("currency_code").required().defaultTo("PKR"),
             BulkColumn.utcTimestamp("sold_at").required(),
             BulkColumn.text("status").required().oneOf(SaleStatus.class),
@@ -66,6 +79,9 @@ public class SaleBulkService extends AbstractBulkEntityService {
         }
         if (SaleStatus.VOIDED.name().equals(values.get("status")) && values.get("void_reason") == null) {
             throw new BulkValidationException("void_reason is required for a voided sale");
+        }
+        if (values.get("net_payable_amount") == null) {
+            values.put("net_payable_amount", total);
         }
     }
 
