@@ -6,7 +6,6 @@ import {
   OnInit,
   signal,
 } from "@angular/core";
-import { CommonModule } from "@angular/common";
 import { toObservable, toSignal } from "@angular/core/rxjs-interop";
 import { ActivatedRoute } from "@angular/router";
 import { MatButtonModule } from "@angular/material/button";
@@ -52,7 +51,6 @@ const EMPTY_PAGE: InventoryPageModel = { items: [], total: 0 };
 @Component({
   selector: "app-inventory-page",
   imports: [
-    CommonModule,
     MatIconModule,
     MatButtonModule,
     MatMenuModule,

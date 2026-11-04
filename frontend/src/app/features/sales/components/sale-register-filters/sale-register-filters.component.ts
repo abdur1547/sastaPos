@@ -16,16 +16,15 @@ import {
   FormGroup,
   ReactiveFormsModule,
 } from "@angular/forms";
-import { provideNativeDateAdapter } from "@angular/material/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatButtonToggleModule } from "@angular/material/button-toggle";
-import { MatDatepickerModule } from "@angular/material/datepicker";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
 import { MatInputModule } from "@angular/material/input";
 import { MatSelectModule } from "@angular/material/select";
 import { debounceTime } from "rxjs";
 
+import { DatePresetFiltersComponent } from "../../../../shared/components/date-preset-filters";
 import {
   CashierOption,
   DEFAULT_SALE_REGISTER_FILTERS,
@@ -48,9 +47,9 @@ export const DATE_PRESET_LABELS: Record<DatePreset, string> = {
   selector: "app-sale-register-filters",
   imports: [
     ReactiveFormsModule,
+    DatePresetFiltersComponent,
     MatButtonModule,
     MatButtonToggleModule,
-    MatDatepickerModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -58,7 +57,6 @@ export const DATE_PRESET_LABELS: Record<DatePreset, string> = {
   ],
   templateUrl: "./sale-register-filters.component.html",
   host: { class: "block" },
-  providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SaleRegisterFiltersComponent implements OnInit {

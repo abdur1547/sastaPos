@@ -16,10 +16,8 @@ import {
   FormGroup,
   ReactiveFormsModule,
 } from "@angular/forms";
-import { provideNativeDateAdapter } from "@angular/material/core";
 import { MatButtonModule } from "@angular/material/button";
 import { MatButtonToggleModule } from "@angular/material/button-toggle";
-import { MatDatepickerModule } from "@angular/material/datepicker";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
 import { MatInputModule } from "@angular/material/input";
@@ -27,6 +25,7 @@ import { MatSelectModule } from "@angular/material/select";
 import { debounceTime } from "rxjs";
 
 import { parseLocalDate } from "../../../sales/domain/sale-date-range";
+import { DatePresetFiltersComponent } from "../../../../shared/components/date-preset-filters";
 import {
   CUSTOMER_LEDGER_TYPES,
   CustomerLedgerFilters,
@@ -41,9 +40,9 @@ import {
   selector: "app-customer-ledger-filters",
   imports: [
     ReactiveFormsModule,
+    DatePresetFiltersComponent,
     MatButtonModule,
     MatButtonToggleModule,
-    MatDatepickerModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
@@ -51,7 +50,6 @@ import {
   ],
   templateUrl: "./customer-ledger-filters.component.html",
   host: { class: "block" },
-  providers: [provideNativeDateAdapter()],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomerLedgerFiltersComponent implements OnInit {

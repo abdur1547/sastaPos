@@ -17,8 +17,7 @@ import { MatInputModule } from "@angular/material/input";
 import { MatSelectModule } from "@angular/material/select";
 import { MatButtonToggleModule } from "@angular/material/button-toggle";
 import { MatIconModule } from "@angular/material/icon";
-import { MatDatepickerModule } from "@angular/material/datepicker";
-import { MatNativeDateModule } from "@angular/material/core";
+import { DatePresetFiltersComponent } from "../../../../shared/components/date-preset-filters";
 import { debounceTime, distinctUntilChanged } from "rxjs";
 
 import {
@@ -39,14 +38,13 @@ import {
   selector: "app-vendor-ledger-filters",
   imports: [
     ReactiveFormsModule,
+    DatePresetFiltersComponent,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
     MatButtonToggleModule,
     MatIconModule,
-    MatDatepickerModule,
-    MatNativeDateModule,
   ],
   templateUrl: "./vendor-ledger-filters.component.html",
   host: { class: "block" },

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
-import { CommonModule } from "@angular/common";
+import { DatePipe } from "@angular/common";
 import { MatButtonModule } from "@angular/material/button";
 import {
   MAT_DIALOG_DATA,
@@ -12,7 +12,7 @@ import { StockMovementItem } from "../../models/inventory.model";
 
 @Component({
   selector: "app-stock-movement-detail-dialog",
-  imports: [CommonModule, MatDialogModule, MatButtonModule, MatIconModule],
+  imports: [DatePipe, MatDialogModule, MatButtonModule, MatIconModule],
   templateUrl: "./stock-movement-detail-dialog.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

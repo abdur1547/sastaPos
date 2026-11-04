@@ -6,3 +6,5 @@ frontend/src/environments/environment.generated.ts
 node_modules
 dist
 build
+coverage
+junit.xml

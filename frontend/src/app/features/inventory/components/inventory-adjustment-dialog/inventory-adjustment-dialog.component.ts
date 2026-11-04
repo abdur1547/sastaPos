@@ -5,7 +5,6 @@ import {
   inject,
   signal,
 } from "@angular/core";
-import { CommonModule } from "@angular/common";
 import {
   FormControl,
   FormGroup,
@@ -38,7 +37,6 @@ export interface AdjustmentDialogData {
 @Component({
   selector: "app-inventory-adjustment-dialog",
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     MatDialogModule,
     MatFormFieldModule,
