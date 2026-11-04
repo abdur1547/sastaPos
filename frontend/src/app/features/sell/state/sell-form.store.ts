@@ -1,4 +1,5 @@
 import { Injectable, computed, signal } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
   AbstractControl,
   FormArray,
@@ -111,9 +112,9 @@ export class SellFormStore {
 
   constructor() {
     this.form.addValidators(this.discountWithinSubtotal);
-    this.form.valueChanges.subscribe(() =>
-      this.revision.update((value) => value + 1),
-    );
+    this.form.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.revision.update((value) => value + 1));
   }
 
   get lines(): FormArray<SellLineGroup> {

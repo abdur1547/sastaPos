@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
@@ -8,6 +9,7 @@ import {
   output,
   signal,
 } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
   AbstractControl,
   FormBuilder,
@@ -62,6 +64,7 @@ export interface VendorFormValue {
 })
 export class VendorFormComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly vendor = input<Vendor | null>(null);
   readonly saving = input(false);
@@ -100,13 +103,13 @@ export class VendorFormComponent implements OnInit {
       this.updateStrnValidation(registered);
     }
 
-    this.form.controls.salesTaxRegistrationStatus.valueChanges.subscribe(
-      (status) => {
+    this.form.controls.salesTaxRegistrationStatus.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((status) => {
         const registered = status === "REGISTERED";
         this.isRegistered.set(registered);
         this.updateStrnValidation(registered);
-      },
-    );
+      });
   }
 
   private updateStrnValidation(registered: boolean): void {

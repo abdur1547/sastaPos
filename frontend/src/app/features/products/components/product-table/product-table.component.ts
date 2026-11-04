@@ -5,15 +5,24 @@ import {
   output,
 } from "@angular/core";
 import { DatePipe } from "@angular/common";
-import { MatProgressBarModule } from "@angular/material/progress-bar";
 
+import {
+  AppTableRowDirective,
+  AppTableShellComponent,
+  TableEmptyRowComponent,
+} from "../../../../shared/components/table-shell";
 import { ProductListItem } from "../../product-query.model";
 
 export const LOW_STOCK_LIMIT = 5;
 
 @Component({
   selector: "app-product-table",
-  imports: [DatePipe, MatProgressBarModule],
+  imports: [
+    DatePipe,
+    AppTableShellComponent,
+    TableEmptyRowComponent,
+    AppTableRowDirective,
+  ],
   templateUrl: "./product-table.component.html",
   host: { class: "flex flex-col min-h-0" },
   changeDetection: ChangeDetectionStrategy.OnPush,

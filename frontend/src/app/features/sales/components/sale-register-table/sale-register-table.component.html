@@ -10,10 +10,7 @@
   </button>
 </ng-template>
 
-<div class="table-scroll">
-  @if (loading()) {
-    <mat-progress-bar class="loading-bar" mode="indeterminate" />
-  }
+<app-table-shell [loading]="loading()" ariaLabel="Sales table">
   <table class="sales-table">
     <thead>
       <tr>
@@ -60,13 +57,10 @@
     <tbody>
       @for (sale of sales(); track sale.id) {
         <tr
-          tabindex="0"
-          role="link"
+          appTableRow
           [class.is-voided]="sale.status === 'VOIDED'"
-          [attr.aria-label]="'Open sale ' + sale.invoiceNumber"
-          (click)="selectSale.emit(sale)"
-          (keydown.enter)="selectSale.emit(sale)"
-          (keydown.space)="$event.preventDefault(); selectSale.emit(sale)"
+          [ariaLabel]="'Open sale ' + sale.invoiceNumber"
+          (rowAction)="selectSale.emit(sale)"
         >
           <td>
             <span class="invoice">{{ sale.invoiceNumber }}</span>
@@ -151,4 +145,4 @@
       }
     </tbody>
   </table>
-</div>
+</app-table-shell>

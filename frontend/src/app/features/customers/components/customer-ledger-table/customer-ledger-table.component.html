@@ -10,10 +10,7 @@
   </button>
 </ng-template>
 
-<div class="table-scroll">
-  @if (loading()) {
-    <mat-progress-bar class="loading-bar" mode="indeterminate" />
-  }
+<app-table-shell [loading]="loading()" ariaLabel="Customer ledger table">
   <table class="ledger-table">
     <thead>
       <tr>
@@ -81,14 +78,12 @@
         <tr
           [class.is-voided]="entry.voided"
           [class.is-link]="!!entry.saleId"
-          [attr.tabindex]="entry.saleId ? 0 : null"
-          [attr.role]="entry.saleId ? 'link' : null"
-          [attr.aria-label]="
+          appTableRow
+          [selectable]="!!entry.saleId"
+          [ariaLabel]="
             entry.saleId ? 'Open sale ' + (entry.referenceNumber ?? '') : null
           "
-          (click)="open(entry)"
-          (keydown.enter)="open(entry, $event)"
-          (keydown.space)="open(entry, $event)"
+          (rowAction)="open(entry)"
         >
           <td>
             <span class="primary">{{
@@ -162,4 +157,4 @@
       }
     </tbody>
   </table>
-</div>
+</app-table-shell>

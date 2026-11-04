@@ -9,7 +9,7 @@ import {
   LedgerSortField,
   LedgerStatusFilter,
   ledgerTypeLabel,
-} from "../customers/customer-ledger.model";
+} from "../../shared/models/ledger.model";
 
 export {
   LedgerDatePreset,

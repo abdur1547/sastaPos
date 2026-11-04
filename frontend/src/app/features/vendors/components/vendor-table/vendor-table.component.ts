@@ -8,9 +8,13 @@ import { DatePipe } from "@angular/common";
 import { MatIconModule } from "@angular/material/icon";
 import { MatButtonModule } from "@angular/material/button";
 import { MatMenuModule } from "@angular/material/menu";
-import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { MatTooltipModule } from "@angular/material/tooltip";
 import { RouterLink } from "@angular/router";
+
+import {
+  AppTableRowDirective,
+  AppTableShellComponent,
+} from "../../../../shared/components/table-shell";
 
 import {
   BalanceState,
@@ -29,8 +33,9 @@ import { vendorBalanceInWords } from "../../../../shared/utils/number-to-words";
     MatIconModule,
     MatButtonModule,
     MatMenuModule,
-    MatProgressBarModule,
     MatTooltipModule,
+    AppTableShellComponent,
+    AppTableRowDirective,
   ],
   templateUrl: "./vendor-table.component.html",
   host: { class: "flex flex-col min-h-0" },

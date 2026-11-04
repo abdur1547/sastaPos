@@ -7,8 +7,9 @@ import {
 import { DatePipe, NgTemplateOutlet } from "@angular/common";
 import { MatIconModule } from "@angular/material/icon";
 import { MatButtonModule } from "@angular/material/button";
-import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { MatTooltipModule } from "@angular/material/tooltip";
+
+import { AppTableShellComponent } from "../../../../shared/components/table-shell";
 
 import {
   LedgerSort,
@@ -25,8 +26,8 @@ import { vendorBalanceInWords } from "../../../../shared/utils/number-to-words";
     NgTemplateOutlet,
     MatIconModule,
     MatButtonModule,
-    MatProgressBarModule,
     MatTooltipModule,
+    AppTableShellComponent,
   ],
   templateUrl: "./vendor-ledger-table.component.html",
   host: { class: "flex flex-col min-h-0" },

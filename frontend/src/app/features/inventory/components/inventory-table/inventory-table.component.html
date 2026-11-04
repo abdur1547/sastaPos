@@ -11,11 +11,7 @@
   </button>
 </ng-template>
 
-<div class="table-scroll">
-  @if (loading()) {
-    <mat-progress-bar class="loading-bar" mode="indeterminate" />
-  }
-
+<app-table-shell [loading]="loading()" ariaLabel="Inventory movements table">
   <table class="inventory-table">
     <thead>
       <tr>
@@ -91,12 +87,9 @@
     <tbody>
       @for (m of movements(); track m.id) {
         <tr
-          tabindex="0"
-          role="link"
-          [attr.aria-label]="'Movement for ' + m.productName"
-          (click)="selectMovement.emit(m)"
-          (keydown.enter)="selectMovement.emit(m)"
-          (keydown.space)="$event.preventDefault(); selectMovement.emit(m)"
+          appTableRow
+          [ariaLabel]="'Movement for ' + m.productName"
+          (rowAction)="selectMovement.emit(m)"
         >
           <td>
             <span class="primary">{{ m.occurredAt | date: "mediumDate" }}</span>
@@ -210,4 +203,4 @@
       }
     </tbody>
   </table>
-</div>
+</app-table-shell>

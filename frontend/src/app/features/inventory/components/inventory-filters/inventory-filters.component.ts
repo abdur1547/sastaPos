@@ -5,6 +5,7 @@ import {
   input,
   output,
 } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatButtonToggleModule } from "@angular/material/button-toggle";
@@ -79,7 +80,7 @@ export class InventoryFiltersComponent {
       this.form.patchValue(init, { emitEvent: false });
     });
 
-    this.form.valueChanges.subscribe(() => {
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.emitCurrent();
     });
   }

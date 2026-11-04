@@ -1,16 +1,40 @@
-import { DatePreset } from "../sales/models/sale-register.model";
+import {
+  DatePreset,
+  DEFAULT_LEDGER_PAGE_SIZE,
+  DEFAULT_LEDGER_SORT,
+  LEDGER_DATE_PRESET_LABELS,
+  LEDGER_PAGE_SIZE_OPTIONS,
+  LEDGER_TYPE_LABELS,
+  LedgerDatePreset,
+  LedgerDateRange,
+  LedgerDirection,
+  LedgerEntryType,
+  LedgerPageRequest,
+  LedgerSort,
+  LedgerSortDirection,
+  LedgerSortField,
+  LedgerStatusFilter,
+  ledgerTypeLabel,
+} from "../../shared/models/ledger.model";
 
-export type LedgerDirection = "DEBIT" | "CREDIT";
-export type LedgerEntryType =
-  | "SALE"
-  | "PAYMENT"
-  | "SALE_RETURN"
-  | "ADJUSTMENT"
-  | "PURCHASE"
-  | "PURCHASE_RETURN";
-export type LedgerStatusFilter = "ALL" | "ACTIVE" | "VOIDED";
-export type LedgerSortDirection = "asc" | "desc";
-export type LedgerDatePreset = DatePreset;
+export {
+  DatePreset,
+  DEFAULT_LEDGER_PAGE_SIZE,
+  DEFAULT_LEDGER_SORT,
+  LEDGER_DATE_PRESET_LABELS,
+  LEDGER_PAGE_SIZE_OPTIONS,
+  LEDGER_TYPE_LABELS,
+  LedgerDatePreset,
+  LedgerDateRange,
+  LedgerDirection,
+  LedgerEntryType,
+  LedgerPageRequest,
+  LedgerSort,
+  LedgerSortDirection,
+  LedgerSortField,
+  LedgerStatusFilter,
+  ledgerTypeLabel,
+};
 
 /** Types a customer account can carry; purchase types belong to vendor ledgers. */
 export const CUSTOMER_LEDGER_TYPES: readonly LedgerEntryType[] = [
@@ -19,25 +43,6 @@ export const CUSTOMER_LEDGER_TYPES: readonly LedgerEntryType[] = [
   "SALE_RETURN",
   "ADJUSTMENT",
 ];
-
-export const LEDGER_TYPE_LABELS: Record<LedgerEntryType, string> = {
-  SALE: "Sale",
-  PAYMENT: "Payment",
-  SALE_RETURN: "Sale return",
-  ADJUSTMENT: "Adjustment",
-  PURCHASE: "Purchase",
-  PURCHASE_RETURN: "Purchase return",
-};
-
-export const LEDGER_DATE_PRESET_LABELS: Record<LedgerDatePreset, string> = {
-  all: "All time",
-  today: "Today",
-  yesterday: "Yesterday",
-  last7: "Last 7 days",
-  thisMonth: "This month",
-  lastMonth: "Last month",
-  custom: "Custom range",
-};
 
 export interface CustomerLedgerFilters {
   /** Reference number, description or amount. */
@@ -60,39 +65,6 @@ export const DEFAULT_LEDGER_FILTERS: CustomerLedgerFilters = {
   direction: "ALL",
   status: "ALL",
 };
-
-export type LedgerSortField =
-  | "occurredAt"
-  | "type"
-  | "referenceNumber"
-  | "description"
-  | "debit"
-  | "credit"
-  | "balance";
-
-export interface LedgerSort {
-  readonly field: LedgerSortField;
-  readonly direction: LedgerSortDirection;
-}
-
-export const DEFAULT_LEDGER_SORT: LedgerSort = {
-  field: "occurredAt",
-  direction: "desc",
-};
-
-export const DEFAULT_LEDGER_PAGE_SIZE = 25;
-export const LEDGER_PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
-
-export interface LedgerPageRequest {
-  readonly pageIndex: number;
-  readonly pageSize: number;
-}
-
-/** Resolved UTC `[from, to)` bounds in SQLite `datetime()` format; null means unbounded. */
-export interface LedgerDateRange {
-  readonly from: string | null;
-  readonly to: string | null;
-}
 
 export interface CustomerLedgerEntry {
   readonly id: string;
@@ -127,10 +99,3 @@ export const EMPTY_LEDGER_PAGE: CustomerLedgerPage = {
   totalDebit: "0.00",
   totalCredit: "0.00",
 };
-
-export function ledgerTypeLabel(type: string): string {
-  return (
-    LEDGER_TYPE_LABELS[type as LedgerEntryType] ??
-    type.replace(/_/g, " ").toLowerCase()
-  );
-}

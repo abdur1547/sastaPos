@@ -6,7 +6,7 @@ import {
   input,
   output,
 } from "@angular/core";
-import { toSignal } from "@angular/core/rxjs-interop";
+import { toSignal, takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import {
   MatAutocompleteModule,
@@ -72,7 +72,7 @@ export class CustomerToolbarComponent {
       const selected = this.customer();
       this.search.setValue(selected ?? "", { emitEvent: false });
     });
-    this.search.valueChanges.subscribe((value) => {
+    this.search.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => {
       if (value === "" && this.customer()) {
         this.customerCleared.emit();
       }

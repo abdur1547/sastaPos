@@ -1,7 +1,4 @@
-<div class="table-scroll">
-  @if (loading()) {
-    <mat-progress-bar class="loading-bar" mode="indeterminate" />
-  }
+<app-table-shell [loading]="loading()" ariaLabel="Vendors table">
   <table class="vendors-table">
     <thead>
       <tr>
@@ -17,18 +14,10 @@
     <tbody>
       @for (vendor of vendors(); track vendor.id) {
         <tr
-          [style.cursor]="selectable() ? 'pointer' : 'default'"
-          [attr.tabindex]="selectable() ? 0 : null"
-          [attr.role]="selectable() ? 'link' : null"
-          [attr.aria-label]="
-            selectable() ? 'Open ledger for ' + vendor.name : null
-          "
-          (click)="selectable() && selectVendor.emit(vendor)"
-          (keydown.enter)="selectable() && selectVendor.emit(vendor)"
-          (keydown.space)="
-            selectable() && $event.preventDefault();
-            selectable() && selectVendor.emit(vendor)
-          "
+          appTableRow
+          [selectable]="selectable()"
+          [ariaLabel]="selectable() ? 'Open ledger for ' + vendor.name : null"
+          (rowAction)="selectVendor.emit(vendor)"
         >
           <td class="col-name">
             <span class="vendor-name">{{ vendor.name }}</span>
@@ -126,4 +115,4 @@
       }
     </tbody>
   </table>
-</div>
+</app-table-shell>

@@ -1,7 +1,4 @@
-<div class="table-scroll">
-  @if (loading()) {
-    <mat-progress-bar class="loading-bar" mode="indeterminate" />
-  }
+<app-table-shell [loading]="loading()" ariaLabel="Customers table">
   <table class="customers-table">
     <thead>
       <tr>
@@ -16,18 +13,10 @@
     <tbody>
       @for (customer of customers(); track customer.id) {
         <tr
-          [style.cursor]="selectable() ? null : 'default'"
-          [attr.tabindex]="selectable() ? 0 : null"
-          [attr.role]="selectable() ? 'link' : null"
-          [attr.aria-label]="
-            selectable() ? 'Open ledger for ' + customer.name : null
-          "
-          (click)="selectable() && selectCustomer.emit(customer)"
-          (keydown.enter)="selectable() && selectCustomer.emit(customer)"
-          (keydown.space)="
-            selectable() && $event.preventDefault();
-            selectable() && selectCustomer.emit(customer)
-          "
+          appTableRow
+          [selectable]="selectable()"
+          [ariaLabel]="selectable() ? 'Open ledger for ' + customer.name : null"
+          (rowAction)="selectCustomer.emit(customer)"
         >
           <td class="col-name">
             <span class="customer-name">{{ customer.name }}</span>
@@ -61,11 +50,13 @@
         </tr>
       } @empty {
         @if (!loading()) {
-          <tr class="empty-row">
-            <td colspan="6">No customers match the current filters.</td>
-          </tr>
+          <tr
+            app-table-empty
+            [colspan]="6"
+            message="No customers match the current filters."
+          ></tr>
         }
       }
     </tbody>
   </table>
-</div>
+</app-table-shell>

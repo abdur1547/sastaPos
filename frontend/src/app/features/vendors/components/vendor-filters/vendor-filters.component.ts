@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   inject,
   output,
 } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule } from "@angular/forms";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
@@ -37,6 +39,7 @@ import {
 })
 export class VendorFiltersComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly filtersChange = output<VendorFilters>();
 
@@ -51,7 +54,11 @@ export class VendorFiltersComponent implements OnInit {
 
   ngOnInit(): void {
     this.form.valueChanges
-      .pipe(debounceTime(200), distinctUntilChanged())
+      .pipe(
+        debounceTime(200),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe((val) => {
         this.filtersChange.emit({
           search: val.search ?? "",

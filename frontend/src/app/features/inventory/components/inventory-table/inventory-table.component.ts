@@ -6,7 +6,11 @@ import {
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { MatIconModule } from "@angular/material/icon";
-import { MatProgressBarModule } from "@angular/material/progress-bar";
+
+import {
+  AppTableRowDirective,
+  AppTableShellComponent,
+} from "../../../../shared/components/table-shell";
 
 import {
   InventorySort,
@@ -16,7 +20,12 @@ import {
 
 @Component({
   selector: "app-inventory-table",
-  imports: [CommonModule, MatIconModule, MatProgressBarModule],
+  imports: [
+    CommonModule,
+    MatIconModule,
+    AppTableShellComponent,
+    AppTableRowDirective,
+  ],
   templateUrl: "./inventory-table.component.html",
   host: { class: "flex flex-col min-h-0" },
   changeDetection: ChangeDetectionStrategy.OnPush,

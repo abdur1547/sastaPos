@@ -1,6 +1,6 @@
 import { AuthenticatedUser } from "../../core/auth/auth.model";
 
-/** Contracts from the backend Store OpenAPI schemas. */
+/** Contracts from the backend Store OpenAPI schemas and SQLite PowerSync schema. */
 export type StoreStatus = "ACTIVE" | "INACTIVE";
 
 export interface StoreSettings {
@@ -9,6 +9,19 @@ export interface StoreSettings {
   readonly invoiceNumberStart: number;
   readonly nextInvoiceNumber: number;
   readonly receiptFooter: string | null;
+  readonly dateCreated?: string;
+  readonly lastUpdated?: string;
+}
+
+/** Stored in business_settings and linked by stores.store_settings_id. */
+export interface BusinessSettings {
+  readonly id: string;
+  readonly invoicePrefix: string;
+  readonly invoiceNumberStart: number;
+  readonly nextInvoiceNumber: number;
+  readonly receiptFooter: string;
+  readonly dateCreated: string;
+  readonly lastUpdated: string;
 }
 
 export interface Store {
@@ -19,7 +32,10 @@ export interface Store {
   readonly currencyCode: string | null;
   readonly timezone: string | null;
   readonly status: StoreStatus;
-  readonly storeSettings: StoreSettings;
+  readonly storeSettings?: StoreSettings;
+  readonly storeSettingsId?: string;
+  readonly dateCreated?: string;
+  readonly lastUpdated?: string;
 }
 
 export interface UpdateStoreRequest {

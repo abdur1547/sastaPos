@@ -34,16 +34,14 @@ describe("SaleVoidRepository", () => {
   beforeEach(() => {
     executor = {
       execute: jest.fn().mockResolvedValue({ rows: [] }),
-      getAll: jest
-        .fn()
-        .mockResolvedValue([
-          {
-            id: "item-1",
-            product_id: "p1",
-            quantity: "2",
-            stock_quantity: "8.00",
-          },
-        ]),
+      getAll: jest.fn().mockResolvedValue([
+        {
+          id: "item-1",
+          product_id: "p1",
+          quantity: "2",
+          stock_quantity: "8.00",
+        },
+      ]),
       getOptional: jest.fn(),
       get: jest.fn(),
     } as unknown as jest.Mocked<DatabaseExecutor>;

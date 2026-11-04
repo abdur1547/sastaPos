@@ -4,8 +4,8 @@ import {
   DatabaseExecutor,
   DatabaseService,
 } from "../../../core/database/database.service";
-import { BusinessSettings } from "../../stores/store.model";
-import { StoreRepository } from "../../stores/store.repository";
+import { BusinessSettings } from "../../store/store.model";
+import { StoreRepository } from "../../store/store.repository";
 import { SaleRequest } from "../models/sale.model";
 import { SellProduct } from "../models/sell.model";
 import { SaleConflictError } from "../sell.errors";

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
@@ -8,6 +9,7 @@ import {
   output,
   signal,
 } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { FormBuilder, ReactiveFormsModule } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatFormFieldModule } from "@angular/material/form-field";
@@ -26,7 +28,7 @@ import {
   LedgerDirection,
   LedgerEntryType,
   LedgerStatusFilter,
-} from "../../../customers/customer-ledger.model";
+} from "../../../../shared/models/ledger.model";
 import {
   DEFAULT_VENDOR_LEDGER_FILTERS,
   VENDOR_LEDGER_TYPES,
@@ -52,6 +54,7 @@ import {
 })
 export class VendorLedgerFiltersComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly initialFilters = input<VendorLedgerFilters>(
     DEFAULT_VENDOR_LEDGER_FILTERS,
@@ -106,20 +109,30 @@ export class VendorLedgerFiltersComponent implements OnInit {
     this.isCustom.set(init.datePreset === "custom");
 
     this.form.valueChanges
-      .pipe(debounceTime(200), distinctUntilChanged())
+      .pipe(
+        debounceTime(200),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe(() => this.emitFilters());
 
     this.customRange.valueChanges
-      .pipe(debounceTime(200), distinctUntilChanged())
+      .pipe(
+        debounceTime(200),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe(() => {
         if (this.isCustom()) {
           this.emitFilters();
         }
       });
 
-    this.form.controls.datePreset.valueChanges.subscribe((preset) => {
-      this.isCustom.set(preset === "custom");
-    });
+    this.form.controls.datePreset.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((preset) => {
+        this.isCustom.set(preset === "custom");
+      });
   }
 
   protected toggleThisMonth(): void {

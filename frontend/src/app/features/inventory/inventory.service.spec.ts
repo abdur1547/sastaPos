@@ -2,7 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { of } from "rxjs";
 
 import { AuthService } from "../../core/auth/auth.service";
-import { StoreRepository } from "../stores/store.repository";
+import { StoreRepository } from "../store/store.repository";
 import { InventoryRepository } from "./data/inventory.repository";
 import { InventoryService, resolveOccurredAtRange } from "./inventory.service";
 import { toSqliteUtc } from "./data/inventory-row.mapper";
@@ -27,14 +27,12 @@ describe("InventoryService", () => {
   };
 
   const authMock = {
-    user: jest
-      .fn()
-      .mockReturnValue({
-        id: "user-1",
-        name: "Owner User",
-        role: "OWNER",
-        storeId: "store-1",
-      }),
+    user: jest.fn().mockReturnValue({
+      id: "user-1",
+      name: "Owner User",
+      role: "OWNER",
+      storeId: "store-1",
+    }),
   };
 
   const storeRepoMock = {

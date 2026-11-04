@@ -1,7 +1,4 @@
-<div class="table-scroll">
-  @if (loading()) {
-    <mat-progress-bar class="loading-bar" mode="indeterminate" />
-  }
+<app-table-shell [loading]="loading()" ariaLabel="Products table">
   <table class="products-table">
     <thead>
       <tr>
@@ -19,16 +16,10 @@
     <tbody>
       @for (product of products(); track product.id) {
         <tr
-          [style.cursor]="selectable() ? null : 'default'"
-          [attr.tabindex]="selectable() ? 0 : null"
-          [attr.role]="selectable() ? 'link' : null"
-          [attr.aria-label]="selectable() ? 'Edit ' + product.name : null"
-          (click)="selectable() && selectProduct.emit(product)"
-          (keydown.enter)="selectable() && selectProduct.emit(product)"
-          (keydown.space)="
-            selectable() && $event.preventDefault();
-            selectable() && selectProduct.emit(product)
-          "
+          appTableRow
+          [selectable]="selectable()"
+          [ariaLabel]="selectable() ? 'Edit ' + product.name : null"
+          (rowAction)="selectProduct.emit(product)"
         >
           <td class="col-name">
             <span class="product-name">{{ product.name }}</span>
@@ -58,11 +49,13 @@
         </tr>
       } @empty {
         @if (!loading()) {
-          <tr class="empty-row">
-            <td colspan="9">No products match the current filters.</td>
-          </tr>
+          <tr
+            app-table-empty
+            [colspan]="9"
+            message="No products match the current filters."
+          ></tr>
         }
       }
     </tbody>
   </table>
-</div>
+</app-table-shell>

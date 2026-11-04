@@ -5,13 +5,22 @@ import {
   output,
 } from "@angular/core";
 import { DatePipe } from "@angular/common";
-import { MatProgressBarModule } from "@angular/material/progress-bar";
 
+import {
+  AppTableRowDirective,
+  AppTableShellComponent,
+  TableEmptyRowComponent,
+} from "../../../../shared/components/table-shell";
 import { CustomerListItem } from "../../customer-query.model";
 
 @Component({
   selector: "app-customer-table",
-  imports: [DatePipe, MatProgressBarModule],
+  imports: [
+    DatePipe,
+    AppTableShellComponent,
+    TableEmptyRowComponent,
+    AppTableRowDirective,
+  ],
   templateUrl: "./customer-table.component.html",
   host: { class: "flex flex-col min-h-0" },
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -4,7 +4,7 @@ import {
   DatabaseExecutor,
   DatabaseService,
 } from "../../../core/database/database.service";
-import { StoreRepository } from "../../stores/store.repository";
+import { StoreRepository } from "../../store/store.repository";
 import {
   PricedLine,
   SaleTotals,

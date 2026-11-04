@@ -2,7 +2,7 @@ import { Injectable, inject } from "@angular/core";
 import { Observable, combineLatest, map, of } from "rxjs";
 
 import { AuthService } from "../../core/auth/auth.service";
-import { StoreRepository } from "../stores/store.repository";
+import { StoreRepository } from "../store/store.repository";
 import { toSqliteUtc } from "./data/inventory-row.mapper";
 import {
   InventoryQuery,

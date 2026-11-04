@@ -155,11 +155,11 @@ export class StoreSettingsPage implements OnInit {
       this.resetProfile();
       this.resetSettings();
       if (this.onboarding()) {
-        if (!store.storeSettings.invoicePrefix) {
+        if (!store.storeSettings?.invoicePrefix) {
           this.settingsForm.controls.invoicePrefix.setValue("INV-");
           this.settingsForm.controls.invoicePrefix.markAsDirty();
         }
-        if (!store.storeSettings.receiptFooter) {
+        if (!store.storeSettings?.receiptFooter) {
           this.settingsForm.controls.receiptFooter.setValue(
             "Thank you for shopping with us!",
           );

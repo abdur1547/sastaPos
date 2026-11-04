@@ -6,7 +6,11 @@ import {
 } from "@angular/core";
 import { DatePipe, NgTemplateOutlet } from "@angular/common";
 import { MatIconModule } from "@angular/material/icon";
-import { MatProgressBarModule } from "@angular/material/progress-bar";
+
+import {
+  AppTableRowDirective,
+  AppTableShellComponent,
+} from "../../../../shared/components/table-shell";
 
 import {
   PaymentMethod,
@@ -23,7 +27,13 @@ const METHOD_LABELS: Record<PaymentMethod, string> = {
 
 @Component({
   selector: "app-sale-register-table",
-  imports: [DatePipe, NgTemplateOutlet, MatIconModule, MatProgressBarModule],
+  imports: [
+    DatePipe,
+    NgTemplateOutlet,
+    MatIconModule,
+    AppTableShellComponent,
+    AppTableRowDirective,
+  ],
   templateUrl: "./sale-register-table.component.html",
   host: { class: "flex flex-col min-h-0" },
   changeDetection: ChangeDetectionStrategy.OnPush,

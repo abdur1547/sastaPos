@@ -11,10 +11,7 @@
   </button>
 </ng-template>
 
-<div class="table-scroll">
-  @if (loading()) {
-    <mat-progress-bar class="loading-bar" mode="indeterminate" />
-  }
+<app-table-shell [loading]="loading()" ariaLabel="Vendor ledger table">
   <table class="ledger-table">
     <thead>
       <tr>
@@ -180,4 +177,4 @@
       }
     </tbody>
   </table>
-</div>
+</app-table-shell>
