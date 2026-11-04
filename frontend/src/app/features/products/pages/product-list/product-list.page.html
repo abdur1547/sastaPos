@@ -1,7 +1,15 @@
 <header class="page-heading">
-  <p class="section-label">Catalog</p>
-  <h1>Products</h1>
-  <p class="subtitle">Manage the items available at this store.</p>
+  <div class="heading-row">
+    <div>
+      <p class="section-label">Catalog</p>
+      <h1>Products</h1>
+      <p class="subtitle">Manage the items available at this store.</p>
+    </div>
+    <button mat-flat-button type="button" class="primary-button" (click)="add()">
+      <mat-icon>add</mat-icon>
+      Add Product
+    </button>
+  </div>
 </header>
 
 <app-product-filters [unitsOfMeasure]="unitsOfMeasure()" (filtersChange)="onFiltersChange($event)" />
@@ -13,10 +21,7 @@
 <app-product-table class="table" [products]="items()" [loading]="loading()" (selectProduct)="open($event)" />
 
 <footer class="footer">
-  <button mat-flat-button type="button" class="primary-button" (click)="add()">
-    <mat-icon>add</mat-icon>
-    Add product
-  </button>
+  <span class="result-count">{{ total() }} product{{ total() === 1 ? '' : 's' }}</span>
   <mat-paginator
     [length]="total()"
     [pageIndex]="pageIndex()"

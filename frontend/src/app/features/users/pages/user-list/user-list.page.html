@@ -1,7 +1,15 @@
 <header class="page-heading">
-  <p class="section-label">Team</p>
-  <h1>Staff</h1>
-  <p class="subtitle">Manage the people who can sign in and sell at your store.</p>
+  <div class="heading-row">
+    <div>
+      <p class="section-label">Team</p>
+      <h1>Staff</h1>
+      <p class="subtitle">Manage the people who can sign in and sell at your store.</p>
+    </div>
+    <button mat-flat-button type="button" class="primary-button" (click)="add()">
+      <mat-icon>add</mat-icon>
+      Add Staff
+    </button>
+  </div>
 </header>
 
 <app-user-filters (filtersChange)="onFiltersChange($event)" />
@@ -13,10 +21,7 @@
 <app-user-table class="table" [users]="items()" [loading]="loading()" (selectUser)="open($event)" />
 
 <footer class="footer">
-  <button mat-flat-button type="button" class="primary-button" (click)="add()">
-    <mat-icon>add</mat-icon>
-    Add staff member
-  </button>
+  <span class="result-count">{{ total() }} staff member{{ total() === 1 ? '' : 's' }}</span>
   <mat-paginator
     [length]="total()"
     [pageIndex]="pageIndex()"

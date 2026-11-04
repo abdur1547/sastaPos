@@ -7,6 +7,13 @@
   gap: 16px;
 }
 
+.heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
 .section-label {
   margin: 0 0 10px;
   color: var(--accent-amber);
@@ -43,10 +50,9 @@ h1 {
   gap: 12px;
 }
 
-.footer button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.result-count {
+  color: var(--ink-muted);
+  font-weight: 700;
 }
 
 .footer mat-paginator {
@@ -64,6 +70,10 @@ h1 {
     height: auto;
   }
 
+  .heading-row {
+    flex-wrap: wrap;
+  }
+
   .footer {
     flex-direction: column;
     align-items: stretch;
@@ -71,6 +81,9 @@ h1 {
 }
 
 .primary-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   background: var(--accent-teal) !important;
   color: #fff !important;
 }
