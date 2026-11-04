@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "identifier": "com.sastapos",
   "build": {
-    "frontendDist": "../dist/angular-starter/browser",
+    "frontendDist": "../dist/sastapos/browser",
     "devUrl": "http://localhost:4200",
     "beforeDevCommand": "yarn start",
     "beforeBuildCommand": "yarn build:prod"

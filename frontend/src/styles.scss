@@ -1,7 +1,4 @@
 @use "tailwindcss";
-@use "flag-icons/sass/flag-icons" with (
-  $flag-icons-use-square: false
-);
 
 :root {
   --font-display: "Nunito Sans", "Avenir Next", sans-serif;

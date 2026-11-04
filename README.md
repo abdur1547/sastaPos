@@ -126,7 +126,7 @@ unset; an empty value is not always equivalent to an unset variable.
 | --- | --- | --- |
 | Production infrastructure | [.env.example](.env.example) | Production Compose interpolation and container environment; development uses hardcoded settings |
 | Standalone backend | [backend/.env.example](backend/.env.example) | Export to the process/IDE, or pass to Docker with `--env-file`; Spring does not auto-load `.env` |
-| Angular / TypeScript | [frontend/.env.example](frontend/.env.example) | Yarn start/build/test/Storybook scripts generate build-time config from `frontend/.env`; process environment takes precedence |
+| Angular / TypeScript | [frontend/.env.example](frontend/.env.example) | Yarn start/build/test scripts generate build-time config from `frontend/.env`; process environment takes precedence |
 | Rust / Tauri | [frontend/src-tauri/.env.example](frontend/src-tauri/.env.example) | Process environment, then dotenvy working-directory/parent search |
 | Custom PowerSync deployments | [powersync/.env.example](powersync/.env.example) | Reference only; neither root Compose file loads this file |
 

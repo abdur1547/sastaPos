@@ -78,7 +78,7 @@ HTTPS backend URL before building a remote desktop client. The example uses
 `http://localhost:8090` for local development. Exported process variables override
 the `.env` value, so CI can also use `API_BASE_URL=https://api.example.com yarn build:prod`.
 
-Yarn start, build, test, and Storybook scripts generate the ignored
+Yarn start, build, and test scripts generate the ignored
 `src/environments/environment.generated.ts` file before invoking their tools.
 Both development and production environments use this generated configuration.
 Only `API_BASE_URL` is included; missing or invalid values stop generation.

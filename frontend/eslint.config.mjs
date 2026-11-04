@@ -31,13 +31,6 @@ export default tseslint.config(
   },
   eslintConfigPrettier,
   {
-    ignores: [
-      "**/node_modules/**",
-      "**/dist/**",
-      "**/coverage/**",
-      "**/documentation/**",
-      "**/e2e/**",
-      "**/*.stories.ts",
-    ],
+    ignores: ["**/node_modules/**", "**/dist/**", "**/coverage/**", "**/e2e/**"],
   },
 );
