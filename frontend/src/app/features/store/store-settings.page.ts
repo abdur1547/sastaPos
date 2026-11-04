@@ -14,7 +14,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from "@angular/forms";
-import { RouterLink } from "@angular/router";
+import { ActivatedRoute, RouterLink } from "@angular/router";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
 import { MatFormFieldModule } from "@angular/material/form-field";
@@ -43,6 +43,8 @@ import {
   UpdateStoreSettingsRequest,
 } from "./store.model";
 
+export type StoreSettingsSection = "details" | "invoices" | "fbr";
+
 @Component({
   selector: "app-store-settings-page",
   imports: [
@@ -63,13 +65,16 @@ import {
 })
 export class StoreSettingsPage implements OnInit {
   readonly onboarding = input(false);
+  readonly section = input<StoreSettingsSection | null>(null);
   readonly completed = output<void>();
   protected readonly network = inject(OnlineService);
   private readonly api = inject(StoreApiService);
   private readonly auth = inject(AuthService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
+  private readonly route = inject(ActivatedRoute, { optional: true });
 
+  readonly activeSection = signal<StoreSettingsSection>("details");
   protected readonly store = signal<Store | null>(null);
   protected readonly loading = signal(true);
   protected readonly loadError = signal("");
@@ -121,7 +126,23 @@ export class StoreSettingsPage implements OnInit {
   });
 
   ngOnInit(): void {
+    const sectionParam =
+      this.section() ??
+      (this.route?.snapshot?.queryParamMap?.get("section") as
+        | StoreSettingsSection
+        | null);
+    if (
+      sectionParam === "details" ||
+      sectionParam === "invoices" ||
+      sectionParam === "fbr"
+    ) {
+      this.activeSection.set(sectionParam);
+    }
     void this.load();
+  }
+
+  setActiveSection(section: StoreSettingsSection): void {
+    this.activeSection.set(section);
   }
 
   protected async load(): Promise<void> {

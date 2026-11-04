@@ -117,6 +117,93 @@ describe("StoreSettingsPage", () => {
     ).not.toBeNull();
   });
 
+  it("renders internal sidebar sub-menu and switches visible section on click", async () => {
+    const fixture = TestBed.createComponent(StoreSettingsPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+
+    // Verify separate internal sidebar and its three options
+    const sidebar = element.querySelector(".settings-sidebar");
+    expect(sidebar).not.toBeNull();
+
+    const buttons = element.querySelectorAll<HTMLButtonElement>(".sub-menu-item");
+    expect(buttons).toHaveLength(3);
+    const buttonLabels = Array.from(buttons).map((btn) => btn.textContent?.trim());
+    expect(buttonLabels[0]).toContain("Store details");
+    expect(buttonLabels[1]).toContain("Invoices & receipts");
+    expect(buttonLabels[2]).toContain("FBR Digital Invoicing");
+
+    const detailsSection = element.querySelector<HTMLElement>("#section-store-details");
+    const invoicesSection = element.querySelector<HTMLElement>("#section-invoices-receipts");
+    const fbrSection = element.querySelector<HTMLElement>("#section-fbr-digital-invoicing");
+
+    // Initially, Store details is selected and visible; others are hidden
+    expect(buttons[0].classList.contains("is-active")).toBe(true);
+    expect(buttons[0].getAttribute("aria-selected")).toBe("true");
+    expect(detailsSection?.hidden).toBe(false);
+    expect(invoicesSection?.hidden).toBe(true);
+    expect(fbrSection?.hidden).toBe(true);
+
+    // Click Invoices & receipts
+    buttons[1].click();
+    fixture.detectChanges();
+
+    expect(buttons[1].classList.contains("is-active")).toBe(true);
+    expect(buttons[1].getAttribute("aria-selected")).toBe("true");
+    expect(buttons[0].classList.contains("is-active")).toBe(false);
+    expect(detailsSection?.hidden).toBe(true);
+    expect(invoicesSection?.hidden).toBe(false);
+    expect(fbrSection?.hidden).toBe(true);
+
+    // Click FBR Digital Invoicing
+    buttons[2].click();
+    fixture.detectChanges();
+
+    expect(buttons[2].classList.contains("is-active")).toBe(true);
+    expect(buttons[2].getAttribute("aria-selected")).toBe("true");
+    expect(detailsSection?.hidden).toBe(true);
+    expect(invoicesSection?.hidden).toBe(true);
+    expect(fbrSection?.hidden).toBe(false);
+
+    // Click back to Store details
+    buttons[0].click();
+    fixture.detectChanges();
+
+    expect(buttons[0].classList.contains("is-active")).toBe(true);
+    expect(detailsSection?.hidden).toBe(false);
+    expect(invoicesSection?.hidden).toBe(true);
+    expect(fbrSection?.hidden).toBe(true);
+  });
+
+  it("shows unsaved indicator in internal sidebar when form is dirty", async () => {
+    const fixture = TestBed.createComponent(StoreSettingsPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    const element: HTMLElement = fixture.nativeElement;
+
+    expect(element.querySelector(".unsaved-badge")).toBeNull();
+
+    // Mark profile form dirty
+    component["profileForm"].controls.name.setValue("Updated Store");
+    component["profileForm"].controls.name.markAsDirty();
+    fixture.detectChanges();
+
+    const detailsButton = element.querySelector("#tab-store-details");
+    expect(detailsButton?.querySelector(".unsaved-badge")).not.toBeNull();
+
+    // Mark settings form dirty
+    component["settingsForm"].controls.invoicePrefix.setValue("NEW-");
+    component["settingsForm"].controls.invoicePrefix.markAsDirty();
+    fixture.detectChanges();
+
+    const invoicesButton = element.querySelector("#tab-invoices-receipts");
+    expect(invoicesButton?.querySelector(".unsaved-badge")).not.toBeNull();
+  });
+
   it("patches only changed details and preserves unsaved invoice edits", async () => {
     page.profile.controls.name.setValue("New name");
     page.profile.controls.name.markAsDirty();

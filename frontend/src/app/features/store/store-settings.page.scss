@@ -64,12 +64,110 @@ h1 {
   color: #9a3412;
 }
 
+.settings-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.settings-sidebar {
+  position: sticky;
+  top: 20px;
+}
+
+.settings-sub-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.sub-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: #f8fafc;
+    color: var(--ink-strong);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-teal);
+    outline-offset: -2px;
+  }
+
+  &.is-active {
+    background: #f0fdfa;
+    border-color: #ccfbf1;
+    color: #0f766e;
+
+    .sub-menu-icon {
+      color: var(--accent-teal);
+    }
+  }
+}
+
+.sub-menu-icon {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+  line-height: 20px;
+  flex-shrink: 0;
+  color: var(--ink-muted);
+  transition: color 0.15s ease;
+}
+
+.sub-menu-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unsaved-badge {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-amber);
+  flex-shrink: 0;
+}
+
+.settings-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
 .settings-section,
 .state-panel {
   overflow: hidden;
   border: 1px solid var(--border-subtle);
   border-radius: 8px;
   background: #fff;
+}
+
+.settings-section[hidden],
+[hidden] {
+  display: none !important;
 }
 
 .state-panel,
@@ -121,6 +219,31 @@ fieldset {
 .primary-button:not(:disabled) {
   background: var(--accent-teal);
   color: #fff;
+}
+
+@media (width <= 768px) {
+  .settings-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .settings-sidebar {
+    position: static;
+  }
+
+  .settings-sub-menu {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 6px;
+    gap: 4px;
+    scrollbar-width: thin;
+  }
+
+  .sub-menu-item {
+    flex: 0 0 auto;
+    padding: 8px 12px;
+    white-space: nowrap;
+  }
 }
 
 @media (width <= 720px) {

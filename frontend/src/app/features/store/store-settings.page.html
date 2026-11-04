@@ -37,255 +37,327 @@
   </button>
 </section>
 } @else if (store(); as currentStore) {
-<form
-  [formGroup]="profileForm"
-  (ngSubmit)="saveProfile()"
-  class="settings-section"
-  aria-labelledby="profile-heading"
->
-  <div
-    class="section-heading flex flex-wrap items-center justify-between gap-3"
-  >
-    <div>
-      <h2 id="profile-heading">Store details</h2>
-      <p>Your store identity and regional preferences.</p>
-    </div>
-    <span
-      class="status-label"
-      [class.inactive]="currentStore.status === 'INACTIVE'"
-    >
-      {{ currentStore.status === 'ACTIVE' ? 'Active store' : 'Inactive store' }}
-    </span>
-  </div>
-  @if (saving() === 'profile') {
-  <mat-progress-bar mode="indeterminate" aria-label="Saving store details" />
-  }
-  <fieldset
-    [disabled]="!!saving()"
-    [attr.inert]="saving() ? '' : null"
-    class="grid grid-cols-1 gap-x-5 gap-y-2 md:grid-cols-2"
-  >
-    <legend class="sr-only">Store profile</legend>
-    <app-form-field [control]="profileForm.controls.name" label="Store name" />
-    <app-form-field
-      [control]="profileForm.controls.ntn"
-      label="National tax number (NTN)"
-    />
-    <mat-form-field appearance="outline" class="md:col-span-2">
-      <mat-label>Store address</mat-label>
-      <textarea
-        matInput
-        formControlName="address"
-        rows="2"
-        maxlength="1000"
-      ></textarea>
-      <mat-error
-        >{{ profileForm.controls.address.hasError('server') ?
-        profileForm.controls.address.getError('server') : 'Use at most 1,000
-        characters.' }}</mat-error
-      >
-    </mat-form-field>
-    <app-form-field
-      [control]="profileForm.controls.currencyCode"
-      label="Currency code"
-      placeholder="e.g. PKR"
-    />
-    <app-form-field
-      [control]="profileForm.controls.timezone"
-      label="Timezone"
-      placeholder="e.g. Asia/Karachi"
-    />
-    <mat-form-field appearance="outline">
-      <mat-label>Store status</mat-label>
-      <mat-select formControlName="status">
-        <mat-option value="ACTIVE">Active</mat-option>
-        <mat-option value="INACTIVE">Inactive</mat-option>
-      </mat-select>
-      <mat-error
-        >{{ profileForm.controls.status.getError('server') }}</mat-error
-      >
-    </mat-form-field>
-    <p class="field-note">
-      Use your store's currency code and IANA timezone. Changing the status to
-      inactive requires confirmation.
-    </p>
-  </fieldset>
-  @if (profileError()) {
-  <app-form-alert>{{ profileError() }}</app-form-alert>
-  }
-  <div
-    class="section-actions flex flex-wrap items-center justify-between gap-3"
-  >
-    <span class="save-status" role="status">
-      {{ saving() === 'profile' ? 'Saving store details...' : profileForm.dirty
-      ? 'Unsaved store details' : 'Store details up to date' }}
-    </span>
-    <div class="flex items-center gap-2">
+<div class="settings-layout">
+  <aside class="settings-sidebar" aria-label="Store settings navigation">
+    <nav class="settings-sub-menu" role="tablist" aria-orientation="vertical" aria-label="Store settings navigation">
       <button
-        mat-button
         type="button"
-        (click)="resetProfile()"
-        [disabled]="!!saving() || !profileForm.dirty"
+        role="tab"
+        id="tab-store-details"
+        aria-controls="section-store-details"
+        [attr.aria-selected]="activeSection() === 'details'"
+        class="sub-menu-item"
+        [class.is-active]="activeSection() === 'details'"
+        (click)="setActiveSection('details')"
       >
-        Discard
+        <mat-icon class="sub-menu-icon" aria-hidden="true">store</mat-icon>
+        <span class="sub-menu-text">Store details</span>
+        @if (profileForm.dirty) {
+        <span class="unsaved-badge" aria-label="Unsaved changes" title="Unsaved changes"></span>
+        }
       </button>
-      <button
-        mat-flat-button
-        type="submit"
-        class="primary-button"
-        [disabled]="!!saving() || !profileForm.dirty"
-      >
-        <mat-icon>save</mat-icon>
-        Save store details
-      </button>
-    </div>
-  </div>
-</form>
 
-<form
-  [formGroup]="settingsForm"
-  (ngSubmit)="saveSettings()"
-  class="settings-section"
-  aria-labelledby="invoice-heading"
->
-  <div
-    class="section-heading flex flex-wrap items-center justify-between gap-3"
-  >
-    <div>
-      <h2 id="invoice-heading">Invoices &amp; receipts</h2>
-      <p>Configure invoice numbering and the message printed on receipts.</p>
-    </div>
-    <span class="next-invoice"
-      >Next invoice number:
-      <strong>{{ currentStore.storeSettings.nextInvoiceNumber }}</strong></span
+      <button
+        type="button"
+        role="tab"
+        id="tab-invoices-receipts"
+        aria-controls="section-invoices-receipts"
+        [attr.aria-selected]="activeSection() === 'invoices'"
+        class="sub-menu-item"
+        [class.is-active]="activeSection() === 'invoices'"
+        (click)="setActiveSection('invoices')"
+      >
+        <mat-icon class="sub-menu-icon" aria-hidden="true">receipt_long</mat-icon>
+        <span class="sub-menu-text">Invoices &amp; receipts</span>
+        @if (settingsForm.dirty) {
+        <span class="unsaved-badge" aria-label="Unsaved changes" title="Unsaved changes"></span>
+        }
+      </button>
+
+      @if (!onboarding()) {
+      <button
+        type="button"
+        role="tab"
+        id="tab-fbr-digital-invoicing"
+        aria-controls="section-fbr-digital-invoicing"
+        [attr.aria-selected]="activeSection() === 'fbr'"
+        class="sub-menu-item"
+        [class.is-active]="activeSection() === 'fbr'"
+        (click)="setActiveSection('fbr')"
+      >
+        <mat-icon class="sub-menu-icon" aria-hidden="true">account_balance</mat-icon>
+        <span class="sub-menu-text">FBR Digital Invoicing</span>
+      </button>
+      }
+    </nav>
+  </aside>
+
+  <div class="settings-content">
+    <form
+      [formGroup]="profileForm"
+      (ngSubmit)="saveProfile()"
+      class="settings-section"
+      id="section-store-details"
+      role="tabpanel"
+      aria-labelledby="tab-store-details"
+      [hidden]="activeSection() !== 'details'"
     >
-  </div>
-  @if (saving() === 'settings') {
-  <mat-progress-bar
-    mode="indeterminate"
-    aria-label="Saving invoice and receipt settings"
-  />
-  }
-  <fieldset
-    [disabled]="!!saving()"
-    [attr.inert]="saving() ? '' : null"
-    class="grid grid-cols-1 gap-x-5 gap-y-2 md:grid-cols-2"
-  >
-    <legend class="sr-only">Invoice and receipt settings</legend>
-    <app-form-field
-      [control]="settingsForm.controls.invoicePrefix"
-      label="Invoice prefix"
-    />
-    <mat-form-field appearance="outline">
-      <mat-label>Starting invoice number</mat-label>
-      <input
-        matInput
-        type="number"
-        formControlName="invoiceNumberStart"
-        min="0"
-        max="2147483647"
-        step="1"
+      <div
+        class="section-heading flex flex-wrap items-center justify-between gap-3"
+      >
+        <div>
+          <h2 id="profile-heading">Store details</h2>
+          <p>Your store identity and regional preferences.</p>
+        </div>
+        <span
+          class="status-label"
+          [class.inactive]="currentStore.status === 'INACTIVE'"
+        >
+          {{ currentStore.status === 'ACTIVE' ? 'Active store' : 'Inactive store' }}
+        </span>
+      </div>
+      @if (saving() === 'profile') {
+      <mat-progress-bar mode="indeterminate" aria-label="Saving store details" />
+      }
+      <fieldset
+        [disabled]="!!saving()"
+        [attr.inert]="saving() ? '' : null"
+        class="grid grid-cols-1 gap-x-5 gap-y-2 md:grid-cols-2"
+      >
+        <legend class="sr-only">Store profile</legend>
+        <app-form-field [control]="profileForm.controls.name" label="Store name" />
+        <app-form-field
+          [control]="profileForm.controls.ntn"
+          label="National tax number (NTN)"
+        />
+        <mat-form-field appearance="outline" class="md:col-span-2">
+          <mat-label>Store address</mat-label>
+          <textarea
+            matInput
+            formControlName="address"
+            rows="2"
+            maxlength="1000"
+          ></textarea>
+          <mat-error
+            >{{ profileForm.controls.address.hasError('server') ?
+            profileForm.controls.address.getError('server') : 'Use at most 1,000
+            characters.' }}</mat-error
+          >
+        </mat-form-field>
+        <app-form-field
+          [control]="profileForm.controls.currencyCode"
+          label="Currency code"
+          placeholder="e.g. PKR"
+        />
+        <app-form-field
+          [control]="profileForm.controls.timezone"
+          label="Timezone"
+          placeholder="e.g. Asia/Karachi"
+        />
+        <mat-form-field appearance="outline">
+          <mat-label>Store status</mat-label>
+          <mat-select formControlName="status">
+            <mat-option value="ACTIVE">Active</mat-option>
+            <mat-option value="INACTIVE">Inactive</mat-option>
+          </mat-select>
+          <mat-error
+            >{{ profileForm.controls.status.getError('server') }}</mat-error
+          >
+        </mat-form-field>
+        <p class="field-note">
+          Use your store's currency code and IANA timezone. Changing the status to
+          inactive requires confirmation.
+        </p>
+      </fieldset>
+      @if (profileError()) {
+      <app-form-alert>{{ profileError() }}</app-form-alert>
+      }
+      <div
+        class="section-actions flex flex-wrap items-center justify-between gap-3"
+      >
+        <span class="save-status" role="status">
+          {{ saving() === 'profile' ? 'Saving store details...' : profileForm.dirty
+          ? 'Unsaved store details' : 'Store details up to date' }}
+        </span>
+        <div class="flex items-center gap-2">
+          <button
+            mat-button
+            type="button"
+            (click)="resetProfile()"
+            [disabled]="!!saving() || !profileForm.dirty"
+          >
+            Discard
+          </button>
+          <button
+            mat-flat-button
+            type="submit"
+            class="primary-button"
+            [disabled]="!!saving() || !profileForm.dirty"
+          >
+            <mat-icon>save</mat-icon>
+            Save store details
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <form
+      [formGroup]="settingsForm"
+      (ngSubmit)="saveSettings()"
+      class="settings-section"
+      id="section-invoices-receipts"
+      role="tabpanel"
+      aria-labelledby="tab-invoices-receipts"
+      [hidden]="activeSection() !== 'invoices'"
+    >
+      <div
+        class="section-heading flex flex-wrap items-center justify-between gap-3"
+      >
+        <div>
+          <h2 id="invoice-heading">Invoices &amp; receipts</h2>
+          <p>Configure invoice numbering and the message printed on receipts.</p>
+        </div>
+        <span class="next-invoice"
+          >Next invoice number:
+          <strong>{{ currentStore.storeSettings.nextInvoiceNumber }}</strong></span
+        >
+      </div>
+      @if (saving() === 'settings') {
+      <mat-progress-bar
+        mode="indeterminate"
+        aria-label="Saving invoice and receipt settings"
       />
-      <mat-hint>A whole number from 0 to 2,147,483,647.</mat-hint>
-      <mat-error
-        >{{ settingsForm.controls.invoiceNumberStart.hasError('server') ?
-        settingsForm.controls.invoiceNumberStart.getError('server') : 'Enter a
-        whole number from 0 to 2,147,483,647.' }}</mat-error
+      }
+      <fieldset
+        [disabled]="!!saving()"
+        [attr.inert]="saving() ? '' : null"
+        class="grid grid-cols-1 gap-x-5 gap-y-2 md:grid-cols-2"
       >
-    </mat-form-field>
-    <mat-form-field appearance="outline" class="md:col-span-2">
-      <mat-label>Receipt footer</mat-label>
-      <textarea
-        matInput
-        formControlName="receiptFooter"
-        rows="3"
-        maxlength="1000"
-      ></textarea>
-      <mat-hint align="end"
-        >{{ settingsForm.controls.receiptFooter.value.length }} /
-        1,000</mat-hint
+        <legend class="sr-only">Invoice and receipt settings</legend>
+        <app-form-field
+          [control]="settingsForm.controls.invoicePrefix"
+          label="Invoice prefix"
+        />
+        <mat-form-field appearance="outline">
+          <mat-label>Starting invoice number</mat-label>
+          <input
+            matInput
+            type="number"
+            formControlName="invoiceNumberStart"
+            min="0"
+            max="2147483647"
+            step="1"
+          />
+          <mat-hint>A whole number from 0 to 2,147,483,647.</mat-hint>
+          <mat-error
+            >{{ settingsForm.controls.invoiceNumberStart.hasError('server') ?
+            settingsForm.controls.invoiceNumberStart.getError('server') : 'Enter a
+            whole number from 0 to 2,147,483,647.' }}</mat-error
+          >
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="md:col-span-2">
+          <mat-label>Receipt footer</mat-label>
+          <textarea
+            matInput
+            formControlName="receiptFooter"
+            rows="3"
+            maxlength="1000"
+          ></textarea>
+          <mat-hint align="end"
+            >{{ settingsForm.controls.receiptFooter.value.length }} /
+            1,000</mat-hint
+          >
+          <mat-error
+            >{{ settingsForm.controls.receiptFooter.hasError('server') ?
+            settingsForm.controls.receiptFooter.getError('server') : 'Use at most
+            1,000 characters.' }}</mat-error
+          >
+        </mat-form-field>
+        <p class="field-note md:col-span-2">
+          The next invoice number is read-only and is reported by the server after
+          saving.
+        </p>
+      </fieldset>
+      @if (settingsError()) {
+      <app-form-alert>{{ settingsError() }}</app-form-alert>
+      }
+      <div
+        class="section-actions flex flex-wrap items-center justify-between gap-3"
       >
-      <mat-error
-        >{{ settingsForm.controls.receiptFooter.hasError('server') ?
-        settingsForm.controls.receiptFooter.getError('server') : 'Use at most
-        1,000 characters.' }}</mat-error
+        <span class="save-status" role="status">
+          {{ saving() === 'settings' ? 'Saving invoice and receipt settings...' :
+          settingsForm.dirty ? 'Unsaved invoice and receipt settings' : 'Invoice and
+          receipt settings up to date' }}
+        </span>
+        <div class="flex items-center gap-2">
+          <button
+            mat-button
+            type="button"
+            (click)="resetSettings()"
+            [disabled]="!!saving() || !settingsForm.dirty"
+          >
+            Discard
+          </button>
+          <button
+            mat-flat-button
+            type="submit"
+            class="primary-button"
+            [disabled]="!!saving() || !settingsForm.dirty"
+          >
+            <mat-icon>save</mat-icon>
+            Save invoice settings
+          </button>
+        </div>
+      </div>
+    </form>
+
+    @if (!onboarding()) {
+    <section
+      class="settings-section"
+      id="section-fbr-digital-invoicing"
+      role="tabpanel"
+      aria-labelledby="tab-fbr-digital-invoicing"
+      [hidden]="activeSection() !== 'fbr'"
+    >
+      <div
+        class="section-heading flex flex-wrap items-center justify-between gap-3"
       >
-    </mat-form-field>
-    <p class="field-note md:col-span-2">
-      The next invoice number is read-only and is reported by the server after
-      saving.
-    </p>
-  </fieldset>
-  @if (settingsError()) {
-  <app-form-alert>{{ settingsError() }}</app-form-alert>
-  }
-  <div
-    class="section-actions flex flex-wrap items-center justify-between gap-3"
-  >
-    <span class="save-status" role="status">
-      {{ saving() === 'settings' ? 'Saving invoice and receipt settings...' :
-      settingsForm.dirty ? 'Unsaved invoice and receipt settings' : 'Invoice and
-      receipt settings up to date' }}
-    </span>
-    <div class="flex items-center gap-2">
-      <button
-        mat-button
-        type="button"
-        (click)="resetSettings()"
-        [disabled]="!!saving() || !settingsForm.dirty"
+        <div>
+          <h2 id="fbr-heading">FBR Digital Invoicing</h2>
+          <p>Configure fiscal compliance, sandbox testing, catalog tax rates, and live reporting.</p>
+        </div>
+      </div>
+      <div class="section-body">
+        <p class="field-note">
+          Configure your National Tax Number (NTN), sales tax registration (STRN), POS sandbox credentials, and tax rate classifications with the step-by-step fiscal onboarding wizard.
+        </p>
+      </div>
+      <div
+        class="section-actions flex flex-wrap items-center justify-end gap-3"
       >
-        Discard
-      </button>
+        <div class="flex items-center gap-2">
+          <a mat-flat-button class="primary-button" routerLink="/fbr/onboarding">
+            <mat-icon>account_balance</mat-icon>
+            Open FBR Onboarding Wizard
+          </a>
+        </div>
+      </div>
+    </section>
+    }
+
+    @if (onboarding()) {
+    <div class="flex justify-end py-5">
       <button
         mat-flat-button
-        type="submit"
-        class="primary-button"
-        [disabled]="!!saving() || !settingsForm.dirty"
+        type="button"
+        (click)="continueSetup()"
+        [disabled]="!!saving() || !network.online()"
       >
-        <mat-icon>save</mat-icon>
-        Save invoice settings
+        Save settings &amp; continue
+        <mat-icon>arrow_forward</mat-icon>
       </button>
     </div>
+    }
   </div>
-</form>
-
-@if (!onboarding()) {
-<section class="settings-section" aria-labelledby="fbr-heading">
-  <div
-    class="section-heading flex flex-wrap items-center justify-between gap-3"
-  >
-    <div>
-      <h2 id="fbr-heading">FBR Digital Invoicing</h2>
-      <p>Configure fiscal compliance, sandbox testing, catalog tax rates, and live reporting.</p>
-    </div>
-  </div>
-  <div class="section-body">
-    <p class="field-note">
-      Configure your National Tax Number (NTN), sales tax registration (STRN), POS sandbox credentials, and tax rate classifications with the step-by-step fiscal onboarding wizard.
-    </p>
-  </div>
-  <div
-    class="section-actions flex flex-wrap items-center justify-end gap-3"
-  >
-    <div class="flex items-center gap-2">
-      <a mat-flat-button class="primary-button" routerLink="/fbr/onboarding">
-        <mat-icon>account_balance</mat-icon>
-        Open FBR Onboarding Wizard
-      </a>
-    </div>
-  </div>
-</section>
-}
-@if (onboarding()) {
-<div class="flex justify-end py-5">
-  <button
-    mat-flat-button
-    type="button"
-    (click)="continueSetup()"
-    [disabled]="!!saving() || !network.online()"
-  >
-    Save settings &amp; continue
-    <mat-icon>arrow_forward</mat-icon>
-  </button>
 </div>
-} }
+}
