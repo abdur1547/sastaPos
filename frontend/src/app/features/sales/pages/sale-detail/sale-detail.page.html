@@ -65,7 +65,7 @@
     >
       <button
         type="button"
-        class="danger-button inline-flex items-center gap-1.5 min-h-10 px-4 rounded-lg font-extrabold cursor-pointer border-0 bg-accent-coral text-white disabled:bg-slate-200 disabled:text-ink-muted disabled:cursor-not-allowed"
+        class="danger-button inline-flex items-center gap-1.5 min-h-10 px-4 rounded-lg font-extrabold cursor-pointer border-0 bg-accent-coral !text-white disabled:bg-slate-200 disabled:text-ink-muted disabled:cursor-not-allowed"
         [disabled]="!voidDecision()?.allowed || voiding()"
         (click)="openVoidDialog()"
       >
