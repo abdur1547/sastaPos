@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { signal } from '@angular/core';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 
@@ -114,7 +113,6 @@ describe('InventoryPage', () => {
     TestBed.configureTestingModule({
       imports: [InventoryPage],
       providers: [
-        provideNoopAnimations(),
         InventoryState,
         { provide: InventoryService, useValue: inventoryServiceMock },
         { provide: AuthService, useValue: { user: userSignal } },
