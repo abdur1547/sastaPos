@@ -152,10 +152,10 @@ describe("REPORT_ROUTES", () => {
     expect(TestBed.inject(Router).url).toBe("/reports/inventory");
   });
 
-  it("navigates to stocktake audit", async () => {
+  it("redirects stocktake audit to inventory report with audit view", async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl("/reports/stocktake-audit");
-    expect(TestBed.inject(Router).url).toBe("/reports/stocktake-audit");
+    expect(TestBed.inject(Router).url).toBe("/reports/inventory?view=audit");
   });
 
   it("navigates to annexure-c", async () => {

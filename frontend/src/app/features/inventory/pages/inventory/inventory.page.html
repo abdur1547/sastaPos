@@ -2,22 +2,40 @@
   <div class="heading-row">
     <div>
       <p class="section-label">Inventory &amp; Valuation Reports</p>
-      <h1>Inventory Movement &amp; Valuation Report</h1>
+      <h1>
+        @if (activeView() === "ledger") {
+          Inventory Movement &amp; Valuation Report
+        } @else {
+          Stocktake &amp; Cost Adjustment Audit Report
+        }
+      </h1>
       <p class="subtitle">
-        Complete stock ledger tracking physical stock changes and monetary carrying value changes.
+        @if (activeView() === "ledger") {
+          Complete stock ledger tracking physical stock changes and monetary carrying value changes.
+        } @else {
+          Dedicated audit log for non-commercial adjustments (opening stock, damages, spoilage, shrinkage) and valuation-only corrections.
+        }
       </p>
     </div>
 
     <div class="heading-actions">
-      <a
-        mat-stroked-button
-        routerLink="/reports/stocktake-audit"
-        type="button"
-        class="audit-link-button"
+      <!-- Segmented View Switcher -->
+      <mat-button-toggle-group
+        [value]="activeView()"
+        (change)="setView($event.value)"
+        aria-label="Select inventory view mode"
+        class="view-toggle"
+        hideSingleSelectionIndicator
       >
-        <mat-icon>fact_check</mat-icon> Stocktake &amp; Audit
-      </a>
+        <mat-button-toggle value="ledger">
+          <mat-icon>warehouse</mat-icon> Movement Ledger
+        </mat-button-toggle>
+        <mat-button-toggle value="audit">
+          <mat-icon>fact_check</mat-icon> Stocktake &amp; Write-Offs
+        </mat-button-toggle>
+      </mat-button-toggle-group>
 
+      <!-- Export Report Menu -->
       <button
         mat-stroked-button
         [matMenuTriggerFor]="exportMenu"
@@ -28,88 +46,357 @@
         <mat-icon>download</mat-icon> {{ isExporting() ? "Exporting..." : "Export Report" }}
       </button>
       <mat-menu #exportMenu="matMenu">
-        <button mat-menu-item (click)="exportCsvClient()">
-          <mat-icon>description</mat-icon> Export CSV (Offline / Local)
-        </button>
-        <button
-          mat-menu-item
-          (click)="exportCsvServer()"
-          [disabled]="!isOnline()"
-          [matTooltip]="!isOnline() ? 'Server export requires an internet connection' : ''"
-        >
-          <mat-icon>cloud_download</mat-icon> Export CSV (Server fetch)
-        </button>
-        <button
-          mat-menu-item
-          (click)="exportPdfServer()"
-          [disabled]="!isOnline()"
-          [matTooltip]="!isOnline() ? 'Server export requires an internet connection' : ''"
-        >
-          <mat-icon>picture_as_pdf</mat-icon> Export PDF (Server fetch)
-        </button>
-        <button mat-menu-item (click)="printReport()">
-          <mat-icon>print</mat-icon> Print / Browser PDF
-        </button>
+        @if (activeView() === "ledger") {
+          <button mat-menu-item (click)="exportCsvClient()">
+            <mat-icon>description</mat-icon> Export CSV (Offline / Local)
+          </button>
+          <button
+            mat-menu-item
+            (click)="exportCsvServer()"
+            [disabled]="!isOnline()"
+            [matTooltip]="!isOnline() ? 'Server export requires an internet connection' : ''"
+          >
+            <mat-icon>cloud_download</mat-icon> Export CSV (Server fetch)
+          </button>
+          <button
+            mat-menu-item
+            (click)="exportPdfServer()"
+            [disabled]="!isOnline()"
+            [matTooltip]="!isOnline() ? 'Server export requires an internet connection' : ''"
+          >
+            <mat-icon>picture_as_pdf</mat-icon> Export PDF (Server fetch)
+          </button>
+          <button mat-menu-item (click)="printReport()">
+            <mat-icon>print</mat-icon> Print / Browser PDF
+          </button>
+        } @else {
+          <button mat-menu-item (click)="exportCsvClient()">
+            <mat-icon>description</mat-icon> Export CSV (Offline / Local)
+          </button>
+          <button mat-menu-item (click)="printReport()">
+            <mat-icon>print</mat-icon> Print / Browser PDF
+          </button>
+        }
       </mat-menu>
 
       @if (isOwner()) {
-      <button
-        mat-flat-button
-        color="primary"
-        type="button"
-        class="primary-button"
-        (click)="openNewAdjustment()"
-      >
-        <mat-icon>tune</mat-icon> New Adjustment
-      </button>
+        <button
+          mat-flat-button
+          color="primary"
+          type="button"
+          class="primary-button"
+          (click)="openNewAdjustment()"
+        >
+          <mat-icon>tune</mat-icon> New Adjustment
+        </button>
       }
     </div>
   </div>
 </header>
 
 @if (successMessage()) {
-<div class="success-banner" role="status">
-  <mat-icon>check_circle</mat-icon> {{ successMessage() }}
-</div>
-} @if (errorMessage()) {
-<div class="error-banner" role="alert">
-  <mat-icon>error</mat-icon> {{ errorMessage() }}
-</div>
+  <div class="success-banner" role="status">
+    <mat-icon>check_circle</mat-icon> {{ successMessage() }}
+  </div>
+}
+@if (errorMessage()) {
+  <div class="error-banner" role="alert">
+    <mat-icon>error</mat-icon> {{ errorMessage() }}
+  </div>
 }
 
-<app-inventory-summary-strip [summary]="summary()" />
+<!-- VIEW 1: MOVEMENT LEDGER -->
+@if (activeView() === "ledger") {
+  <app-inventory-summary-strip [summary]="summary()" />
 
-<app-inventory-filters
-  [initialFilters]="state.filters()"
-  [products]="products()"
-  [units]="units()"
-  (filtersChange)="onFiltersChange($event)"
-/>
-
-@if (error()) {
-<p class="load-error" role="alert">{{ error() }}</p>
-}
-
-<app-inventory-table
-  class="table"
-  [movements]="items()"
-  [loading]="loading()"
-  [sort]="state.sort()"
-  (sortChange)="onSortChange($event)"
-  (selectMovement)="openDetail($event)"
-/>
-
-<footer class="footer">
-  <span class="result-count"
-    >{{ total() }} movement{{ total() === 1 ? '' : 's' }}</span
-  >
-  <mat-paginator
-    [length]="total()"
-    [pageIndex]="state.pageIndex()"
-    [pageSize]="state.pageSize()"
-    [pageSizeOptions]="pageSizeOptions"
-    showFirstLastButtons
-    aria-label="Select inventory journal page"
-    (page)="onPage($event)"
+  <app-inventory-filters
+    [initialFilters]="state.filters()"
+    [products]="products()"
+    [units]="units()"
+    (filtersChange)="onFiltersChange($event)"
   />
-</footer>
+
+  @if (error()) {
+    <p class="load-error" role="alert">{{ error() }}</p>
+  }
+
+  <app-inventory-table
+    class="table"
+    [movements]="items()"
+    [loading]="loading()"
+    [sort]="state.sort()"
+    (sortChange)="onSortChange($event)"
+    (selectMovement)="openDetail($event)"
+  />
+
+  <footer class="footer">
+    <span class="result-count">
+      {{ total() }} movement{{ total() === 1 ? "" : "s" }}
+    </span>
+    <mat-paginator
+      [length]="total()"
+      [pageIndex]="state.pageIndex()"
+      [pageSize]="state.pageSize()"
+      [pageSizeOptions]="pageSizeOptions"
+      showFirstLastButtons
+      aria-label="Select inventory journal page"
+      (page)="onPage($event)"
+    />
+  </footer>
+}
+
+<!-- VIEW 2: STOCKTAKE & WRITE-OFFS AUDIT -->
+@if (activeView() === "audit") {
+  <!-- Metric Cards Summary -->
+  <section class="metric-strip" aria-label="Stocktake and Adjustment Summary Totals">
+    <div class="metric-card is-primary">
+      <span class="metric-label">Total Adjustments</span>
+      <span class="metric-value">{{ auditSummary().totalCount }}</span>
+      <span class="metric-hint">Manual audit transactions</span>
+    </div>
+
+    <div class="metric-card is-writeoff">
+      <div class="flex items-center justify-between">
+        <span class="metric-label">Inventory Write-Offs</span>
+        <span class="writeoff-badge">Losses</span>
+      </div>
+      <span class="metric-value text-danger">Rs {{ auditSummary().totalWriteOffAmount }}</span>
+      <span class="metric-hint">
+        {{ auditSummary().writeOffCount }} transaction(s) (damage, loss, shrinkage)
+      </span>
+    </div>
+
+    <div class="metric-card is-addition">
+      <span class="metric-label">Stock Additions</span>
+      <span class="metric-value text-success">Rs {{ auditSummary().totalAdditionAmount }}</span>
+      <span class="metric-hint">{{ auditSummary().additionCount }} addition(s) (opening / surplus)</span>
+    </div>
+
+    <div class="metric-card is-net">
+      <span class="metric-label">Net Valuation Impact</span>
+      <span class="metric-value" [class.text-danger]="auditSummary().netAdjustedAmount?.startsWith('-')">
+        Rs {{ auditSummary().netAdjustedAmount }}
+      </span>
+      <span class="metric-hint">Net carrying value change</span>
+    </div>
+
+    @for (u of auditSummary().quantitiesByUnit; track u.unitId) {
+      <div class="metric-card">
+        <span class="metric-label">Adjusted ({{ u.unitCode }})</span>
+        <span class="metric-value">{{ u.netQuantity }}</span>
+        <span class="metric-hint">+{{ u.quantityIn }} in / -{{ u.quantityOut }} out</span>
+      </div>
+    }
+  </section>
+
+  <!-- Filter Section -->
+  <div class="filters-box">
+    <div class="filters-row">
+      <mat-form-field appearance="outline" class="flex-1 min-w-[240px]" subscriptSizing="dynamic">
+        <mat-label>Search adjustments &amp; notes</mat-label>
+        <mat-icon matPrefix>search</mat-icon>
+        <input
+          matInput
+          type="search"
+          [value]="auditFilters().search"
+          (input)="onAuditSearchChange($any($event.target).value)"
+          placeholder="Product, SKU, reason note, staff..."
+        />
+      </mat-form-field>
+
+      <mat-button-toggle-group
+        [value]="auditFilters().direction"
+        (change)="onAuditDirectionChange($event.value)"
+        aria-label="Adjustment direction"
+        hideSingleSelectionIndicator
+      >
+        <mat-button-toggle value="ALL">All types</mat-button-toggle>
+        <mat-button-toggle value="IN">Additions (+)</mat-button-toggle>
+        <mat-button-toggle value="OUT">Write-offs (-)</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+
+    <div class="filters-row">
+      <mat-form-field appearance="outline" class="w-[180px]" subscriptSizing="dynamic">
+        <mat-label>Period</mat-label>
+        <mat-icon matPrefix>calendar_month</mat-icon>
+        <mat-select [value]="auditFilters().datePreset" (selectionChange)="onAuditPresetChange($event.value)">
+          @for (preset of presets; track preset[0]) {
+            <mat-option [value]="preset[0]">{{ preset[1] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      @if (auditFilters().datePreset === "custom") {
+        <mat-form-field appearance="outline" class="w-[160px]" subscriptSizing="dynamic">
+          <mat-label>From date</mat-label>
+          <input
+            matInput
+            type="date"
+            [value]="auditFilters().customFrom"
+            (change)="onAuditCustomFromChange($any($event.target).value)"
+          />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="w-[160px]" subscriptSizing="dynamic">
+          <mat-label>To date</mat-label>
+          <input
+            matInput
+            type="date"
+            [value]="auditFilters().customTo"
+            (change)="onAuditCustomToChange($any($event.target).value)"
+          />
+        </mat-form-field>
+      }
+
+      <mat-form-field appearance="outline" class="w-[220px]" subscriptSizing="dynamic">
+        <mat-label>Product</mat-label>
+        <mat-icon matPrefix>inventory_2</mat-icon>
+        <mat-select [value]="auditFilters().productId" (selectionChange)="onAuditProductChange($event.value)">
+          <mat-option value="">All products</mat-option>
+          @for (product of products(); track product.id) {
+            <mat-option [value]="product.id">
+              {{ product.name }} {{ product.sku ? "(" + product.sku + ")" : "" }}
+            </mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="w-[200px]" subscriptSizing="dynamic">
+        <mat-label>Adjustment Reason</mat-label>
+        <mat-select [value]="auditFilters().reason" (selectionChange)="onAuditReasonChange($event.value)">
+          <mat-option value="ALL">All reasons</mat-option>
+          <mat-option value="OPENING_STOCK">Opening Stock</mat-option>
+          <mat-option value="STOCKTAKE">Stocktake Count</mat-option>
+          <mat-option value="DAMAGE">Damage / Spoilage</mat-option>
+          <mat-option value="LOSS">Loss / Shrinkage</mat-option>
+          <mat-option value="OTHER">Other Manual</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <button type="button" mat-button (click)="resetAuditFilters()">
+        <mat-icon>restart_alt</mat-icon> Reset filters
+      </button>
+    </div>
+  </div>
+
+  @if (auditError()) {
+    <p class="text-danger p-2" role="alert">{{ auditError() }}</p>
+  }
+
+  <!-- Audit Table -->
+  <app-table-shell [loading]="auditLoading()" ariaLabel="Stocktake & Cost Adjustment Audit Table">
+    <table class="audit-table">
+      <thead>
+        <tr>
+          <th>Posting Time</th>
+          <th>Product</th>
+          <th>Reason</th>
+          <th>Type</th>
+          <th class="col-number">Qty Adjusted</th>
+          <th class="col-number">Stock Before &rarr; After</th>
+          <th class="col-number">Carrying Unit Cost</th>
+          <th class="col-number">Value Impact</th>
+          <th class="col-number">Write-Off Amount</th>
+          <th>Reason Notes / Description</th>
+          <th>Staff / Actor</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of auditItems(); track item.id) {
+          <tr>
+            <td>
+              <div class="font-bold">{{ item.occurredAt | date: "mediumDate" }}</div>
+              <div class="text-xs text-slate-500">{{ item.occurredAt | date: "shortTime" }}</div>
+            </td>
+            <td>
+              <div class="font-bold">{{ item.productName }}</div>
+              <div class="text-xs text-slate-500">
+                {{ item.productSku ?? item.productBarcode ?? "" }}
+              </div>
+            </td>
+            <td>
+              <span
+                class="badge"
+                [class.badge-damage]="item.reason === 'DAMAGE'"
+                [class.badge-loss]="item.reason === 'LOSS'"
+                [class.badge-stocktake]="item.reason === 'STOCKTAKE'"
+                [class.badge-opening]="item.reason === 'OPENING_STOCK'"
+                [class.badge-other]="item.reason === 'OTHER'"
+              >
+                {{ item.reasonLabel }}
+              </span>
+            </td>
+            <td>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-600">
+                {{ item.type === "ADJUSTMENT_OUT" ? "Outbound (-)" : "Inbound (+)" }}
+              </span>
+            </td>
+            <td class="col-number font-bold">
+              <span [class.val-negative]="item.type === 'ADJUSTMENT_OUT'" [class.val-positive]="item.type !== 'ADJUSTMENT_OUT'">
+                {{ item.type === "ADJUSTMENT_OUT" ? "-" : "+" }}{{ item.quantity }} {{ item.unitCode }}
+              </span>
+            </td>
+            <td class="col-number">
+              <span class="text-slate-500">{{ item.quantityBefore }}</span> &rarr;
+              <span class="font-bold">{{ item.quantityAfter }} {{ item.unitCode }}</span>
+            </td>
+            <td class="col-number">
+              {{ item.unitCost ? "Rs " + item.unitCost : "UNKNOWN" }}
+            </td>
+            <td class="col-number font-bold">
+              @if (item.valueChange) {
+                <span [class.val-negative]="item.valueChange?.startsWith('-')" [class.val-positive]="!item.valueChange?.startsWith('-')">
+                  {{ item.valueChange?.startsWith("-") ? "-Rs " + item.valueChange.slice(1) : "+Rs " + item.valueChange }}
+                </span>
+              } @else {
+                <span class="text-slate-400">—</span>
+              }
+            </td>
+            <td class="col-number">
+              @if (item.isWriteOff) {
+                <span class="writeoff-tag">Rs {{ item.writeOffAmount }}</span>
+              } @else {
+                <span class="text-slate-400">—</span>
+              }
+            </td>
+            <td class="max-w-[280px] truncate" [title]="item.description">
+              {{ item.description || "—" }}
+            </td>
+            <td>
+              {{ item.staffName || "—" }}
+            </td>
+          </tr>
+        } @empty {
+          @if (!auditLoading()) {
+            <tr>
+              <td colspan="11">
+                <div class="empty-state">
+                  <mat-icon>fact_check</mat-icon>
+                  <div class="font-bold text-base">No manual adjustments match current filters</div>
+                  <div class="text-xs text-slate-500 mt-1">
+                    Adjust date range or reason filters to view historical stocktake and write-off records.
+                  </div>
+                </div>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </app-table-shell>
+
+  <footer class="footer">
+    <span class="result-count">
+      {{ auditTotal() }} adjustment{{ auditTotal() === 1 ? "" : "s" }}
+    </span>
+    <mat-paginator
+      [length]="auditTotal()"
+      [pageIndex]="auditPageIndex()"
+      [pageSize]="auditPageSize()"
+      [pageSizeOptions]="pageSizeOptions"
+      showFirstLastButtons
+      aria-label="Select audit report page"
+      (page)="onAuditPage($event)"
+    />
+  </footer>
+}

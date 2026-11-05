@@ -13,8 +13,11 @@ import { InventoryState } from "../../inventory.state";
 import { InventoryPage } from "./inventory.page";
 import {
   DEFAULT_INVENTORY_FILTERS,
+  DEFAULT_STOCK_ADJUSTMENT_FILTERS,
   EMPTY_INVENTORY_SUMMARY,
+  EMPTY_STOCK_ADJUSTMENT_SUMMARY,
   NewStockAdjustment,
+  StockAdjustmentAuditItem,
   StockMovementItem,
 } from "../../models/inventory.model";
 import { StockMovementDetailDialogComponent } from "../../components/stock-movement-detail-dialog/stock-movement-detail-dialog.component";
@@ -63,15 +66,41 @@ const SAMPLE_ITEM: StockMovementItem = {
   syncStatus: "SYNCED",
 };
 
+const SAMPLE_AUDIT_ITEM: StockAdjustmentAuditItem = {
+  id: "adj-1",
+  occurredAt: new Date("2026-05-15T10:00:00Z"),
+  type: "ADJUSTMENT_OUT",
+  reason: "DAMAGE",
+  reasonLabel: "Damage / Spoilage",
+  productId: "prod-1",
+  productName: "Wheat Flour 10kg",
+  productSku: "WF-10KG",
+  productBarcode: "8901234567890",
+  unitCode: "bag",
+  quantity: "2.00",
+  quantityBefore: "10.00",
+  quantityAfter: "8.00",
+  unitCost: "1200.000000",
+  valueChange: "-2400.00",
+  isWriteOff: true,
+  writeOffAmount: "2400.00",
+  description: "Bags torn during handling",
+  staffName: "Admin Owner",
+};
+
 describe("InventoryPage", () => {
   let inventoryServiceMock: {
     watchProducts: jest.Mock;
     watchUnits: jest.Mock;
     watchPage: jest.Mock;
     watchSummary: jest.Mock;
+    watchAuditPage: jest.Mock;
+    watchAuditSummary: jest.Mock;
     recordAdjustment: jest.Mock;
     exportCsv: jest.Mock;
+    exportAuditCsv: jest.Mock;
     printReport: jest.Mock;
+    printAuditReport: jest.Mock;
   };
   let apiServiceMock: {
     downloadInventoryReport: jest.Mock;
@@ -87,6 +116,7 @@ describe("InventoryPage", () => {
 
   function configure(
     productIdParam: string | null = null,
+    viewParam: string | null = null,
     role: "OWNER" | "CASHIER" = "OWNER",
     isOnline = true,
   ) {
@@ -123,9 +153,28 @@ describe("InventoryPage", () => {
           netInventoryValue: "6000.00",
         }),
       ),
+      watchAuditPage: jest.fn().mockReturnValue(
+        of({
+          items: [SAMPLE_AUDIT_ITEM],
+          total: 1,
+        }),
+      ),
+      watchAuditSummary: jest.fn().mockReturnValue(
+        of({
+          ...EMPTY_STOCK_ADJUSTMENT_SUMMARY,
+          totalCount: 1,
+          writeOffCount: 1,
+          totalWriteOffAmount: "2400.00",
+          additionCount: 0,
+          totalAdditionAmount: "0.00",
+          netAdjustedAmount: "-2400.00",
+        }),
+      ),
       recordAdjustment: jest.fn().mockResolvedValue("mov-new"),
       exportCsv: jest.fn(),
+      exportAuditCsv: jest.fn(),
       printReport: jest.fn(),
+      printAuditReport: jest.fn(),
     };
 
     apiServiceMock = {
@@ -166,8 +215,11 @@ describe("InventoryPage", () => {
           useValue: {
             snapshot: {
               queryParamMap: {
-                get: (key: string) =>
-                  key === "productId" ? productIdParam : null,
+                get: (key: string) => {
+                  if (key === "productId") return productIdParam;
+                  if (key === "view") return viewParam;
+                  return null;
+                },
               },
             },
           },
@@ -181,7 +233,7 @@ describe("InventoryPage", () => {
     jest.clearAllMocks();
   });
 
-  it("renders heading, summary strip, filter bar and journal items", () => {
+  it("renders heading, summary strip, filter bar and journal items in ledger view", () => {
     configure();
     const fixture = TestBed.createComponent(InventoryPage);
     fixture.detectChanges();
@@ -198,6 +250,54 @@ describe("InventoryPage", () => {
     );
   });
 
+  it("initializes in audit view when view=audit query param is present", () => {
+    configure(null, "audit");
+    const fixture = TestBed.createComponent(InventoryPage);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector("h1")?.textContent).toContain(
+      "Stocktake & Cost Adjustment Audit Report",
+    );
+    expect(compiled.querySelector(".metric-strip")).toBeTruthy();
+    expect(compiled.querySelector(".filters-box")).toBeTruthy();
+    expect(compiled.querySelector(".audit-table")).toBeTruthy();
+    expect(
+      compiled.querySelector(".metric-card.is-writeoff")?.textContent,
+    ).toContain("Rs 2400.00");
+    expect(compiled.querySelector(".writeoff-tag")?.textContent).toContain(
+      "Rs 2400.00",
+    );
+    expect(compiled.querySelector(".badge-damage")?.textContent).toContain(
+      "Damage / Spoilage",
+    );
+  });
+
+  it("toggles view between ledger and audit view", () => {
+    configure();
+    const fixture = TestBed.createComponent(InventoryPage);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance["activeView"]()).toBe("ledger");
+
+    fixture.componentInstance.setView("audit");
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance["activeView"]()).toBe("audit");
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector("h1")?.textContent).toContain(
+      "Stocktake & Cost Adjustment Audit Report",
+    );
+
+    fixture.componentInstance.setView("ledger");
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance["activeView"]()).toBe("ledger");
+    expect(compiled.querySelector("h1")?.textContent).toContain(
+      "Inventory Movement & Valuation Report",
+    );
+  });
+
   it("initializes productId filter when passed in query params", () => {
     configure("prod-123");
     const fixture = TestBed.createComponent(InventoryPage);
@@ -205,10 +305,13 @@ describe("InventoryPage", () => {
 
     const state = TestBed.inject(InventoryState);
     expect(state.filters().productId).toBe("prod-123");
+    expect(fixture.componentInstance["auditFilters"]().productId).toBe(
+      "prod-123",
+    );
   });
 
   it("hides New Adjustment button when user is CASHIER", () => {
-    configure(null, "CASHIER");
+    configure(null, null, "CASHIER");
     const fixture = TestBed.createComponent(InventoryPage);
     fixture.detectChanges();
 
@@ -218,7 +321,7 @@ describe("InventoryPage", () => {
   });
 
   it("shows New Adjustment button when user is OWNER and triggers dialog", async () => {
-    configure(null, "OWNER");
+    configure(null, null, "OWNER");
     const fixture = TestBed.createComponent(InventoryPage);
     fixture.detectChanges();
 
@@ -260,7 +363,7 @@ describe("InventoryPage", () => {
   });
 
   it("displays error banner when adjustment recording fails", async () => {
-    configure(null, "OWNER");
+    configure(null, null, "OWNER");
     const fixture = TestBed.createComponent(InventoryPage);
     fixture.detectChanges();
 
@@ -304,7 +407,7 @@ describe("InventoryPage", () => {
     );
   });
 
-  it("triggers client CSV export and printReport through inventoryService", () => {
+  it("triggers client CSV export and printReport through inventoryService in ledger mode", () => {
     configure();
     const fixture = TestBed.createComponent(InventoryPage);
     fixture.detectChanges();
@@ -323,8 +426,26 @@ describe("InventoryPage", () => {
     );
   });
 
+  it("triggers audit CSV export and printReport through inventoryService in audit mode", () => {
+    configure(null, "audit");
+    const fixture = TestBed.createComponent(InventoryPage);
+    fixture.detectChanges();
+
+    fixture.componentInstance.exportCsvClient();
+    expect(inventoryServiceMock.exportAuditCsv).toHaveBeenCalledWith(
+      [SAMPLE_AUDIT_ITEM],
+      expect.objectContaining({ totalCount: 1 }),
+    );
+
+    fixture.componentInstance.printReport();
+    expect(inventoryServiceMock.printAuditReport).toHaveBeenCalledWith(
+      [SAMPLE_AUDIT_ITEM],
+      expect.objectContaining({ totalCount: 1 }),
+    );
+  });
+
   it("triggers server CSV fetch when online", () => {
-    configure(null, "OWNER", true);
+    configure(null, null, "OWNER", true);
     const fixture = TestBed.createComponent(InventoryPage);
     fixture.detectChanges();
 
@@ -343,7 +464,7 @@ describe("InventoryPage", () => {
   });
 
   it("triggers server PDF fetch when online", () => {
-    configure(null, "OWNER", true);
+    configure(null, null, "OWNER", true);
     const fixture = TestBed.createComponent(InventoryPage);
     fixture.detectChanges();
 
@@ -361,7 +482,7 @@ describe("InventoryPage", () => {
     );
   });
 
-  it("updates pageIndex and pageSize when pagination event fires", () => {
+  it("updates pageIndex and pageSize when pagination event fires in ledger mode", () => {
     configure();
     const fixture = TestBed.createComponent(InventoryPage);
     fixture.detectChanges();
@@ -376,7 +497,7 @@ describe("InventoryPage", () => {
     expect(state.pageSize()).toBe(50);
   });
 
-  it("updates filters and resets pageIndex to 0 on filter change", () => {
+  it("updates filters and resets pageIndex to 0 on filter change in ledger mode", () => {
     configure();
     const fixture = TestBed.createComponent(InventoryPage);
     fixture.detectChanges();
@@ -392,5 +513,50 @@ describe("InventoryPage", () => {
 
     expect(state.filters().direction).toBe("IN");
     expect(state.pageIndex()).toBe(0);
+  });
+
+  it("updates audit filters and triggers pagination in audit mode", () => {
+    configure(null, "audit");
+    const fixture = TestBed.createComponent(InventoryPage);
+    fixture.detectChanges();
+
+    fixture.componentInstance.onAuditSearchChange("Rice");
+    expect(fixture.componentInstance["auditFilters"]().search).toBe("Rice");
+    expect(fixture.componentInstance["auditPageIndex"]()).toBe(0);
+
+    fixture.componentInstance.onAuditDirectionChange("OUT");
+    expect(fixture.componentInstance["auditFilters"]().direction).toBe("OUT");
+
+    fixture.componentInstance.onAuditPresetChange("custom");
+    fixture.componentInstance.onAuditCustomFromChange("2026-05-01");
+    fixture.componentInstance.onAuditCustomToChange("2026-05-31");
+    expect(fixture.componentInstance["auditFilters"]().datePreset).toBe(
+      "custom",
+    );
+    expect(fixture.componentInstance["auditFilters"]().customFrom).toBe(
+      "2026-05-01",
+    );
+    expect(fixture.componentInstance["auditFilters"]().customTo).toBe(
+      "2026-05-31",
+    );
+
+    fixture.componentInstance.onAuditProductChange("prod-1");
+    expect(fixture.componentInstance["auditFilters"]().productId).toBe("prod-1");
+
+    fixture.componentInstance.onAuditReasonChange("DAMAGE");
+    expect(fixture.componentInstance["auditFilters"]().reason).toBe("DAMAGE");
+
+    fixture.componentInstance.onAuditPage({
+      pageIndex: 1,
+      pageSize: 50,
+      length: 100,
+    });
+    expect(fixture.componentInstance["auditPageIndex"]()).toBe(1);
+    expect(fixture.componentInstance["auditPageSize"]()).toBe(50);
+
+    fixture.componentInstance.resetAuditFilters();
+    expect(fixture.componentInstance["auditFilters"]()).toEqual(
+      DEFAULT_STOCK_ADJUSTMENT_FILTERS,
+    );
   });
 });

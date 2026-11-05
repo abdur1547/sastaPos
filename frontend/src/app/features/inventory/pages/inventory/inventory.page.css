@@ -46,10 +46,30 @@ h1 {
 .heading-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
+.view-toggle {
+  background: #f1f5f9;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+}
+
+.view-toggle mat-button-toggle {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.view-toggle mat-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  margin-right: 4px;
+  vertical-align: text-bottom;
+}
+
+/* Audit Metric Strip */
 .metric-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -112,6 +132,7 @@ h1 {
   color: var(--ink-muted, #64748b);
 }
 
+/* Audit Filters */
 .filters-box {
   display: grid;
   gap: 12px;
@@ -128,6 +149,7 @@ h1 {
   gap: 12px;
 }
 
+/* Audit Table */
 .audit-table {
   width: 100%;
   border-collapse: collapse;
@@ -221,6 +243,7 @@ h1 {
   border-radius: 4px;
 }
 
+/* Footer */
 .footer {
   display: flex;
   justify-content: space-between;

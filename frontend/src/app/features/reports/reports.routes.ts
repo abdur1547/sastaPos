@@ -5,7 +5,6 @@ import { AnnexureCPage } from "./pages/annexure-c/annexure-c.page";
 import { TaxSummaryPage } from "./pages/tax-summary/tax-summary.page";
 import { WithholdingStatementPage } from "./pages/withholding-statement/withholding-statement.page";
 import { InventoryPage } from "../inventory/pages/inventory/inventory.page";
-import { StocktakeAuditPage } from "../inventory/pages/stocktake-audit/stocktake-audit.page";
 
 export const REPORT_ROUTES: Routes = [
   { path: "", pathMatch: "full", redirectTo: "/sales" },
@@ -13,12 +12,12 @@ export const REPORT_ROUTES: Routes = [
   {
     path: "inventory",
     component: InventoryPage,
-    title: "Inventory Movement & Valuation Report | Counter",
+    title: "Inventory & Stocktake Reports | Counter",
   },
   {
     path: "stocktake-audit",
-    component: StocktakeAuditPage,
-    title: "Stocktake & Cost Adjustment Audit Report | Counter",
+    redirectTo: () => "/reports/inventory?view=audit",
+    pathMatch: "full",
   },
   {
     path: "annexure-c",
@@ -41,4 +40,3 @@ export const REPORT_ROUTES: Routes = [
     title: "FBR Annexure A — Purchase Tax Register | Counter",
   },
 ];
-

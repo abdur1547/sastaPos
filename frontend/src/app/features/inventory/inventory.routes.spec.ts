@@ -7,7 +7,10 @@ import { signal } from "@angular/core";
 import { INVENTORY_ROUTES } from "./inventory.routes";
 import { InventoryService } from "./inventory.service";
 import { AuthService } from "../../core/auth/auth.service";
-import { EMPTY_INVENTORY_SUMMARY } from "./models/inventory.model";
+import {
+  EMPTY_INVENTORY_SUMMARY,
+  EMPTY_STOCK_ADJUSTMENT_SUMMARY,
+} from "./models/inventory.model";
 
 jest.mock("../../core/powersync/powersync.service", () => ({
   PowerSyncService: class PowerSyncService {},
@@ -26,7 +29,7 @@ describe("inventory routes", () => {
             watchPage: () => of({ items: [], total: 0 }),
             watchSummary: () => of(EMPTY_INVENTORY_SUMMARY),
             watchAuditPage: () => of({ items: [], total: 0 }),
-            watchAuditSummary: () => of(EMPTY_INVENTORY_SUMMARY),
+            watchAuditSummary: () => of(EMPTY_STOCK_ADJUSTMENT_SUMMARY),
             recordAdjustment: jest.fn(),
             exportCsv: jest.fn(),
             exportAuditCsv: jest.fn(),
@@ -50,7 +53,7 @@ describe("inventory routes", () => {
     expect(router.url).toBe("/inventory");
   });
 
-  it("navigates to stocktake audit page and sets title", async () => {
+  it("redirects stocktake audit route to inventory page with audit view param", async () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: "inventory", children: INVENTORY_ROUTES }]),
@@ -62,7 +65,7 @@ describe("inventory routes", () => {
             watchPage: () => of({ items: [], total: 0 }),
             watchSummary: () => of(EMPTY_INVENTORY_SUMMARY),
             watchAuditPage: () => of({ items: [], total: 0 }),
-            watchAuditSummary: () => of(EMPTY_INVENTORY_SUMMARY),
+            watchAuditSummary: () => of(EMPTY_STOCK_ADJUSTMENT_SUMMARY),
             recordAdjustment: jest.fn(),
             exportCsv: jest.fn(),
             exportAuditCsv: jest.fn(),
@@ -83,6 +86,6 @@ describe("inventory routes", () => {
     await harness.navigateByUrl("/inventory/stocktake-audit");
 
     const router = TestBed.inject(Router);
-    expect(router.url).toBe("/inventory/stocktake-audit");
+    expect(router.url).toBe("/inventory?view=audit");
   });
 });

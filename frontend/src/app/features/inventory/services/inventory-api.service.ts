@@ -49,3 +49,4 @@ export class InventoryApiService extends BaseApiService {
     });
   }
 }
+
