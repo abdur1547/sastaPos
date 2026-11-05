@@ -1,0 +1,203 @@
+<div class="report-container">
+  <!-- Page Header & Actions -->
+  <header class="report-header">
+    <div>
+      <p class="section-label">Statutory Tax Deductions</p>
+      <h1 class="page-title">Withholding Tax Statement</h1>
+      <p class="subtitle">
+        Prescribed under Section 153 (Income Tax Ordinance 2001) &amp; 11th Schedule (Sales Tax Act 1990).
+      </p>
+    </div>
+
+    <div class="export-actions no-print">
+      <!-- Export CSV Menu -->
+      <button
+        mat-stroked-button
+        [matMenuTriggerFor]="csvMenu"
+        [disabled]="isExporting()"
+      >
+        <mat-icon>download</mat-icon> Export CSV
+      </button>
+      <mat-menu #csvMenu="matMenu">
+        <button mat-menu-item (click)="exportCsvClient()">
+          <mat-icon>description</mat-icon> Local Offline CSV
+        </button>
+        <div [matTooltip]="!isOnline() ? 'Online connection required for server CSV' : ''">
+          <button mat-menu-item (click)="exportCsvServer()" [disabled]="!isOnline()">
+            <mat-icon>cloud_download</mat-icon> Official Backend CSV
+          </button>
+        </div>
+      </mat-menu>
+
+      <!-- Export PDF -->
+      <div [matTooltip]="!isOnline() ? 'Online connection required for official PDF export' : ''">
+        <button
+          mat-flat-button
+          class="primary-button"
+          (click)="exportPdfServer()"
+          [disabled]="!isOnline() || isExporting()"
+        >
+          <mat-icon>picture_as_pdf</mat-icon> Export PDF
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Filter Card: Month/Year selector and Withholding Type -->
+  <section class="filters-card no-print" aria-label="Withholding filters">
+    <div class="filters-row">
+      <!-- Tax period -->
+      <div class="period-group">
+        <span class="filter-label">Tax Period:</span>
+        <div class="period-controls">
+          <button
+            mat-icon-button
+            type="button"
+            (click)="prevMonth()"
+            aria-label="Previous month"
+          >
+            <mat-icon>chevron_left</mat-icon>
+          </button>
+          <input
+            type="month"
+            class="period-input"
+            [value]="selectedPeriod()"
+            (change)="onPeriodChange($event)"
+            aria-label="Select tax period month"
+          />
+          <button
+            mat-icon-button
+            type="button"
+            (click)="nextMonth()"
+            aria-label="Next month"
+          >
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+        </div>
+      </div>
+
+      <!-- Withholding Type Filter -->
+      <div class="type-filter-group">
+        <span class="filter-label">Scope / Type:</span>
+        <mat-button-toggle-group
+          [value]="selectedType()"
+          (change)="setTypeFilter($event.value)"
+          aria-label="Withholding type scope"
+        >
+          <mat-button-toggle value="ALL">All Deductions</mat-button-toggle>
+          <mat-button-toggle value="SALES_TAX">Sales Tax (11th Sched)</mat-button-toggle>
+          <mat-button-toggle value="INCOME_TAX">Income Tax (Sec 153)</mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
+
+      <div class="store-badge">
+        <span class="badge-label">Store NTN:</span>
+        <span class="badge-value">{{ statementData().storeNtn || "—" }}</span>
+        <span class="badge-label ml-3">STRN:</span>
+        <span class="badge-value">{{ statementData().storeStrn || "—" }}</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Summary Cards -->
+  <section class="summary-cards" aria-label="Withholding statement summary totals">
+    <div class="card">
+      <span class="card-label">Total Entries</span>
+      <span class="card-value">{{ statementData().summary.totalEntries }}</span>
+      <span class="card-hint">Deduction transactions</span>
+    </div>
+
+    <div class="card">
+      <span class="card-label">Gross Taxable Base</span>
+      <span class="card-value">Rs {{ statementData().summary.totalTaxableBase }}</span>
+      <span class="card-hint">Base value subject to deduction</span>
+    </div>
+
+    <div class="card is-indigo">
+      <span class="card-label">Sales Tax Withheld (11th Sched)</span>
+      <span class="card-value">Rs {{ statementData().summary.totalSalesTaxWithheld }}</span>
+      <span class="card-hint">Deducted under Sales Tax Act</span>
+    </div>
+
+    <div class="card is-amber">
+      <span class="card-label">Income Tax Withheld (Sec 153)</span>
+      <span class="card-value">Rs {{ statementData().summary.totalIncomeTaxWithheld }}</span>
+      <span class="card-hint">Deducted under ITO 2001</span>
+    </div>
+
+    <div class="card is-primary">
+      <span class="card-label">Grand Total Withheld</span>
+      <span class="card-value">Rs {{ statementData().summary.grandTotalWithheld }}</span>
+      <span class="card-hint">Total statutory tax withheld</span>
+    </div>
+  </section>
+
+  @if (errorMessage()) {
+    <p class="error-banner" role="alert">{{ errorMessage() }}</p>
+  }
+
+  <!-- Table Section -->
+  <div class="table-toolbar">
+    <h2 class="section-title">
+      Withholding Deductions ({{ statementData().rows.length }})
+    </h2>
+  </div>
+
+  <div class="table-shell horizontal-scroll">
+    <table class="report-table" aria-label="Withholding tax deduction statement table">
+      <thead>
+        <tr>
+          <th class="col-num">#</th>
+          <th>Withholding Type</th>
+          <th>Doc / Invoice #</th>
+          <th>Doc Date</th>
+          <th>Counterparty</th>
+          <th>NTN / CNIC</th>
+          <th>STRN</th>
+          <th>Party Type</th>
+          <th class="col-number">Gross Base Value</th>
+          <th class="col-number">WHT Rate</th>
+          <th class="col-number">Withheld Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of statementData().rows; track row.serialNumber) {
+          <tr>
+            <td class="col-num">{{ row.serialNumber }}</td>
+            <td>
+              <span
+                class="type-pill"
+                [class.is-sales]="row.withholdingType.includes('11th')"
+                [class.is-income]="row.withholdingType.includes('153')"
+              >
+                {{ row.withholdingType }}
+              </span>
+            </td>
+            <td class="font-semibold">{{ row.documentNumber }}</td>
+            <td class="text-xs">{{ row.documentDate }}</td>
+            <td class="font-medium">{{ row.partyName || "Counterparty" }}</td>
+            <td class="font-mono text-xs">{{ row.partyNtnCnic || "—" }}</td>
+            <td class="font-mono text-xs">{{ row.partyStrn || "—" }}</td>
+            <td>{{ row.partyType }}</td>
+            <td class="col-number">Rs {{ row.taxableBase }}</td>
+            <td class="col-number">{{ row.taxRate }}%</td>
+            <td class="col-number font-bold text-teal-800">Rs {{ row.taxAmount }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="11" class="empty-cell">
+              <div class="empty-state">
+                <mat-icon class="empty-icon">account_balance</mat-icon>
+                <p class="empty-title">No withholding records found</p>
+                <p class="empty-hint">
+                  No tax withholding deductions recorded for period {{ selectedPeriod() }} under scope {{ selectedType() }}.
+                </p>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+

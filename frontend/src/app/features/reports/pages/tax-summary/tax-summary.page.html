@@ -1,0 +1,237 @@
+<div class="report-container">
+  <!-- Page Header & Actions -->
+  <header class="report-header">
+    <div>
+      <p class="section-label">FBR Monthly Return &amp; Reconciliation</p>
+      <h1 class="page-title">Monthly Sales Tax Return Summary &amp; Section 8B</h1>
+      <p class="subtitle">
+        Calculates monthly FBR tax challan amount, enforces Section 8B 90% input tax restriction, and isolates cash Further Tax.
+      </p>
+    </div>
+
+    <div class="export-actions no-print">
+      <!-- Export JSON -->
+      <button
+        mat-stroked-button
+        type="button"
+        (click)="exportJson()"
+        [disabled]="isExporting()"
+      >
+        <mat-icon>data_object</mat-icon> Export JSON
+      </button>
+
+      <!-- Print Return Summary (PDF) -->
+      <button
+        mat-flat-button
+        type="button"
+        class="primary-button"
+        (click)="printSummary()"
+      >
+        <mat-icon>print</mat-icon> Print Return Summary (PDF)
+      </button>
+    </div>
+  </header>
+
+  <!-- Filter Card: Month/Year selector -->
+  <section class="filters-card no-print" aria-label="Tax period selector">
+    <div class="period-selector-row">
+      <span class="filter-label">Tax Period (YYYY-MM):</span>
+      <div class="period-controls">
+        <button
+          mat-icon-button
+          type="button"
+          (click)="prevMonth()"
+          aria-label="Previous month"
+        >
+          <mat-icon>chevron_left</mat-icon>
+        </button>
+        <input
+          type="month"
+          class="period-input"
+          [value]="selectedPeriod()"
+          (change)="onPeriodChange($event)"
+          aria-label="Select tax period month"
+        />
+        <button
+          mat-icon-button
+          type="button"
+          (click)="nextMonth()"
+          aria-label="Next month"
+        >
+          <mat-icon>chevron_right</mat-icon>
+        </button>
+      </div>
+
+      <div class="category-badge">
+        <span class="badge-label">Taxpayer Category:</span>
+        <span
+          class="status-pill"
+          [class.is-company]="summaryData().taxpayerCategory === 'COMPANY'"
+          [class.is-individual]="summaryData().taxpayerCategory !== 'COMPANY'"
+        >
+          {{ summaryData().taxpayerCategory }}
+        </span>
+        <span class="cap-info ml-2">
+          (Section 8B Cap: {{ summaryData().section8bCapPercentage }}%)
+        </span>
+      </div>
+    </div>
+  </section>
+
+  @if (errorMessage()) {
+    <p class="error-banner" role="alert">{{ errorMessage() }}</p>
+  }
+
+  <!-- Final FBR Challan Hero Card -->
+  <section class="challan-hero-card" aria-label="Net FBR Challan Payable">
+    <div class="challan-header">
+      <div>
+        <span class="challan-subtitle">Monthly Statutory Settlement</span>
+        <h2 class="challan-title">Final FBR Challan Payable</h2>
+        <p class="challan-formula">Formula: Net Tax (D) + Further Tax (E) - Withheld Tax (F)</p>
+      </div>
+      <div class="challan-amount-box">
+        <span class="currency">PKR</span>
+        <span class="amount">{{ summaryData().netPayableToFBR }}</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Tax Calculation Dashboard -->
+  <section class="calculation-grid" aria-label="Step-by-step tax computation">
+    <!-- Step 1: Total Output Tax (A) -->
+    <div class="calc-card">
+      <div class="step-badge">Component A</div>
+      <h3 class="calc-card-title">Total Output Tax</h3>
+      <p class="calc-desc">Sales tax collected on supplies to registered &amp; unregistered persons</p>
+      <div class="calc-value text-teal">Rs {{ summaryData().totalOutputTax }}</div>
+      <div class="calc-footer">From Sales Register (Annexure C)</div>
+    </div>
+
+    <!-- Step 2: Total Eligible Input Tax (B) -->
+    <div class="calc-card">
+      <div class="step-badge">Component B</div>
+      <h3 class="calc-card-title">Total Eligible Input Tax</h3>
+      <p class="calc-desc">Input tax paid on purchases from registered suppliers via banking channels</p>
+      <div class="calc-value text-blue">Rs {{ summaryData().totalEligibleInputTax }}</div>
+      <div class="calc-footer">From Purchase Register (Annexure A)</div>
+    </div>
+
+    <!-- Step 3: Section 8B Restriction (C) -->
+    <div class="calc-card is-prominent">
+      <div class="step-badge">Section 8B Cap (C)</div>
+      <h3 class="calc-card-title">Max Allowable Input Tax</h3>
+      <p class="calc-desc">
+        @if (summaryData().taxpayerCategory === 'COMPANY') {
+          Corporate entity: 100% input adjustment allowed.
+        } @else {
+          Non-corporate (Individual/AOP): restricted to min(B, 90% of A).
+        }
+      </p>
+      <div class="calc-value">Rs {{ summaryData().maxAllowableInputTax }}</div>
+      <div class="calc-footer">
+        Carried-forward Credit:
+        <span class="font-bold text-amber-600">Rs {{ summaryData().inputTaxCarriedForward }}</span>
+      </div>
+    </div>
+
+    <!-- Step 4: Net Sales Tax Payable (D) -->
+    <div class="calc-card">
+      <div class="step-badge">Component D</div>
+      <h3 class="calc-card-title">Net Sales Tax Payable</h3>
+      <p class="calc-desc">Output Tax (A) minus Allowable Input Tax (C), minimum Rs 0.00</p>
+      <div class="calc-value">Rs {{ summaryData().netSalesTaxPayable }}</div>
+      <div class="calc-footer">max(0.00, A - C)</div>
+    </div>
+
+    <!-- Step 5: Further Tax (E) -->
+    <div class="calc-card is-warning">
+      <div class="step-badge">Component E</div>
+      <h3 class="calc-card-title">Further Tax Payable</h3>
+      <p class="calc-desc">4% Further Tax under Section 3(1A) collected from unregistered buyers</p>
+      <div class="calc-value text-amber">Rs {{ summaryData().furtherTaxPayable }}</div>
+      <div class="calc-footer font-semibold">100% Cash to FBR (Non-adjustable)</div>
+    </div>
+
+    <!-- Step 6: Sales Tax Withheld by Buyers (F) -->
+    <div class="calc-card">
+      <div class="step-badge">Component F</div>
+      <h3 class="calc-card-title">Sales Tax Withheld by Buyers</h3>
+      <p class="calc-desc">Deductions made at source by registered withholding buyers (11th Schedule)</p>
+      <div class="calc-value text-indigo">Rs {{ summaryData().salesTaxWithheldByBuyers }}</div>
+      <div class="calc-footer">Adjustable credit against challan</div>
+    </div>
+  </section>
+
+  <!-- Statutory Compliance Details Table -->
+  <section class="details-section" aria-label="Reconciliation summary breakdown">
+    <h3 class="details-header">Monthly Reconciliation Breakdown</h3>
+    <div class="table-shell">
+      <table class="report-table" aria-label="Reconciliation summary table">
+        <thead>
+          <tr>
+            <th>Statutory Line Item</th>
+            <th>Legal Reference</th>
+            <th>Adjustment Nature</th>
+            <th class="col-number">Amount (PKR)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="font-medium">Total Output Tax on Supplies (A)</td>
+            <td>Sales Tax Act 1990 s. 3</td>
+            <td>Tax liability on domestic supplies</td>
+            <td class="col-number font-semibold">Rs {{ summaryData().totalOutputTax }}</td>
+          </tr>
+          <tr>
+            <td class="font-medium">Total Eligible Input Tax on Purchases (B)</td>
+            <td>Sales Tax Act 1990 s. 7 &amp; s. 73</td>
+            <td>Admissible input tax claim</td>
+            <td class="col-number font-semibold">Rs {{ summaryData().totalEligibleInputTax }}</td>
+          </tr>
+          <tr>
+            <td class="font-medium">Section 8B Input Tax Adjustment Allowed (C)</td>
+            <td>Sales Tax Act 1990 s. 8B</td>
+            <td>
+              {{ summaryData().section8bCapPercentage }}% Cap ({{ summaryData().taxpayerCategory }})
+            </td>
+            <td class="col-number font-semibold text-teal-700">Rs {{ summaryData().maxAllowableInputTax }}</td>
+          </tr>
+          <tr>
+            <td class="font-medium">Input Tax Carried Forward to Next Month</td>
+            <td>Sales Tax Act 1990 s. 8B(1)</td>
+            <td>Unadjusted balance preserved for future claim</td>
+            <td class="col-number font-bold text-amber-700">Rs {{ summaryData().inputTaxCarriedForward }}</td>
+          </tr>
+          <tr>
+            <td class="font-medium">Net Sales Tax Payable (D = A - C)</td>
+            <td>Net principal liability</td>
+            <td>Standard sales tax liability payable</td>
+            <td class="col-number font-semibold">Rs {{ summaryData().netSalesTaxPayable }}</td>
+          </tr>
+          <tr>
+            <td class="font-medium">Further Tax on Unregistered Supplies (E)</td>
+            <td>Sales Tax Act 1990 s. 3(1A)</td>
+            <td class="text-amber-800 font-medium">100% Cash payment mandatory (non-adjustable)</td>
+            <td class="col-number font-semibold text-amber-700">+ Rs {{ summaryData().furtherTaxPayable }}</td>
+          </tr>
+          <tr>
+            <td class="font-medium">Sales Tax Deducted by Withholding Buyers (F)</td>
+            <td>Sales Tax Act 1990 11th Schedule</td>
+            <td>Withheld credit deducted from net payable</td>
+            <td class="col-number font-semibold text-indigo-700">- Rs {{ summaryData().salesTaxWithheldByBuyers }}</td>
+          </tr>
+          <tr class="challan-total-row">
+            <td class="font-bold text-base">Net Payable to FBR (Challan Amount = D + E - F)</td>
+            <td class="font-bold">Official FBR e-Challan</td>
+            <td class="font-bold">Total bank payment required for monthly return</td>
+            <td class="col-number font-extrabold text-lg text-emerald-800">
+              Rs {{ summaryData().netPayableToFBR }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+

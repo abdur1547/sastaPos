@@ -1,0 +1,221 @@
+<div class="report-container">
+  <!-- Page Header & Actions -->
+  <header class="report-header">
+    <div>
+      <p class="section-label">Statutory Input Tax Register</p>
+      <h1 class="page-title">FBR Annexure A — Purchase Tax Register</h1>
+      <p class="subtitle">
+        Monthly Input Tax Register for FBR claim verification, Section 8 admissibility &amp; Section 73 banking channel compliance.
+      </p>
+    </div>
+
+    <div class="export-actions no-print">
+      <!-- Export CSV Menu -->
+      <button
+        mat-stroked-button
+        [matMenuTriggerFor]="csvMenu"
+        [disabled]="isExporting()"
+      >
+        <mat-icon>download</mat-icon> Download Annexure A (CSV)
+      </button>
+      <mat-menu #csvMenu="matMenu">
+        <button mat-menu-item (click)="exportCsvClient()">
+          <mat-icon>description</mat-icon> Local Offline CSV
+        </button>
+        <div [matTooltip]="!isOnline() ? 'Online connection required for server CSV' : ''">
+          <button mat-menu-item (click)="exportCsvServer()" [disabled]="!isOnline()">
+            <mat-icon>cloud_download</mat-icon> Official Backend CSV
+          </button>
+        </div>
+      </mat-menu>
+
+      <!-- Export PDF -->
+      <div [matTooltip]="!isOnline() ? 'Online connection required for official PDF export' : ''">
+        <button
+          mat-flat-button
+          class="primary-button"
+          (click)="exportPdfServer()"
+          [disabled]="!isOnline() || isExporting()"
+        >
+          <mat-icon>picture_as_pdf</mat-icon> Download Annexure A (PDF)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Filter Card: Month/Year selector -->
+  <section class="filters-card no-print" aria-label="Tax period selector">
+    <div class="period-selector-row">
+      <span class="filter-label">Tax Period (YYYY-MM):</span>
+      <div class="period-controls">
+        <button
+          mat-icon-button
+          type="button"
+          (click)="prevMonth()"
+          aria-label="Previous month"
+        >
+          <mat-icon>chevron_left</mat-icon>
+        </button>
+        <input
+          type="month"
+          class="period-input"
+          [value]="selectedPeriod()"
+          (change)="onPeriodChange($event)"
+          aria-label="Select tax period month"
+        />
+        <button
+          mat-icon-button
+          type="button"
+          (click)="nextMonth()"
+          aria-label="Next month"
+        >
+          <mat-icon>chevron_right</mat-icon>
+        </button>
+      </div>
+
+      <div class="store-badge">
+        <span class="badge-label">Store STRN:</span>
+        <span class="badge-value">{{ reportData().storeStrn || "—" }}</span>
+        <span class="badge-label ml-3">NTN:</span>
+        <span class="badge-value">{{ reportData().storeNtn || "—" }}</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Summary Cards -->
+  <section class="summary-cards" aria-label="Annexure A summary totals">
+    <div class="card">
+      <span class="card-label">Total Value of Purchases</span>
+      <span class="card-value">Rs {{ reportData().summary.totalPurchaseValue }}</span>
+      <span class="card-hint">Exclusive purchase base</span>
+    </div>
+
+    <div class="card">
+      <span class="card-label">Total Input Tax Paid</span>
+      <span class="card-value">Rs {{ reportData().summary.totalInputTaxPaid }}</span>
+      <span class="card-hint">Gross sales tax on purchases</span>
+    </div>
+
+    <div class="card is-primary">
+      <span class="card-label">Admissible Input Tax</span>
+      <span class="card-value">Rs {{ reportData().summary.totalAdmissibleInputTax }}</span>
+      <span class="card-hint">Eligible for adjustment</span>
+    </div>
+
+    <div class="card is-warning">
+      <span class="card-label">Inadmissible Input Tax</span>
+      <span class="card-value">Rs {{ reportData().summary.totalInadmissibleInputTax }}</span>
+      <span class="card-hint">Section 8 / Sec 73 restrictions</span>
+    </div>
+  </section>
+
+  <!-- Inadmissible Reason Breakdown Strip (if any) -->
+  @if (reportData().summary.totalInadmissibleInputTax !== '0.00') {
+    <section class="inadmissible-breakdown-card" aria-label="Inadmissible input tax breakdown">
+      <div class="breakdown-header">
+        <mat-icon class="warning-icon">gavel</mat-icon>
+        <span class="font-bold">Inadmissible Input Tax Breakdown by Statutory Reason:</span>
+      </div>
+      <div class="reasons-list">
+        @for (item of reportData().summary.inadmissibleByReason | keyvalue; track item.key) {
+          <div class="reason-pill">
+            <span class="reason-label">{{ item.key }}:</span>
+            <span class="reason-amount">Rs {{ item.value }}</span>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (errorMessage()) {
+    <p class="error-banner" role="alert">{{ errorMessage() }}</p>
+  }
+
+  <!-- Table Section -->
+  <div class="table-toolbar">
+    <h2 class="section-title">
+      Purchase Tax Register Entries ({{ reportData().rows.length }})
+    </h2>
+  </div>
+
+  <div class="table-shell horizontal-scroll">
+    <table class="report-table" aria-label="Official FBR Annexure A purchase tax register">
+      <thead>
+        <tr>
+          <th class="col-num">#</th>
+          <th>Supplier Reg Status</th>
+          <th>Supplier NTN / STRN</th>
+          <th>Supplier Name</th>
+          <th>Invoice # &amp; Date</th>
+          <th>HS / PCT</th>
+          <th class="col-number">Tax Rate</th>
+          <th class="col-number">Value of Purchases</th>
+          <th class="col-number">Sales Tax Paid</th>
+          <th>Admissibility Status</th>
+          <th>Inadmissible Reason</th>
+          <th class="col-number">Recoverable Input Tax</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of reportData().rows; track $index) {
+          <tr>
+            <td class="col-num">{{ $index + 1 }}</td>
+            <td>
+              <span
+                class="status-pill"
+                [class.is-registered]="row.supplierRegistrationStatus === 'REGISTERED'"
+              >
+                {{ row.supplierRegistrationStatus }}
+              </span>
+            </td>
+            <td>
+              <div class="doc-cell">
+                <span class="font-mono text-xs">{{ row.supplierNtn || "—" }}</span>
+                <span class="font-mono text-xs text-muted">{{ row.supplierStrn || "" }}</span>
+              </div>
+            </td>
+            <td class="font-medium">{{ row.supplierName || "Supplier" }}</td>
+            <td>
+              <div class="doc-cell">
+                <span class="font-semibold">{{ row.supplierInvoiceNumber }}</span>
+                <span class="doc-date text-xs">{{ row.invoiceDate }}</span>
+              </div>
+            </td>
+            <td class="font-mono text-xs">{{ row.pctCode || "—" }}</td>
+            <td class="col-number">{{ row.taxRate }}%</td>
+            <td class="col-number">Rs {{ row.purchaseValue }}</td>
+            <td class="col-number">Rs {{ row.salesTaxPaid }}</td>
+            <td>
+              <span
+                class="status-pill"
+                [class.is-admissible]="row.admissibilityStatus === 'Admissible'"
+                [class.is-inadmissible]="row.admissibilityStatus === 'Inadmissible'"
+              >
+                {{ row.admissibilityStatus }}
+              </span>
+            </td>
+            <td class="text-xs text-muted max-w-xs truncate" [title]="row.inadmissibleReason">
+              {{ row.inadmissibleReason }}
+            </td>
+            <td class="col-number font-bold text-teal-800">
+              Rs {{ row.recoverableInputTax }}
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="12" class="empty-cell">
+              <div class="empty-state">
+                <mat-icon class="empty-icon">shopping_bag</mat-icon>
+                <p class="empty-title">No Annexure A records found</p>
+                <p class="empty-hint">
+                  No input purchase tax subledger entries recorded for period {{ selectedPeriod() }}.
+                </p>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+

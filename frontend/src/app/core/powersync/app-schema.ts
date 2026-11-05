@@ -480,6 +480,49 @@ const fbrDocuments = new Table(
   },
 );
 
+// FBR Phase 8 / Reporting: statutory tax ledgers powering Annexure C, Annexure A, Withholding & Return Summary
+const taxLedgers = new Table(
+  {
+    store_id: column.text,
+    tax_period: column.text,
+    transaction_type: column.text,
+    direction: column.text,
+    document_id: column.text,
+    document_item_id: column.text,
+    invoice_number: column.text,
+    party_type: column.text,
+    party_id: column.text,
+    party_name: column.text,
+    party_ntn: column.text,
+    party_strn: column.text,
+    party_cnic: column.text,
+    party_registration_status: column.text,
+    tax_type: column.text,
+    tax_rate: column.text,
+    taxable_base: column.text,
+    tax_amount: column.text,
+    is_recoverable: column.integer,
+    is_inadmissible: column.integer,
+    inadmissible_reason: column.text,
+    reversal_of_tax_entry_id: column.text,
+    pct_code: column.text,
+    party_province: column.text,
+    buyer_type: column.text,
+    sale_type: column.text,
+    occurred_at: column.text,
+    date_created: column.text,
+    last_updated: column.text,
+  },
+  {
+    indexes: {
+      tax_ledgers_store_period: ["store_id", "tax_period"],
+      tax_ledgers_period_dir: ["tax_period", "direction"],
+      tax_ledgers_document: ["document_id"],
+      tax_ledgers_party: ["party_id", "party_type"],
+    },
+  },
+);
+
 export const AppSchema = new Schema({
   stores,
   users,
@@ -501,6 +544,7 @@ export const AppSchema = new Schema({
   business_settings: businessSettings,
   fbr_reporting_intents: fbrReportingIntents,
   fbr_documents: fbrDocuments,
+  tax_ledgers: taxLedgers,
 });
 
 export type Database = (typeof AppSchema)["types"];
@@ -521,3 +565,4 @@ export type PaymentRecord = Database["payments"];
 export type LedgerEntryRecord = Database["ledger_entries"];
 export type FbrReportingIntentRecord = Database["fbr_reporting_intents"];
 export type FbrDocumentRecord = Database["fbr_documents"];
+export type TaxLedgerRecord = Database["tax_ledgers"];

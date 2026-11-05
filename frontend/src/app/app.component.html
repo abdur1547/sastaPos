@@ -167,6 +167,58 @@
             </div>
           </div>
 
+          <!-- Tax & Statutory Reports -->
+          <div
+            class="nav-category"
+            routerLinkActive="has-active-child"
+            [routerLinkActiveOptions]="{ exact: false }"
+          >
+            <button
+              type="button"
+              class="nav-category-header"
+              (click)="toggleCategory('reports')"
+              [attr.aria-expanded]="isCategoryExpanded('reports')"
+              aria-controls="category-reports"
+            >
+              <span class="nav-category-header-main">
+                <mat-icon class="category-icon" aria-hidden="true"
+                  >account_balance</mat-icon
+                >
+                <span class="category-title">Tax &amp; Reports</span>
+              </span>
+              <mat-icon
+                class="category-chevron"
+                [class.is-expanded]="isCategoryExpanded('reports')"
+                aria-hidden="true"
+              >
+                chevron_right
+              </mat-icon>
+            </button>
+            <div
+              id="category-reports"
+              class="nav-category-items"
+              role="group"
+              aria-label="Tax &amp; Reports"
+              [hidden]="!isCategoryExpanded('reports')"
+            >
+              <a routerLink="/reports/annexure-c" routerLinkActive="is-active">
+                <mat-icon class="nav-icon" aria-hidden="true">receipt_long</mat-icon>
+                <span>Annexure C (Sales)</span>
+              </a>
+              <a routerLink="/reports/tax-summary" routerLinkActive="is-active">
+                <mat-icon class="nav-icon" aria-hidden="true">calculate</mat-icon>
+                <span>Tax Return &amp; Sec 8B</span>
+              </a>
+              <a routerLink="/reports/withholding-statement" routerLinkActive="is-active">
+                <mat-icon class="nav-icon" aria-hidden="true">fact_check</mat-icon>
+                <span>Withholding Tax</span>
+              </a>
+              <a routerLink="/reports/annexure-a" routerLinkActive="is-active">
+                <mat-icon class="nav-icon" aria-hidden="true">shopping_cart_checkout</mat-icon>
+                <span>Annexure A (Purchases)</span>
+              </a>
+            </div>
+          </div>
 
           <!-- Store settings -->
           @if (auth.user()?.role === "OWNER") {

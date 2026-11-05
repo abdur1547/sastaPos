@@ -1,0 +1,218 @@
+<div class="report-container">
+  <!-- Page Header & Actions -->
+  <header class="report-header">
+    <div>
+      <p class="section-label">Statutory FBR Tax Register</p>
+      <h1 class="page-title">FBR Annexure C — Sales Tax Register</h1>
+      <p class="subtitle">
+        Prescribed under Section 22 of the Sales Tax Act, 1990 &amp; Chapter III of Sales Tax Rules 2006.
+      </p>
+    </div>
+
+    <div class="export-actions no-print">
+      <!-- Export CSV Menu -->
+      <button
+        mat-stroked-button
+        [matMenuTriggerFor]="csvMenu"
+        [disabled]="isExporting()"
+      >
+        <mat-icon>download</mat-icon> Download Annexure C (CSV)
+      </button>
+      <mat-menu #csvMenu="matMenu">
+        <button mat-menu-item (click)="exportCsvClient()">
+          <mat-icon>description</mat-icon> Local Offline CSV
+        </button>
+        <div [matTooltip]="!isOnline() ? 'Online connection required for server CSV' : ''">
+          <button mat-menu-item (click)="exportCsvServer()" [disabled]="!isOnline()">
+            <mat-icon>cloud_download</mat-icon> Official Backend CSV
+          </button>
+        </div>
+      </mat-menu>
+
+      <!-- Export PDF -->
+      <div [matTooltip]="!isOnline() ? 'Online connection required for official PDF export' : ''">
+        <button
+          mat-flat-button
+          class="primary-button"
+          (click)="exportPdfServer()"
+          [disabled]="!isOnline() || isExporting()"
+        >
+          <mat-icon>picture_as_pdf</mat-icon> Download Annexure C (PDF)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Filter Card: Month/Year selector -->
+  <section class="filters-card no-print" aria-label="Tax period selector">
+    <div class="period-selector-row">
+      <span class="filter-label">Tax Period (YYYY-MM):</span>
+      <div class="period-controls">
+        <button
+          mat-icon-button
+          type="button"
+          (click)="prevMonth()"
+          aria-label="Previous month"
+        >
+          <mat-icon>chevron_left</mat-icon>
+        </button>
+        <input
+          type="month"
+          class="period-input"
+          [value]="selectedPeriod()"
+          (change)="onPeriodChange($event)"
+          aria-label="Select tax period month"
+        />
+        <button
+          mat-icon-button
+          type="button"
+          (click)="nextMonth()"
+          aria-label="Next month"
+        >
+          <mat-icon>chevron_right</mat-icon>
+        </button>
+      </div>
+      <div class="store-badge">
+        <span class="badge-label">Store STRN:</span>
+        <span class="badge-value">{{ reportData().storeStrn || "—" }}</span>
+        <span class="badge-label ml-3">NTN:</span>
+        <span class="badge-value">{{ reportData().storeNtn || "—" }}</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Summary Cards -->
+  <section class="summary-cards" aria-label="Annexure C summary totals">
+    <!-- Registered Supplies -->
+    <div class="card is-primary">
+      <span class="card-label">Registered Supplies</span>
+      <span class="card-value">Rs {{ reportData().summary.totalRegisteredTaxableValue }}</span>
+      <span class="card-hint">
+        Sales Tax: Rs {{ reportData().summary.totalRegisteredSalesTax }}
+      </span>
+    </div>
+
+    <!-- Unregistered Supplies -->
+    <div class="card">
+      <span class="card-label">Unregistered Supplies</span>
+      <span class="card-value">Rs {{ reportData().summary.totalUnregisteredTaxableValue }}</span>
+      <span class="card-hint">
+        ST: Rs {{ reportData().summary.totalUnregisteredSalesTax }} | Further Tax: Rs {{ reportData().summary.totalUnregisteredFurtherTax }}
+      </span>
+    </div>
+
+    <!-- 3rd Schedule MRP Supplies -->
+    <div class="card">
+      <span class="card-label">3rd Schedule MRP Supplies</span>
+      <span class="card-value">Rs {{ reportData().summary.totalThirdScheduleTaxableValue }}</span>
+      <span class="card-hint">
+        Sales Tax: Rs {{ reportData().summary.totalThirdScheduleSalesTax }}
+      </span>
+    </div>
+
+    <!-- Exempt & Zero-Rated -->
+    <div class="card">
+      <span class="card-label">Exempt / Zero-Rated</span>
+      <span class="card-value">Rs {{ reportData().summary.totalExemptZeroRatedTaxableValue }}</span>
+      <span class="card-hint">Exempted under 5th/6th Sched</span>
+    </div>
+
+    <!-- Total Output Tax Payable -->
+    <div class="card is-highlight">
+      <span class="card-label">Total Output Tax (A)</span>
+      <span class="card-value">Rs {{ reportData().summary.totalOutputSalesTaxPayable }}</span>
+      <span class="card-hint">
+        + Further Tax: Rs {{ reportData().summary.totalFurtherTaxPayable }}
+      </span>
+    </div>
+  </section>
+
+  @if (errorMessage()) {
+    <p class="error-banner" role="alert">{{ errorMessage() }}</p>
+  }
+
+  <!-- 17 Statutory Columns Table -->
+  <div class="table-toolbar">
+    <h2 class="section-title">
+      Sales Tax Register Entries ({{ reportData().rows.length }})
+    </h2>
+  </div>
+
+  <div class="table-shell horizontal-scroll">
+    <table class="report-table" aria-label="Official FBR Annexure C sales tax register">
+      <thead>
+        <tr>
+          <th class="col-num">#</th>
+          <th>Buyer Reg Status</th>
+          <th>NTN / CNIC</th>
+          <th>STRN</th>
+          <th>Buyer Name</th>
+          <th>Buyer Type</th>
+          <th>Province</th>
+          <th>Doc Type</th>
+          <th>Doc # &amp; Date</th>
+          <th>8-Digit HS/PCT</th>
+          <th>Sale Type</th>
+          <th class="col-number">Tax Rate</th>
+          <th class="col-number">Taxable Value</th>
+          <th class="col-number">Standard ST</th>
+          <th class="col-number">4% Further Tax</th>
+          <th class="col-number">Extra Tax</th>
+          <th class="col-number">ST Withheld</th>
+          <th class="col-number">Gross Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of reportData().rows; track $index) {
+          <tr>
+            <td class="col-num">{{ $index + 1 }}</td>
+            <td>
+              <span
+                class="status-pill"
+                [class.is-registered]="row.buyerRegistrationStatus === 'REGISTERED'"
+              >
+                {{ row.buyerRegistrationStatus }}
+              </span>
+            </td>
+            <td class="font-mono text-xs">{{ row.buyerIdentifier || "—" }}</td>
+            <td class="font-mono text-xs">{{ row.buyerStrn || "—" }}</td>
+            <td class="font-medium">{{ row.buyerName || "Walk-in Buyer" }}</td>
+            <td>{{ row.buyerType }}</td>
+            <td>{{ row.buyerProvince }}</td>
+            <td>{{ row.documentType }}</td>
+            <td>
+              <div class="doc-cell">
+                <span class="font-semibold">{{ row.documentNumber }}</span>
+                <span class="doc-date text-xs">{{ row.documentDate }}</span>
+              </div>
+            </td>
+            <td class="font-mono text-xs">{{ row.pctCode || "—" }}</td>
+            <td>{{ row.saleType }}</td>
+            <td class="col-number">{{ row.taxRate }}%</td>
+            <td class="col-number">Rs {{ row.taxableValue }}</td>
+            <td class="col-number font-medium">Rs {{ row.salesTax }}</td>
+            <td class="col-number" [class.has-further]="row.furtherTax !== '0.00'">
+              Rs {{ row.furtherTax }}
+            </td>
+            <td class="col-number">Rs {{ row.extraTax }}</td>
+            <td class="col-number">Rs {{ row.salesTaxWithheld }}</td>
+            <td class="col-number font-bold">Rs {{ row.totalInvoiceValue }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="18" class="empty-cell">
+              <div class="empty-state">
+                <mat-icon class="empty-icon">menu_book</mat-icon>
+                <p class="empty-title">No Annexure C records found</p>
+                <p class="empty-hint">
+                  No sales tax subledger entries recorded for period {{ selectedPeriod() }}.
+                </p>
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
