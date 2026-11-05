@@ -278,6 +278,31 @@ describe("SellPage scanner", () => {
     expect(store.items()[0].quantity).toBe(2);
   });
 
+  it("logs and notifies the exact error when completing a sale fails with a string error", async () => {
+    const consoleSpy = jest.spyOn(console, "error").mockImplementation();
+    complete.mockRejectedValueOnce("table sale_items has no column named sales_tax_withheld_rate");
+    await render();
+    scan();
+    action("pay");
+    paymentClosed.next({
+      customer: null,
+      payment: { amount: "100.00", method: "CASH" },
+    });
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    await render();
+
+    expect(consoleSpy).toHaveBeenCalledWith(
+      "[SellPage] run action failed:",
+      "table sale_items has no column named sales_tax_withheld_rate",
+    );
+    expect(notify).toHaveBeenCalledWith(
+      "table sale_items has no column named sales_tax_withheld_rate",
+      "Dismiss",
+      { duration: 5000 },
+    );
+    consoleSpy.mockRestore();
+  });
+
   it("sends simulator input through Rust and waits for the returned event", async () => {
     await render();
     expect(fixture.nativeElement.textContent).toContain(

@@ -82,10 +82,15 @@ export class SaleService {
     input: CheckoutInput,
     saleStatus: SaleRequest["saleStatus"],
   ): Promise<SaleReceipt> {
-    const context = this.requireContext();
-    const request = this.buildRequest(input, saleStatus);
-    validateSaleRequest(request);
-    return this.sales.submit(request, context);
+    try {
+      const context = this.requireContext();
+      const request = this.buildRequest(input, saleStatus);
+      validateSaleRequest(request);
+      return this.sales.submit(request, context);
+    } catch (error) {
+      console.error("[SaleService] submit error:", error);
+      throw error;
+    }
   }
 
   private buildRequest(

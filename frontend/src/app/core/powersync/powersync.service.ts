@@ -33,6 +33,17 @@ export class PowerSyncService {
     await this.db.init();
     await invoke("connect", { handle: this.db.rustHandle });
 
+    // Sync client views and triggers with the current AppSchema in SQLite
+    try {
+      await this.db.writeTransaction((tx) =>
+        tx.execute("SELECT powersync_replace_schema(?)", [
+          JSON.stringify(AppSchema.toJSON()),
+        ]),
+      );
+    } catch (error) {
+      console.error("[PowerSync] failed to apply client schema update", error);
+    }
+
     // Log sync status transitions to the devtools console for diagnostics.
     this.db.registerListener({
       statusChanged: (status) => {
@@ -47,10 +58,20 @@ export class PowerSyncService {
   }
 
   async reconnect(): Promise<void> {
-    await invoke("powersync_reconnect");
+    try {
+      await invoke("powersync_reconnect");
+    } catch (error) {
+      console.error("[PowerSync] reconnect failed", error);
+      throw error;
+    }
   }
 
   async disconnect(): Promise<void> {
-    await invoke("powersync_disconnect");
+    try {
+      await invoke("powersync_disconnect");
+    } catch (error) {
+      console.error("[PowerSync] disconnect failed", error);
+      throw error;
+    }
   }
 }

@@ -56,29 +56,41 @@ export class DatabaseService {
     sql: string,
     parameters: readonly SqliteValue[] = [],
   ): Promise<readonly Row[]> {
-    return this.database.getAll<Row>(sql, [...parameters]);
+    return this.database.getAll<Row>(sql, [...parameters]).catch((error) => {
+      console.error("[DatabaseService] getAll failed:", { sql, parameters, error });
+      throw error;
+    });
   }
 
   getOptional<Row extends SqliteRecord>(
     sql: string,
     parameters: readonly SqliteValue[] = [],
   ): Promise<Row | null> {
-    return this.database.getOptional<Row>(sql, [...parameters]);
+    return this.database.getOptional<Row>(sql, [...parameters]).catch((error) => {
+      console.error("[DatabaseService] getOptional failed:", { sql, parameters, error });
+      throw error;
+    });
   }
 
   get<Row extends SqliteRecord>(
     sql: string,
     parameters: readonly SqliteValue[] = [],
   ): Promise<Row> {
-    return this.database.get<Row>(sql, [...parameters]);
+    return this.database.get<Row>(sql, [...parameters]).catch((error) => {
+      console.error("[DatabaseService] get failed:", { sql, parameters, error });
+      throw error;
+    });
   }
 
   writeTransaction<Result>(
     operation: (transaction: DatabaseExecutor) => Promise<Result>,
   ): Promise<Result> {
-    return this.database.writeTransaction((transaction) =>
-      operation(this.wrap(transaction)),
-    );
+    return this.database
+      .writeTransaction((transaction) => operation(this.wrap(transaction)))
+      .catch((error) => {
+        console.error("[DatabaseService] writeTransaction failed:", error);
+        throw error;
+      });
   }
 
   watch(
@@ -143,11 +155,16 @@ export class DatabaseService {
     sql: string,
     parameters: readonly SqliteValue[],
   ): Promise<DatabaseResult<Row>> {
-    const result = await executor.execute<Row>(sql, [...parameters]);
-    return {
-      rows: result.array,
-      rowsAffected: result.rowsAffected,
-      insertId: result.insertId,
-    };
+    try {
+      const result = await executor.execute<Row>(sql, [...parameters]);
+      return {
+        rows: result.array,
+        rowsAffected: result.rowsAffected,
+        insertId: result.insertId,
+      };
+    } catch (error) {
+      console.error("[DatabaseService] execute failed:", { sql, parameters, error });
+      throw error;
+    }
   }
 }

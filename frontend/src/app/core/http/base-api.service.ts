@@ -57,8 +57,10 @@ export abstract class BaseApiService {
     return `${this.baseUrl}${path}`;
   }
 
-  private readonly handleError = (error: unknown): Observable<never> =>
-    throwError(() => toApiError(error));
+  private readonly handleError = (error: unknown): Observable<never> => {
+    console.error("[BaseApiService] HTTP request failed:", error);
+    return throwError(() => toApiError(error));
+  };
 }
 
 export function toApiError(error: unknown): ApiError {

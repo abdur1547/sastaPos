@@ -36,10 +36,15 @@ export class SaleRepository {
   private readonly stores = inject(StoreRepository);
 
   /** Creates/replaces a draft or completes a sale (use cases 5 and 5a). */
-  submit(request: SaleRequest, context: SaleContext): Promise<SaleReceipt> {
-    return this.database.writeTransaction((tx) =>
-      this.submitInTransaction(tx, request, context),
-    );
+  async submit(request: SaleRequest, context: SaleContext): Promise<SaleReceipt> {
+    try {
+      return await this.database.writeTransaction((tx) =>
+        this.submitInTransaction(tx, request, context),
+      );
+    } catch (error) {
+      console.error("[SaleRepository] submit failed:", error);
+      throw error;
+    }
   }
 
   /** The backend has no hard delete, so a discarded draft is voided (use case 5b). */
@@ -48,24 +53,29 @@ export class SaleRepository {
     context: SaleContext,
     reason = "Draft discarded",
   ): Promise<void> {
-    await this.database.writeTransaction(async (tx) => {
-      const sale = await tx.getOptional<{ status: string }>(
-        "SELECT status FROM sales WHERE id = ? AND store_id = ?",
-        [saleId, context.storeId],
-      );
-      if (!sale) {
-        throw new SaleNotFoundError("Pending bill was not found.");
-      }
-      if (sale.status !== "IN_PROGRESS") {
-        throw new SaleConflictError("Only pending bills can be discarded.");
-      }
-      const now = new Date().toISOString();
-      await tx.execute(
-        `UPDATE sales SET status = 'VOIDED', void_reason = ?, voided_at = ?,
-         voided_by = ?, last_updated = ? WHERE id = ?`,
-        [reason, now, context.userId, now, saleId],
-      );
-    });
+    try {
+      await this.database.writeTransaction(async (tx) => {
+        const sale = await tx.getOptional<{ status: string }>(
+          "SELECT status FROM sales WHERE id = ? AND store_id = ?",
+          [saleId, context.storeId],
+        );
+        if (!sale) {
+          throw new SaleNotFoundError("Pending bill was not found.");
+        }
+        if (sale.status !== "IN_PROGRESS") {
+          throw new SaleConflictError("Only pending bills can be discarded.");
+        }
+        const now = new Date().toISOString();
+        await tx.execute(
+          `UPDATE sales SET status = 'VOIDED', void_reason = ?, voided_at = ?,
+           voided_by = ?, last_updated = ? WHERE id = ?`,
+          [reason, now, context.userId, now, saleId],
+        );
+      });
+    } catch (error) {
+      console.error("[SaleRepository] discardDraft failed:", error);
+      throw error;
+    }
   }
 
   private async submitInTransaction(

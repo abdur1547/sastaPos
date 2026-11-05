@@ -22,6 +22,7 @@ import { ActivatedRoute, Router } from "@angular/router";
 import { firstValueFrom } from "rxjs";
 
 import { environment } from "../../../environments/environment";
+import { extractErrorMessage } from "../../core/error/error.utils";
 import {
   ScanConsumer,
   ScanConsumerService,
@@ -243,13 +244,12 @@ export class SellPage implements OnInit, OnDestroy {
   }
 
   private reportScannerError(error: unknown): void {
+    console.error("[SellPage] scanner error:", error);
     if (this.destroyed) {
       this.errorHandler.handleError(error);
       return;
     }
-    this.scannerError.set(
-      error instanceof Error ? error.message : String(error),
-    );
+    this.scannerError.set(extractErrorMessage(error, "Scanner error"));
   }
 
   protected onCustomerSelected(customer: SellCustomer): void {
@@ -377,9 +377,8 @@ export class SellPage implements OnInit, OnDestroy {
     try {
       await action();
     } catch (error) {
-      this.notify(
-        error instanceof Error ? error.message : "Something went wrong.",
-      );
+      console.error("[SellPage] run action failed:", error);
+      this.notify(extractErrorMessage(error, "Something went wrong."));
     } finally {
       this.busy.set(false);
     }
