@@ -6,6 +6,8 @@ import { of } from "rxjs";
 
 import { AuthService } from "../../../../core/auth/auth.service";
 import { AuthenticatedUser } from "../../../../core/auth/auth.model";
+import { FileExportService } from "../../../../core/export/file-export.service";
+import { OnlineService } from "../../../../core/network/online.service";
 import { InventoryService } from "../../inventory.service";
 import { InventoryState } from "../../inventory.state";
 import { InventoryPage } from "./inventory.page";
@@ -17,6 +19,7 @@ import {
 } from "../../models/inventory.model";
 import { StockMovementDetailDialogComponent } from "../../components/stock-movement-detail-dialog/stock-movement-detail-dialog.component";
 import { InventoryAdjustmentDialogComponent } from "../../components/inventory-adjustment-dialog/inventory-adjustment-dialog.component";
+import { InventoryApiService } from "../../services/inventory-api.service";
 
 jest.mock("../../../../core/powersync/powersync.service", () => ({
   PowerSyncService: class PowerSyncService {},
@@ -24,41 +27,60 @@ jest.mock("../../../../core/powersync/powersync.service", () => ({
 
 const SAMPLE_ITEM: StockMovementItem = {
   id: "mov-1",
-  productId: "prod-1",
-  productName: "Wheat Flour 10kg",
-  sku: "WF-10KG",
-  barcode: "8901234567890",
-  unitCode: "bag",
+  occurredAt: new Date("2026-04-10T14:30:00Z"),
   type: "ADJUSTMENT_IN",
-  label: "Manual Adjustment (In)",
   direction: "IN",
+  movementLabel: "Stock Adjustment (In)",
   quantity: "5.00",
-  unitCost: "1200.0000",
+  quantityIn: "5.00",
+  quantityOut: null,
+  quantityBefore: "10.00",
+  quantityAfter: "15.00",
+  unitCost: "1200.000000",
   valueChange: "6000.00",
-  stockBefore: "10.00",
-  stockAfter: "15.00",
-  carryingCostBefore: "1150.0000",
-  carryingCostAfter: "1166.6667",
-  carryingValueBefore: "11500.00",
-  carryingValueAfter: "17500.00",
+  inventoryValueBefore: "11500.00",
+  inventoryValueAfter: "17500.00",
+  averageCostBefore: "1150.000000",
+  averageCostAfter: "1166.666667",
   costStatus: "KNOWN",
-  occurredAt: "2026-04-10 14:30:00",
-  reason: "PURCHASE_RECEIPT",
-  actorName: "Admin Owner",
+  description: "Initial stock addition",
+  reason: "OPENING_STOCK",
   reversalOfMovementId: null,
   isReversal: false,
+  productId: "prod-1",
+  productName: "Wheat Flour 10kg",
+  productSku: "WF-10KG",
+  productBarcode: "8901234567890",
+  productPctCode: "1101.0010",
+  unitName: "bag",
+  unitCode: "bag",
+  allowsFraction: false,
+  sourceType: "MANUAL",
+  sourceInvoiceNumber: null,
+  partyName: null,
+  partyType: null,
+  staffName: "Admin Owner",
+  syncStatus: "SYNCED",
 };
 
 describe("InventoryPage", () => {
   let inventoryServiceMock: {
     watchProducts: jest.Mock;
+    watchUnits: jest.Mock;
     watchPage: jest.Mock;
     watchSummary: jest.Mock;
     recordAdjustment: jest.Mock;
     exportCsv: jest.Mock;
     printReport: jest.Mock;
   };
+  let apiServiceMock: {
+    downloadInventoryReport: jest.Mock;
+  };
+  let fileExportMock: {
+    saveAndNotify: jest.Mock;
+  };
   let userSignal: ReturnType<typeof signal<AuthenticatedUser | null>>;
+  let onlineSignal: ReturnType<typeof signal<boolean>>;
   let dialogMock: {
     open: jest.Mock;
   };
@@ -66,6 +88,7 @@ describe("InventoryPage", () => {
   function configure(
     productIdParam: string | null = null,
     role: "OWNER" | "CASHIER" = "OWNER",
+    isOnline = true,
   ) {
     inventoryServiceMock = {
       watchProducts: jest.fn().mockReturnValue(
@@ -75,13 +98,16 @@ describe("InventoryPage", () => {
             name: "Wheat Flour 10kg",
             sku: "WF-10KG",
             stockQuantity: "10.00",
-            averageCost: "1150.0000",
+            averageCost: "1150.000000",
             inventoryValue: "11500.00",
             costStatus: "KNOWN",
             unitCode: "bag",
             allowsFraction: false,
           },
         ]),
+      ),
+      watchUnits: jest.fn().mockReturnValue(
+        of([{ id: "u-1", name: "Bag", code: "bag" }]),
       ),
       watchPage: jest.fn().mockReturnValue(
         of({
@@ -102,12 +128,24 @@ describe("InventoryPage", () => {
       printReport: jest.fn(),
     };
 
+    apiServiceMock = {
+      downloadInventoryReport: jest
+        .fn()
+        .mockReturnValue(of(new Blob(["server-csv-content"]))),
+    };
+
+    fileExportMock = {
+      saveAndNotify: jest.fn().mockResolvedValue("/downloads/file.csv"),
+    };
+
     userSignal = signal({
       id: "user-1",
       name: "Admin Owner",
       role,
       storeId: "store-1",
     });
+
+    onlineSignal = signal(isOnline);
 
     dialogMock = {
       open: jest.fn(),
@@ -118,6 +156,9 @@ describe("InventoryPage", () => {
       providers: [
         InventoryState,
         { provide: InventoryService, useValue: inventoryServiceMock },
+        { provide: InventoryApiService, useValue: apiServiceMock },
+        { provide: FileExportService, useValue: fileExportMock },
+        { provide: OnlineService, useValue: { online: onlineSignal } },
         { provide: AuthService, useValue: { user: userSignal } },
         { provide: MatDialog, useValue: dialogMock },
         {
@@ -147,7 +188,7 @@ describe("InventoryPage", () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector("h1")?.textContent).toContain(
-      "Stock Movement Journal",
+      "Inventory Movement & Valuation Report",
     );
     expect(compiled.querySelector("app-inventory-summary-strip")).toBeTruthy();
     expect(compiled.querySelector("app-inventory-filters")).toBeTruthy();
@@ -183,11 +224,11 @@ describe("InventoryPage", () => {
 
     const adjustmentData: NewStockAdjustment = {
       productId: "prod-1",
-      direction: "IN",
-      quantity: 5,
-      unitCost: 1200,
-      reason: "MANUAL_COUNT_FOUND",
-      notes: "Inventory verification found surplus",
+      type: "ADJUSTMENT_IN",
+      quantity: "5.00",
+      unitCost: "1200.00",
+      reason: "OPENING_STOCK",
+      description: "Inventory verification found surplus",
     };
 
     dialogMock.open.mockReturnValue({
@@ -225,10 +266,11 @@ describe("InventoryPage", () => {
 
     const adjustmentData: NewStockAdjustment = {
       productId: "prod-1",
-      direction: "OUT",
-      quantity: 1,
+      type: "ADJUSTMENT_OUT",
+      quantity: "1.00",
       unitCost: null,
-      reason: "DAMAGED_EXPIRED",
+      reason: "DAMAGE",
+      description: "Broken pack",
     };
 
     inventoryServiceMock.recordAdjustment.mockRejectedValue(
@@ -252,11 +294,6 @@ describe("InventoryPage", () => {
     const fixture = TestBed.createComponent(InventoryPage);
     fixture.detectChanges();
 
-    const tableComponent = fixture.debugElement.nativeElement.querySelector(
-      "app-inventory-table",
-    );
-    expect(tableComponent).toBeTruthy();
-
     fixture.componentInstance.openDetail(SAMPLE_ITEM);
     expect(dialogMock.open).toHaveBeenCalledWith(
       StockMovementDetailDialogComponent,
@@ -267,21 +304,60 @@ describe("InventoryPage", () => {
     );
   });
 
-  it("triggers exportCsv and printReport through inventoryService", () => {
+  it("triggers client CSV export and printReport through inventoryService", () => {
     configure();
     const fixture = TestBed.createComponent(InventoryPage);
     fixture.detectChanges();
 
-    fixture.componentInstance.exportCsv();
+    fixture.componentInstance.exportCsvClient();
     expect(inventoryServiceMock.exportCsv).toHaveBeenCalledWith(
       [SAMPLE_ITEM],
       expect.objectContaining({ movementCount: 1 }),
+      expect.anything(),
     );
 
     fixture.componentInstance.printReport();
     expect(inventoryServiceMock.printReport).toHaveBeenCalledWith(
       [SAMPLE_ITEM],
       expect.objectContaining({ movementCount: 1 }),
+    );
+  });
+
+  it("triggers server CSV fetch when online", () => {
+    configure(null, "OWNER", true);
+    const fixture = TestBed.createComponent(InventoryPage);
+    fixture.detectChanges();
+
+    fixture.componentInstance.exportCsvServer();
+    expect(apiServiceMock.downloadInventoryReport).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(String),
+      "CSV",
+      expect.anything(),
+    );
+    expect(fileExportMock.saveAndNotify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fileName: expect.stringContaining(".csv"),
+      }),
+    );
+  });
+
+  it("triggers server PDF fetch when online", () => {
+    configure(null, "OWNER", true);
+    const fixture = TestBed.createComponent(InventoryPage);
+    fixture.detectChanges();
+
+    fixture.componentInstance.exportPdfServer();
+    expect(apiServiceMock.downloadInventoryReport).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(String),
+      "PDF",
+      expect.anything(),
+    );
+    expect(fileExportMock.saveAndNotify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fileName: expect.stringContaining(".pdf"),
+      }),
     );
   });
 

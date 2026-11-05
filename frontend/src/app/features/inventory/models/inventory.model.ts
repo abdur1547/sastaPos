@@ -81,12 +81,19 @@ export interface InventorySort {
   readonly direction: "asc" | "desc";
 }
 
+export interface UnitOfMeasureOption {
+  readonly id: string;
+  readonly name: string;
+  readonly code: string;
+}
+
 export interface InventoryFilters {
   readonly search: string;
   readonly datePreset: DatePreset;
   readonly customFrom: string;
   readonly customTo: string;
   readonly productId: string;
+  readonly unitOfMeasureId: string;
   readonly type: StockMovementType | "ALL";
   readonly direction: "ALL" | "IN" | "OUT";
   readonly reason: StockMovementReason | "ALL";
@@ -100,6 +107,7 @@ export const DEFAULT_INVENTORY_FILTERS: InventoryFilters = {
   customFrom: "",
   customTo: "",
   productId: "",
+  unitOfMeasureId: "",
   type: "ALL",
   direction: "ALL",
   reason: "ALL",
@@ -181,3 +189,65 @@ export interface NewStockAdjustment {
   readonly unitCost: string | null;
   readonly description: string;
 }
+
+export interface StockAdjustmentAuditItem {
+  readonly id: string;
+  readonly occurredAt: Date;
+  readonly type: StockMovementType;
+  readonly reason: StockMovementReason;
+  readonly reasonLabel: string;
+  readonly productId: string;
+  readonly productName: string;
+  readonly productSku: string | null;
+  readonly productBarcode: string | null;
+  readonly unitCode: string;
+  readonly quantity: string;
+  readonly quantityBefore: string;
+  readonly quantityAfter: string;
+  readonly unitCost: string | null;
+  readonly valueChange: string | null;
+  readonly isWriteOff: boolean;
+  readonly writeOffAmount: string;
+  readonly description: string;
+  readonly staffName: string | null;
+}
+
+export interface StockAdjustmentAuditSummary {
+  readonly totalCount: number;
+  readonly writeOffCount: number;
+  readonly totalWriteOffAmount: string;
+  readonly additionCount: number;
+  readonly totalAdditionAmount: string;
+  readonly netAdjustedAmount: string;
+  readonly quantitiesByUnit: readonly UnitQuantitySummary[];
+}
+
+export const EMPTY_STOCK_ADJUSTMENT_SUMMARY: StockAdjustmentAuditSummary = {
+  totalCount: 0,
+  writeOffCount: 0,
+  totalWriteOffAmount: "0.00",
+  additionCount: 0,
+  totalAdditionAmount: "0.00",
+  netAdjustedAmount: "0.00",
+  quantitiesByUnit: [],
+};
+
+export interface StockAdjustmentFilters {
+  readonly search: string;
+  readonly datePreset: DatePreset;
+  readonly customFrom: string;
+  readonly customTo: string;
+  readonly productId: string;
+  readonly reason: StockMovementReason | "ALL";
+  readonly direction: "ALL" | "IN" | "OUT";
+}
+
+export const DEFAULT_STOCK_ADJUSTMENT_FILTERS: StockAdjustmentFilters = {
+  search: "",
+  datePreset: "all",
+  customFrom: "",
+  customTo: "",
+  productId: "",
+  reason: "ALL",
+  direction: "ALL",
+};

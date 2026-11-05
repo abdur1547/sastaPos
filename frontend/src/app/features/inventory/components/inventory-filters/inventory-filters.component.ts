@@ -21,6 +21,7 @@ import {
   ProductOption,
   StockMovementReason,
   StockMovementType,
+  UnitOfMeasureOption,
 } from "../../models/inventory.model";
 
 @Component({
@@ -41,6 +42,7 @@ import {
 export class InventoryFiltersComponent {
   readonly initialFilters = input<InventoryFilters>(DEFAULT_INVENTORY_FILTERS);
   readonly products = input<readonly ProductOption[]>([]);
+  readonly units = input<readonly UnitOfMeasureOption[]>([]);
   readonly filtersChange = output<InventoryFilters>();
 
   protected readonly presets: readonly [DatePreset, string][] = [
@@ -59,6 +61,7 @@ export class InventoryFiltersComponent {
     customFrom: new FormControl("", { nonNullable: true }),
     customTo: new FormControl("", { nonNullable: true }),
     productId: new FormControl("", { nonNullable: true }),
+    unitOfMeasureId: new FormControl("", { nonNullable: true }),
     type: new FormControl<StockMovementType | "ALL">("ALL", {
       nonNullable: true,
     }),

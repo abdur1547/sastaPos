@@ -83,6 +83,23 @@
 
     <mat-form-field
       appearance="outline"
+      class="select-field unit-field w-[180px]"
+      subscriptSizing="dynamic"
+    >
+      <mat-label>Unit of measure</mat-label>
+      <mat-icon matPrefix>straighten</mat-icon>
+      <mat-select formControlName="unitOfMeasureId">
+        <mat-option value="">All units</mat-option>
+        @for (unit of units(); track unit.id) {
+          <mat-option [value]="unit.id">
+            {{ unit.name }} ({{ unit.code }})
+          </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field
+      appearance="outline"
       class="select-field w-[180px]"
       subscriptSizing="dynamic"
     >

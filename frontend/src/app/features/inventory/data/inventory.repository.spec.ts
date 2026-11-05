@@ -7,6 +7,7 @@ import {
 } from "../../../core/database/database.service";
 import {
   DEFAULT_INVENTORY_FILTERS,
+  DEFAULT_STOCK_ADJUSTMENT_FILTERS,
   InventorySort,
   InventorySummary,
 } from "../models/inventory.model";
@@ -128,6 +129,26 @@ describe("InventoryRepository", () => {
       expect(sql).toContain("m.product_id = ?");
       expect(params).toContain("prod-123");
       expect(sql).toContain("p.name LIKE ?");
+    });
+
+    it("filters by unitOfMeasureId", () => {
+      repository
+        .watchPage(
+          {
+            ...BASE_QUERY,
+            filters: {
+              ...DEFAULT_INVENTORY_FILTERS,
+              unitOfMeasureId: "uom-123",
+            },
+          },
+          DEFAULT_SORT,
+          { pageIndex: 0, pageSize: 20 },
+        )
+        .subscribe();
+
+      const [sql, params] = watch.mock.calls[0];
+      expect(sql).toContain("p.units_of_measure_id = ?");
+      expect(params).toContain("uom-123");
     });
   });
 
@@ -273,6 +294,96 @@ describe("InventoryRepository", () => {
           description: "Fractional piece test",
         }),
       ).rejects.toThrow(/does not allow fractional quantities/);
+    });
+  });
+
+  describe("watchUnitsOfMeasure", () => {
+    it("queries active units of measure", (done) => {
+      watch.mockReturnValue(of([{ id: "u1", name: "Kilogram", code: "kg" }]));
+      repository.watchUnitsOfMeasure().subscribe((units) => {
+        expect(units).toHaveLength(1);
+        expect(units[0].code).toBe("kg");
+        done();
+      });
+    });
+  });
+
+  describe("watchAuditPage and watchAuditSummary", () => {
+    it("queries stocktake and non-commercial adjustments", (done) => {
+      watch.mockReturnValue(
+        of([
+          {
+            id: "adj-1",
+            type: "ADJUSTMENT_OUT",
+            reason: "DAMAGE",
+            quantity: "2.00",
+            quantity_before: "10.00",
+            quantity_after: "8.00",
+            unit_cost: "50.000000",
+            value_change: "-100.00",
+            product_id: "prod-1",
+            product_name: "Rice",
+            unit_code: "kg",
+            description: "Water leak damage",
+            user_name: "Admin",
+            occurred_at: "2026-11-01 10:00:00",
+            total_count: 1,
+          },
+        ]),
+      );
+
+      repository
+        .watchAuditPage(
+          {
+            storeId: "store-1",
+            filters: DEFAULT_STOCK_ADJUSTMENT_FILTERS,
+            range: { from: null, to: null },
+          },
+          { pageIndex: 0, pageSize: 20 },
+        )
+        .subscribe((res) => {
+          expect(res.total).toBe(1);
+          expect(res.items[0].isWriteOff).toBe(true);
+          expect(res.items[0].writeOffAmount).toBe("100.00");
+          expect(res.items[0].reasonLabel).toBe("Damage / Spoilage");
+          done();
+        });
+    });
+
+    it("summarizes adjustments and groups quantities by unit", (done) => {
+      watch.mockReturnValue(
+        of([
+          {
+            total_count: 3,
+            unit_id: "u1",
+            unit_name: "Kilogram",
+            unit_code: "kg",
+            quantity_in: "10.00",
+            quantity_out: "2.00",
+            val_in: "500.00",
+            val_write_off: "100.00",
+            write_off_count: 1,
+            addition_count: 2,
+          },
+        ]),
+      );
+
+      repository
+        .watchAuditSummary({
+          storeId: "store-1",
+          filters: DEFAULT_STOCK_ADJUSTMENT_FILTERS,
+          range: { from: null, to: null },
+        })
+        .subscribe((summary) => {
+          expect(summary.totalCount).toBe(3);
+          expect(summary.writeOffCount).toBe(1);
+          expect(summary.totalWriteOffAmount).toBe("100.00");
+          expect(summary.additionCount).toBe(2);
+          expect(summary.totalAdditionAmount).toBe("500.00");
+          expect(summary.netAdjustedAmount).toBe("400.00");
+          expect(summary.quantitiesByUnit[0].netQuantity).toBe("8.00");
+          done();
+        });
     });
   });
 });

@@ -139,7 +139,7 @@
             @if (m.costStatus === "UNKNOWN") {
               <span class="pill pill-unknown">UNKNOWN</span>
             } @else if (m.unitCost) {
-              <span>Rs {{ m.unitCost }}</span>
+              <span>Rs {{ formatUnitCost(m.unitCost) }}</span>
             } @else {
               <span class="muted">—</span>
             }
@@ -162,7 +162,10 @@
           </td>
           <td class="col-number">
             @if (m.inventoryValueAfter) {
-              <span>Rs {{ m.inventoryValueAfter }}</span>
+              <span class="primary font-bold">Rs {{ m.inventoryValueAfter }}</span>
+              @if (m.inventoryValueBefore) {
+                <span class="secondary block text-xs">from Rs {{ m.inventoryValueBefore }}</span>
+              }
             } @else {
               <span class="muted">—</span>
             }

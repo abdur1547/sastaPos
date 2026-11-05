@@ -117,4 +117,45 @@ class StockMovementJournalApiTests extends ProductApiTestBase {
                 "/api/reports/inventory-report?from_date=2026-01-01&to_date=2026-12-31&format=XYZ", owner.token());
         assertThat(invalidFormat.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
+
+    @Test
+    void shouldFilterInventoryReportCsvAndPdfByFilters() {
+        final StoreOwner owner = createStore();
+        final UUID unitId = seedUnit(true).getId();
+        final UUID prod1 = createProductWithStock(owner.token(), unitId, "20");
+
+        postJson(stockUrl(prod1), stockMovementJson("ADJUSTMENT_IN", "5.00", "Surplus stock receipt"), owner.token());
+        postJson(stockUrl(prod1), stockMovementJson("ADJUSTMENT_OUT", "2.00", "Broken bottles spoilage"), owner.token());
+
+        final HttpHeaders authHeaders = new HttpHeaders();
+        authHeaders.setBearerAuth(owner.token());
+
+        // Test filtering by unitOfMeasureId, direction, and type
+        final ResponseEntity<byte[]> filteredCsv = restTemplate.exchange(
+                "/api/reports/inventory-report?from_date=2026-01-01&to_date=2026-12-31&format=CSV"
+                        + "&unitOfMeasureId=" + unitId
+                        + "&direction=OUT&type=ADJUSTMENT_OUT",
+                org.springframework.http.HttpMethod.GET,
+                new org.springframework.http.HttpEntity<>(authHeaders),
+                byte[].class
+        );
+        assertThat(filteredCsv.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(filteredCsv.getHeaders().getContentType().toString()).contains("text/csv");
+        final String csv = new String(filteredCsv.getBody());
+        assertThat(csv).contains("Broken bottles spoilage");
+        assertThat(csv).doesNotContain("Surplus stock receipt");
+
+        // Test PDF export with filters
+        final ResponseEntity<byte[]> filteredPdf = restTemplate.exchange(
+                "/api/reports/inventory-report?from_date=2026-01-01&to_date=2026-12-31&format=PDF"
+                        + "&unitOfMeasureId=" + unitId
+                        + "&direction=OUT&type=ADJUSTMENT_OUT",
+                org.springframework.http.HttpMethod.GET,
+                new org.springframework.http.HttpEntity<>(authHeaders),
+                byte[].class
+        );
+        assertThat(filteredPdf.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(filteredPdf.getHeaders().getContentType().toString()).contains("application/pdf");
+        assertThat(new String(filteredPdf.getBody())).startsWith("%PDF-1.4");
+    }
 }

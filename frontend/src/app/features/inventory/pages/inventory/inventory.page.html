@@ -1,29 +1,54 @@
 <header class="page-heading">
   <div class="heading-row">
     <div>
-      <p class="section-label">Inventory</p>
-      <h1>Stock Movement Journal</h1>
+      <p class="section-label">Inventory &amp; Valuation Reports</p>
+      <h1>Inventory Movement &amp; Valuation Report</h1>
       <p class="subtitle">
-        Local-first journal for every product stock movement, newest first.
-        Track additions, sales, void reversals and manual adjustments.
+        Complete stock ledger tracking physical stock changes and monetary carrying value changes.
       </p>
     </div>
 
     <div class="heading-actions">
+      <a
+        mat-stroked-button
+        routerLink="/reports/stocktake-audit"
+        type="button"
+        class="audit-link-button"
+      >
+        <mat-icon>fact_check</mat-icon> Stocktake &amp; Audit
+      </a>
+
       <button
         mat-stroked-button
         [matMenuTriggerFor]="exportMenu"
         type="button"
         class="export-button"
+        [disabled]="isExporting()"
       >
-        <mat-icon>download</mat-icon> Export Report
+        <mat-icon>download</mat-icon> {{ isExporting() ? "Exporting..." : "Export Report" }}
       </button>
       <mat-menu #exportMenu="matMenu">
-        <button mat-menu-item (click)="exportCsv()">
-          <mat-icon>description</mat-icon> Export CSV
+        <button mat-menu-item (click)="exportCsvClient()">
+          <mat-icon>description</mat-icon> Export CSV (Offline / Local)
+        </button>
+        <button
+          mat-menu-item
+          (click)="exportCsvServer()"
+          [disabled]="!isOnline()"
+          [matTooltip]="!isOnline() ? 'Server export requires an internet connection' : ''"
+        >
+          <mat-icon>cloud_download</mat-icon> Export CSV (Server fetch)
+        </button>
+        <button
+          mat-menu-item
+          (click)="exportPdfServer()"
+          [disabled]="!isOnline()"
+          [matTooltip]="!isOnline() ? 'Server export requires an internet connection' : ''"
+        >
+          <mat-icon>picture_as_pdf</mat-icon> Export PDF (Server fetch)
         </button>
         <button mat-menu-item (click)="printReport()">
-          <mat-icon>print</mat-icon> Print / PDF Report
+          <mat-icon>print</mat-icon> Print / Browser PDF
         </button>
       </mat-menu>
 
@@ -57,6 +82,7 @@
 <app-inventory-filters
   [initialFilters]="state.filters()"
   [products]="products()"
+  [units]="units()"
   (filtersChange)="onFiltersChange($event)"
 />
 

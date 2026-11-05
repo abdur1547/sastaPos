@@ -66,4 +66,11 @@ export class InventoryTableComponent {
     if (current.field !== field) return "none";
     return current.direction === "asc" ? "ascending" : "descending";
   }
+
+  protected formatUnitCost(cost: string | null): string {
+    if (!cost) return "—";
+    const n = Number(cost);
+    if (Number.isNaN(n)) return cost;
+    return n.toFixed(6);
+  }
 }

@@ -15,6 +15,12 @@ import {
   OccurredAtRange,
   ProductOption,
   ProductValuationHistory,
+  StockAdjustmentAuditItem,
+  StockAdjustmentAuditSummary,
+  StockAdjustmentFilters,
+  StockMovementReason,
+  StockMovementType,
+  UnitOfMeasureOption,
   UnitQuantitySummary,
 } from "../models/inventory.model";
 import { mapStockMovementRow } from "./inventory-row.mapper";
@@ -22,6 +28,12 @@ import { mapStockMovementRow } from "./inventory-row.mapper";
 export interface InventoryQuery {
   readonly storeId: string;
   readonly filters: InventoryFilters;
+  readonly range: OccurredAtRange;
+}
+
+export interface StockAdjustmentAuditQuery {
+  readonly storeId: string;
+  readonly filters: StockAdjustmentFilters;
   readonly range: OccurredAtRange;
 }
 
@@ -73,6 +85,11 @@ function buildWhere(query: InventoryQuery): {
     parameters.push(filters.productId);
   }
 
+  if (filters.unitOfMeasureId) {
+    where.push("p.units_of_measure_id = ?");
+    parameters.push(filters.unitOfMeasureId);
+  }
+
   if (filters.type !== "ALL") {
     where.push("m.type = ?");
     parameters.push(filters.type);
@@ -112,6 +129,60 @@ function buildWhere(query: InventoryQuery): {
       m.description LIKE ?
     )`);
     parameters.push(term, term, term, term, term, term, term);
+  }
+
+  return {
+    whereSql: where.join(" AND "),
+    parameters,
+  };
+}
+
+function buildAuditWhere(query: StockAdjustmentAuditQuery): {
+  whereSql: string;
+  parameters: SqliteValue[];
+} {
+  const where: string[] = [
+    "m.store_id = ?",
+    "(m.type IN ('ADJUSTMENT_IN', 'ADJUSTMENT_OUT', 'STOCK_IN') OR m.reason IS NOT NULL)",
+  ];
+  const parameters: SqliteValue[] = [query.storeId];
+  const { filters, range } = query;
+
+  if (range.from) {
+    where.push(`${OCCURRED_AT_SQL} >= datetime(?)`);
+    parameters.push(range.from);
+  }
+  if (range.to) {
+    where.push(`${OCCURRED_AT_SQL} < datetime(?)`);
+    parameters.push(range.to);
+  }
+
+  if (filters.productId) {
+    where.push("m.product_id = ?");
+    parameters.push(filters.productId);
+  }
+
+  if (filters.reason !== "ALL") {
+    where.push("m.reason = ?");
+    parameters.push(filters.reason);
+  }
+
+  if (filters.direction === "IN") {
+    where.push("m.type IN ('ADJUSTMENT_IN', 'STOCK_IN')");
+  } else if (filters.direction === "OUT") {
+    where.push("m.type = 'ADJUSTMENT_OUT'");
+  }
+
+  if (filters.search.trim()) {
+    const term = `%${filters.search.trim()}%`;
+    where.push(`(
+      p.name LIKE ? OR
+      p.sku LIKE ? OR
+      p.barcode LIKE ? OR
+      m.description LIKE ? OR
+      usr.name LIKE ?
+    )`);
+    parameters.push(term, term, term, term, term);
   }
 
   return {
@@ -473,5 +544,185 @@ export class InventoryRepository {
 
       return movementId;
     });
+  }
+
+  watchUnitsOfMeasure(): Observable<readonly UnitOfMeasureOption[]> {
+    return this.database
+      .watch(
+        `SELECT id, name, code FROM units_of_measures WHERE is_active = 1 ORDER BY name ASC`,
+        [],
+      )
+      .pipe(
+        map((rows) =>
+          rows.map((r) => ({
+            id: String(r["id"]),
+            name: String(r["name"]),
+            code: String(r["code"]),
+          })),
+        ),
+      );
+  }
+
+  watchAuditPage(
+    query: StockAdjustmentAuditQuery,
+    request: InventoryPageRequest,
+  ): Observable<{ items: readonly StockAdjustmentAuditItem[]; total: number }> {
+    const { whereSql, parameters } = buildAuditWhere(query);
+    const offset = request.pageIndex * request.pageSize;
+
+    const sql = `
+      SELECT
+        m.id, m.type, m.quantity, m.quantity_before, m.quantity_after,
+        m.description, m.occurred_at, m.reason, m.unit_cost, m.value_change,
+        m.inventory_value_before, m.inventory_value_after,
+        m.average_cost_before, m.average_cost_after, m.cost_status,
+        m.date_created,
+        p.id AS product_id, p.name AS product_name, p.sku AS product_sku, p.barcode AS product_barcode,
+        u.code AS unit_code,
+        usr.name AS user_name,
+        (SELECT COUNT(*) ${FROM_SQL} WHERE ${whereSql}) AS total_count
+      ${FROM_SQL}
+      WHERE ${whereSql}
+      ORDER BY ${OCCURRED_AT_SQL} DESC, m.id DESC
+      LIMIT ? OFFSET ?
+    `;
+
+    return this.database
+      .watch(sql, [...parameters, ...parameters, request.pageSize, offset])
+      .pipe(
+        map((rows) => {
+          if (rows.length === 0) {
+            return { items: [], total: 0 };
+          }
+          const total = Number(rows[0]["total_count"] ?? 0);
+          const reasonLabels: Record<StockMovementReason, string> = {
+            OPENING_STOCK: "Opening Stock",
+            STOCKTAKE: "Stocktake Count",
+            DAMAGE: "Damage / Spoilage",
+            LOSS: "Loss / Shrinkage",
+            OTHER: "Manual Adjustment",
+          };
+
+          const items: StockAdjustmentAuditItem[] = rows.map((r) => {
+            const rawType = String(r["type"]) as StockMovementType;
+            const reason = (r["reason"] as StockMovementReason) ?? "OTHER";
+            const qBefore = Number(r["quantity_before"] ?? 0);
+            const qAfter = Number(r["quantity_after"] ?? 0);
+            const valChange =
+              r["value_change"] != null ? Number(r["value_change"]) : null;
+
+            const isWriteOff =
+              rawType === "ADJUSTMENT_OUT" ||
+              reason === "DAMAGE" ||
+              reason === "LOSS" ||
+              (reason === "STOCKTAKE" && qAfter < qBefore);
+
+            const writeOffAmount =
+              isWriteOff && valChange != null
+                ? Math.abs(valChange).toFixed(2)
+                : "0.00";
+
+            const occurredDate = r["occurred_at"]
+              ? new Date(String(r["occurred_at"]))
+              : r["date_created"]
+                ? new Date(String(r["date_created"]))
+                : new Date();
+
+            return {
+              id: String(r["id"]),
+              occurredAt: occurredDate,
+              type: rawType,
+              reason,
+              reasonLabel: reasonLabels[reason] ?? "Manual Adjustment",
+              productId: String(r["product_id"]),
+              productName: String(r["product_name"]),
+              productSku: r["product_sku"] ? String(r["product_sku"]) : null,
+              productBarcode: r["product_barcode"]
+                ? String(r["product_barcode"])
+                : null,
+              unitCode: String(r["unit_code"]),
+              quantity: Number(r["quantity"] ?? 0).toFixed(2),
+              quantityBefore: qBefore.toFixed(2),
+              quantityAfter: qAfter.toFixed(2),
+              unitCost:
+                r["unit_cost"] != null
+                  ? Number(r["unit_cost"]).toFixed(6)
+                  : null,
+              valueChange: valChange != null ? valChange.toFixed(2) : null,
+              isWriteOff,
+              writeOffAmount,
+              description: String(r["description"] ?? ""),
+              staffName: r["user_name"] ? String(r["user_name"]) : null,
+            };
+          });
+
+          return { items, total };
+        }),
+      );
+  }
+
+  watchAuditSummary(
+    query: StockAdjustmentAuditQuery,
+  ): Observable<StockAdjustmentAuditSummary> {
+    const { whereSql, parameters } = buildAuditWhere(query);
+
+    const summarySql = `
+      SELECT
+        COUNT(*) AS total_count,
+        u.id AS unit_id,
+        u.name AS unit_name,
+        u.code AS unit_code,
+        printf('%.2f', COALESCE(SUM(CASE WHEN m.type IN ('STOCK_IN', 'ADJUSTMENT_IN') THEN CAST(m.quantity AS REAL) ELSE 0 END), 0)) AS quantity_in,
+        printf('%.2f', COALESCE(SUM(CASE WHEN m.type = 'ADJUSTMENT_OUT' THEN CAST(m.quantity AS REAL) ELSE 0 END), 0)) AS quantity_out,
+        printf('%.2f', COALESCE(SUM(CASE WHEN m.type IN ('STOCK_IN', 'ADJUSTMENT_IN') AND CAST(m.value_change AS REAL) > 0 THEN CAST(m.value_change AS REAL) ELSE 0 END), 0)) AS val_in,
+        printf('%.2f', COALESCE(SUM(CASE WHEN (m.type = 'ADJUSTMENT_OUT' OR m.reason IN ('DAMAGE', 'LOSS')) AND CAST(m.value_change AS REAL) < 0 THEN ABS(CAST(m.value_change AS REAL)) ELSE 0 END), 0)) AS val_write_off,
+        COALESCE(SUM(CASE WHEN m.type = 'ADJUSTMENT_OUT' OR m.reason IN ('DAMAGE', 'LOSS') THEN 1 ELSE 0 END), 0) AS write_off_count,
+        COALESCE(SUM(CASE WHEN m.type IN ('STOCK_IN', 'ADJUSTMENT_IN') THEN 1 ELSE 0 END), 0) AS addition_count
+      ${FROM_SQL}
+      WHERE ${whereSql}
+      GROUP BY u.id
+    `;
+
+    return this.database.watch(summarySql, parameters).pipe(
+      map((rows) => {
+        let totalCount = 0;
+        let writeOffCount = 0;
+        let additionCount = 0;
+        let totalWriteOffVal = 0;
+        let totalAdditionVal = 0;
+        const quantitiesByUnit: UnitQuantitySummary[] = [];
+
+        for (const r of rows) {
+          totalCount += Number(r["total_count"] ?? 0);
+          writeOffCount += Number(r["write_off_count"] ?? 0);
+          additionCount += Number(r["addition_count"] ?? 0);
+          totalWriteOffVal += Number(r["val_write_off"] ?? 0);
+          totalAdditionVal += Number(r["val_in"] ?? 0);
+
+          const qIn = Number(r["quantity_in"] ?? 0);
+          const qOut = Number(r["quantity_out"] ?? 0);
+          quantitiesByUnit.push({
+            unitId: String(r["unit_id"]),
+            unitName: String(r["unit_name"]),
+            unitCode: String(r["unit_code"]),
+            quantityIn: qIn.toFixed(2),
+            quantityOut: qOut.toFixed(2),
+            netQuantity: (qIn - qOut).toFixed(2),
+          });
+        }
+
+        const netVal = totalAdditionVal - totalWriteOffVal;
+
+        return {
+          totalCount,
+          writeOffCount,
+          totalWriteOffAmount: totalWriteOffVal.toFixed(2),
+          additionCount,
+          totalAdditionAmount: totalAdditionVal.toFixed(2),
+          netAdjustedAmount: netVal.toFixed(2),
+          quantitiesByUnit,
+        };
+      }),
+    );
   }
 }

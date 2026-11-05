@@ -7,12 +7,13 @@ import {
   signal,
 } from "@angular/core";
 import { toObservable, toSignal } from "@angular/core/rxjs-interop";
-import { ActivatedRoute } from "@angular/router";
+import { ActivatedRoute, RouterLink } from "@angular/router";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
 import { MatIconModule } from "@angular/material/icon";
 import { MatMenuModule } from "@angular/material/menu";
 import { MatPaginatorModule, PageEvent } from "@angular/material/paginator";
+import { MatTooltipModule } from "@angular/material/tooltip";
 import {
   catchError,
   firstValueFrom,
@@ -23,12 +24,17 @@ import {
 } from "rxjs";
 
 import { AuthService } from "../../../../core/auth/auth.service";
+import { FileExportService } from "../../../../core/export/file-export.service";
+import { OnlineService } from "../../../../core/network/online.service";
 import { InventoryAdjustmentDialogComponent } from "../../components/inventory-adjustment-dialog/inventory-adjustment-dialog.component";
 import { InventoryFiltersComponent } from "../../components/inventory-filters/inventory-filters.component";
 import { InventorySummaryStripComponent } from "../../components/inventory-summary-strip/inventory-summary-strip.component";
 import { InventoryTableComponent } from "../../components/inventory-table/inventory-table.component";
 import { StockMovementDetailDialogComponent } from "../../components/stock-movement-detail-dialog/stock-movement-detail-dialog.component";
-import { InventoryService } from "../../inventory.service";
+import {
+  InventoryService,
+  resolveInventoryReportDates,
+} from "../../inventory.service";
 import { InventoryState } from "../../inventory.state";
 import {
   EMPTY_INVENTORY_SUMMARY,
@@ -38,7 +44,9 @@ import {
   PAGE_SIZE_OPTIONS,
   ProductOption,
   StockMovementItem,
+  UnitOfMeasureOption,
 } from "../../models/inventory.model";
+import { InventoryApiService } from "../../services/inventory-api.service";
 
 interface PageState {
   readonly page: InventoryPageModel;
@@ -51,10 +59,12 @@ const EMPTY_PAGE: InventoryPageModel = { items: [], total: 0 };
 @Component({
   selector: "app-inventory-page",
   imports: [
+    RouterLink,
     MatIconModule,
     MatButtonModule,
     MatMenuModule,
     MatPaginatorModule,
+    MatTooltipModule,
     InventorySummaryStripComponent,
     InventoryFiltersComponent,
     InventoryTableComponent,
@@ -67,9 +77,14 @@ export class InventoryPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly dialog = inject(MatDialog);
   private readonly inventory = inject(InventoryService);
+  private readonly apiService = inject(InventoryApiService);
+  private readonly fileExport = inject(FileExportService);
+  private readonly onlineService = inject(OnlineService);
   protected readonly auth = inject(AuthService);
   protected readonly state = inject(InventoryState);
 
+  protected readonly isOnline = this.onlineService.online;
+  protected readonly isExporting = signal(false);
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
   protected readonly successMessage = signal("");
   protected readonly errorMessage = signal("");
@@ -78,6 +93,13 @@ export class InventoryPage implements OnInit {
     this.inventory
       .watchProducts()
       .pipe(catchError(() => of<readonly ProductOption[]>([]))),
+    { initialValue: [] },
+  );
+
+  protected readonly units = toSignal(
+    this.inventory
+      .watchUnits()
+      .pipe(catchError(() => of<readonly UnitOfMeasureOption[]>([]))),
     { initialValue: [] },
   );
 
@@ -186,7 +208,66 @@ export class InventoryPage implements OnInit {
   }
 
   exportCsv(): void {
-    this.inventory.exportCsv(this.items(), this.summary());
+    this.exportCsvClient();
+  }
+
+  exportCsvClient(): void {
+    void this.inventory.exportCsv(
+      this.items(),
+      this.summary(),
+      this.state.filters(),
+    );
+  }
+
+  exportCsvServer(): void {
+    const f = this.state.filters();
+    const dates = resolveInventoryReportDates(
+      f.datePreset,
+      f.customFrom,
+      f.customTo,
+    );
+    this.isExporting.set(true);
+    const filename = `inventory-report-${dates.fromDateStr}_to_${dates.toDateStr}.csv`;
+    this.apiService
+      .downloadInventoryReport(dates.fromDateStr, dates.toDateStr, "CSV", f)
+      .subscribe({
+        next: (blob) => {
+          this.isExporting.set(false);
+          void this.fileExport.saveAndNotify({
+            fileName: filename,
+            data: blob,
+          });
+        },
+        error: () => {
+          this.isExporting.set(false);
+          this.exportCsvClient();
+        },
+      });
+  }
+
+  exportPdfServer(): void {
+    const f = this.state.filters();
+    const dates = resolveInventoryReportDates(
+      f.datePreset,
+      f.customFrom,
+      f.customTo,
+    );
+    this.isExporting.set(true);
+    const filename = `inventory-report-${dates.fromDateStr}_to_${dates.toDateStr}.pdf`;
+    this.apiService
+      .downloadInventoryReport(dates.fromDateStr, dates.toDateStr, "PDF", f)
+      .subscribe({
+        next: (blob) => {
+          this.isExporting.set(false);
+          void this.fileExport.saveAndNotify({
+            fileName: filename,
+            data: blob,
+          });
+        },
+        error: () => {
+          this.isExporting.set(false);
+        },
+      });
   }
 
   printReport(): void {

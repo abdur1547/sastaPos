@@ -1,0 +1,251 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.page-heading {
+  margin-bottom: 4px;
+}
+
+.heading-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.section-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted, #64748b);
+  margin: 0 0 2px 0;
+}
+
+h1 {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--ink-strong, #0f172a);
+  margin: 0 0 4px 0;
+}
+
+.subtitle {
+  font-size: 13px;
+  color: var(--ink-muted, #64748b);
+  margin: 0;
+  max-width: 720px;
+}
+
+.heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.metric-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.metric-card {
+  display: grid;
+  gap: 2px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-left: 4px solid var(--border-subtle, #e2e8f0);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.metric-card.is-primary {
+  border-left-color: #0f766e;
+}
+
+.metric-card.is-writeoff {
+  border-left-color: #dc2626;
+  background: #fef2f2;
+}
+
+.metric-card.is-addition {
+  border-left-color: #16a34a;
+}
+
+.metric-card.is-net {
+  border-left-color: #3b82f6;
+}
+
+.metric-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted, #64748b);
+}
+
+.metric-value {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink-strong, #0f172a);
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-value.text-danger {
+  color: #dc2626;
+}
+
+.metric-value.text-success {
+  color: #16a34a;
+}
+
+.metric-hint {
+  font-size: 12px;
+  color: var(--ink-muted, #64748b);
+}
+
+.filters-box {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.audit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  background: #ffffff;
+}
+
+.audit-table th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ink-muted, #64748b);
+  border-bottom: 2px solid var(--border-subtle, #e2e8f0);
+  background: #f8fafc;
+  white-space: nowrap;
+}
+
+.audit-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle, #e2e8f0);
+  vertical-align: middle;
+}
+
+.audit-table tr:hover td {
+  background: #f8fafc;
+}
+
+.col-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.badge-damage {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.badge-loss {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.badge-stocktake {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.badge-opening {
+  background: #ccfbf1;
+  color: #0f766e;
+}
+
+.badge-other {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.val-positive {
+  color: #16a34a;
+  font-weight: 700;
+}
+
+.val-negative {
+  color: #dc2626;
+  font-weight: 700;
+}
+
+.writeoff-tag,
+.writeoff-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  background: #fee2e2;
+  color: #dc2626;
+  font-weight: 800;
+  font-size: 11px;
+  border-radius: 4px;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.result-count {
+  font-size: 13px;
+  color: var(--ink-muted, #64748b);
+  font-weight: 600;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 48px 16px;
+  color: var(--ink-muted, #64748b);
+}
+
+.empty-state mat-icon {
+  font-size: 48px;
+  width: 48px;
+  height: 48px;
+  color: #94a3b8;
+  margin-bottom: 8px;
+}

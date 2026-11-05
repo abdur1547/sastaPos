@@ -117,6 +117,12 @@
                 >
                 <span>Inventory</span>
               </a>
+              <a routerLink="/inventory/stocktake-audit" routerLinkActive="is-active">
+                <mat-icon class="nav-icon" aria-hidden="true"
+                  >fact_check</mat-icon
+                >
+                <span>Stocktake &amp; Audit</span>
+              </a>
             </div>
           </div>
 
@@ -201,6 +207,14 @@
               aria-label="Tax &amp; Reports"
               [hidden]="!isCategoryExpanded('reports')"
             >
+              <a routerLink="/reports/inventory" routerLinkActive="is-active">
+                <mat-icon class="nav-icon" aria-hidden="true">warehouse</mat-icon>
+                <span>Inventory Movements</span>
+              </a>
+              <a routerLink="/reports/stocktake-audit" routerLinkActive="is-active">
+                <mat-icon class="nav-icon" aria-hidden="true">fact_check</mat-icon>
+                <span>Stocktake &amp; Audit</span>
+              </a>
               <a routerLink="/reports/annexure-c" routerLinkActive="is-active">
                 <mat-icon class="nav-icon" aria-hidden="true">receipt_long</mat-icon>
                 <span>Annexure C (Sales)</span>

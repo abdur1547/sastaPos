@@ -15,7 +15,7 @@ import { InventorySummary } from "../../models/inventory.model";
       </div>
 
       @for (unit of summary().quantitiesByUnit; track unit.unitId) {
-        <div class="card">
+        <div class="card card-unit">
           <span class="label">Qty ({{ unit.unitCode }})</span>
           <span class="value">{{ unit.netQuantity }}</span>
           <span class="hint"
@@ -24,22 +24,33 @@ import { InventorySummary } from "../../models/inventory.model";
         </div>
       }
 
-      <div class="card">
-        <span class="label">Value Added</span>
-        <span class="value">Rs {{ summary().inventoryValueIn }}</span>
-        <span class="hint">Receipts & positive adjustments</span>
+      <div class="card card-value">
+        <span class="label">Net Value Change</span>
+        <span class="value" [class.val-negative]="summary().netInventoryValue?.startsWith('-')">
+          Rs {{ summary().netInventoryValue }}
+        </span>
+        <span class="hint">+Rs {{ summary().inventoryValueIn }} in / -Rs {{ summary().inventoryValueOut }} out</span>
       </div>
 
-      <div class="card">
-        <span class="label">Value Consumed</span>
-        <span class="value">Rs {{ summary().inventoryValueOut }}</span>
-        <span class="hint">Sales, returns & write-offs</span>
-      </div>
-
-      <div class="card" [class.is-warning]="summary().unknownCostCount > 0">
-        <span class="label">Unknown Cost</span>
-        <span class="value">{{ summary().unknownCostCount }}</span>
-        <span class="hint">Movements with unvalued stock</span>
+      <div class="card card-unknown" [class.is-warning]="summary().unknownCostCount > 0">
+        <div class="flex items-center gap-1">
+          <span class="label">Unknown Cost</span>
+          @if (summary().unknownCostCount > 0) {
+            <span class="warning-pill">
+              <mat-icon class="pill-icon">warning</mat-icon> Warning
+            </span>
+          }
+        </div>
+        <span class="value" [class.text-danger]="summary().unknownCostCount > 0">
+          {{ summary().unknownCostCount }}
+        </span>
+        <span class="hint">
+          {{
+            summary().unknownCostCount > 0
+              ? summary().unknownCostCount + ' unvalued movement(s)'
+              : 'All transactions valued'
+          }}
+        </span>
       </div>
     </section>
 
@@ -121,7 +132,35 @@ import { InventorySummary } from "../../models/inventory.model";
       border-left-color: var(--accent-teal);
     }
     .card.is-warning {
-      border-left-color: var(--accent-amber);
+      border-left-color: #ef4444;
+      background: #fef2f2;
+    }
+
+    .warning-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 1px 6px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #b91c1c;
+      background: #fee2e2;
+      border-radius: 9999px;
+      text-transform: uppercase;
+    }
+
+    .pill-icon {
+      font-size: 12px;
+      width: 12px;
+      height: 12px;
+    }
+
+    .text-danger {
+      color: #b91c1c !important;
+    }
+
+    .val-negative {
+      color: #dc2626;
     }
 
     .label {
