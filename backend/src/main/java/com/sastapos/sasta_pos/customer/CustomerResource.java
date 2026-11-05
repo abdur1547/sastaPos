@@ -195,4 +195,48 @@ public class CustomerResource {
         return ResponseEntity.ok(ledgerEntryService.getLedgerSummary(user, id, false, filter));
     }
 
+    @GetMapping("/{id}/ledger/export")
+    @Operation(summary = "Export customer account statement in PDF, CSV, or JSON format (UC 1.2)")
+    @ApiResponse(responseCode = "200", description = "Statement exported successfully")
+    @ApiResponse(responseCode = "400", description = "Invalid parameters or date range")
+    @ApiResponse(responseCode = "404", description = "Customer not found")
+    public ResponseEntity<?> exportCustomerLedger(
+            @AuthenticationPrincipal final User user,
+            @PathVariable(name = "id") final UUID id,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) final java.time.OffsetDateTime from,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME) final java.time.OffsetDateTime to,
+            @RequestParam(defaultValue = "PDF") final String format) {
+
+        if (format == null || (!format.equalsIgnoreCase("PDF") && !format.equalsIgnoreCase("CSV") && !format.equalsIgnoreCase("JSON"))) {
+            throw new com.sastapos.sasta_pos.util.BadRequestException("format must be PDF, CSV, or JSON");
+        }
+
+        final com.sastapos.sasta_pos.customer.dto.CustomerStatementDTO statement =
+                ledgerEntryService.getCustomerStatement(user, id, from, to);
+
+        if ("JSON".equalsIgnoreCase(format)) {
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(statement);
+        }
+
+        final String fromStr = from != null ? from.toLocalDate().toString() : "all";
+        final String toStr = to != null ? to.toLocalDate().toString() : "present";
+        final String filename = "customer-statement-" + id + "-" + fromStr + "_to_" + toStr;
+
+        if ("CSV".equalsIgnoreCase(format)) {
+            final byte[] csvBytes = CustomerStatementCsvGenerator.generate(statement);
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType("text/csv"))
+                    .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + ".csv\"")
+                    .body(csvBytes);
+        }
+
+        final byte[] pdfBytes = CustomerStatementPdfGenerator.generate(statement);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + ".pdf\"")
+                .body(pdfBytes);
+    }
+
 }

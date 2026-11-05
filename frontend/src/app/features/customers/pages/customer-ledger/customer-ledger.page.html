@@ -8,13 +8,21 @@
       <p class="section-label">{{ state.customer.name }}</p>
       <h1>Customer Ledger</h1>
     </div>
-    <a
-      mat-flat-button
-      class="primary-button"
-      [routerLink]="['/customers', state.customer.id, 'payments', 'new']"
-    >
-      <mat-icon>payments</mat-icon> Take Payment
-    </a>
+    <div class="flex items-center gap-2">
+      <a
+        mat-flat-button
+        class="primary-button"
+        [routerLink]="['/customers', state.customer.id, 'payments', 'new']"
+      >
+        <mat-icon>payments</mat-icon> Take Payment
+      </a>
+      <a
+        mat-stroked-button
+        [routerLink]="['/customers', state.customer.id, 'statement']"
+      >
+        <mat-icon>description</mat-icon> View Statement
+      </a>
+    </div>
   </div>
 </header>
 <section

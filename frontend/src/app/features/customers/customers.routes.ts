@@ -19,6 +19,14 @@ export const CUSTOMER_ROUTES: Routes = [
     title: "Customer Ledger | Counter",
   },
   {
+    path: ":id/statement",
+    loadComponent: () =>
+      import("./pages/customer-statement/customer-statement.page").then(
+        (m) => m.CustomerStatementPage,
+      ),
+    title: "Customer Statement | Counter",
+  },
+  {
     path: ":id/payments/new",
     loadComponent: () =>
       import("./pages/customer-payment/customer-payment.page").then(

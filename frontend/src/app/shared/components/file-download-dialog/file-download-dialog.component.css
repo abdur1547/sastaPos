@@ -1,0 +1,122 @@
+.dialog-container {
+  padding: 1rem 0.5rem 0.5rem;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0 1.5rem 0.75rem;
+}
+
+.icon-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background-color: #ecfdf5;
+  color: #059669;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.success-icon {
+  font-size: 28px;
+  width: 28px;
+  height: 28px;
+}
+
+.dialog-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #152033;
+}
+
+.dialog-subtitle {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+  color: #64748b;
+}
+
+.dialog-content {
+  padding: 0.5rem 1.5rem 1rem !important;
+}
+
+.file-card {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.file-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: #1e293b;
+  font-size: 0.95rem;
+}
+
+.file-icon {
+  color: #14b8a6;
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.path-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.path-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #94a3b8;
+  letter-spacing: 0.05em;
+}
+
+.path-value {
+  display: block;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  color: #0f172a;
+  word-break: break-all;
+  user-select: all;
+}
+
+.web-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #64748b;
+  font-style: italic;
+}
+
+.dialog-actions {
+  padding: 0.75rem 1.5rem 0.5rem !important;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.open-btn {
+  background-color: #14b8a6 !important;
+  color: #ffffff !important;
+}
+
+.open-btn mat-icon {
+  margin-right: 0.25rem;
+}
+

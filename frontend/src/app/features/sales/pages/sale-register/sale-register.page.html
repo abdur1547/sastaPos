@@ -1,46 +1,386 @@
-<header class="page-heading">
-  <p class="section-label">Ledgers</p>
-  <h1>Sales register</h1>
-  <p class="subtitle">
-    Every completed and voided sale, newest first. Open a sale to see its full
-    record.
-  </p>
-</header>
+<div class="report-container">
+  <!-- Page Header & Actions -->
+  <header class="report-header">
+    <div>
+      <p class="section-label">Sales &amp; Audits</p>
+      <h1 class="page-title">Sales Register &amp; Reports</h1>
+      <p class="subtitle">Every completed and voided sale, cash/credit split, and cashier shift closing.</p>
+    </div>
 
-<app-sale-summary-strip [summary]="summary()" />
+    <div class="export-actions no-print">
+      <!-- Export CSV Menu -->
+      <button mat-stroked-button [matMenuTriggerFor]="csvMenu" [disabled]="isExporting()">
+        <mat-icon>download</mat-icon> Export CSV
+      </button>
+      <mat-menu #csvMenu="matMenu">
+        <button mat-menu-item (click)="exportCsvClient()">
+          <mat-icon>description</mat-icon> Offline Client CSV
+        </button>
+        <div [matTooltip]="!isOnline() ? 'Online connection required to download server CSV report' : ''">
+          <button mat-menu-item (click)="exportCsvServer()" [disabled]="!isOnline()">
+            <mat-icon>cloud_download</mat-icon> Online Backend CSV
+          </button>
+        </div>
+      </mat-menu>
 
-<app-sale-register-filters
-  [initialFilters]="initialFilters"
-  [cashiers]="cashiers()"
-  (filtersChange)="onFiltersChange($event)"
-/>
+      <!-- Export PDF (Direct button with tooltip when offline) -->
+      <div [matTooltip]="!isOnline() ? 'Online connection required to generate official PDF report' : ''">
+        <button
+          mat-flat-button
+          class="primary-button"
+          (click)="exportPdfServer()"
+          [disabled]="!isOnline() || isExporting()"
+        >
+          <mat-icon>picture_as_pdf</mat-icon> Export PDF
+        </button>
+      </div>
+    </div>
+  </header>
 
-@if (error()) {
-<p class="load-error" role="alert">{{ error() }}</p>
-}
+  <!-- Filter Card -->
+  <section class="filters-card no-print" aria-label="Sales register filters">
+    <div class="presets-row">
+      <span class="filter-label">Period:</span>
+      <mat-button-toggle-group
+        [value]="filters().datePreset"
+        (change)="setPreset($event.value)"
+        aria-label="Date range preset"
+      >
+        <mat-button-toggle value="today">Today</mat-button-toggle>
+        <mat-button-toggle value="yesterday">Yesterday</mat-button-toggle>
+        <mat-button-toggle value="thisWeek">This Week</mat-button-toggle>
+        <mat-button-toggle value="thisMonth">This Month</mat-button-toggle>
+        <mat-button-toggle value="custom">Custom</mat-button-toggle>
+      </mat-button-toggle-group>
 
-<app-sale-register-table
-  class="table flex-1 min-h-[200px]"
-  [sales]="items()"
-  [loading]="loading()"
-  [sort]="state.sort()"
-  (sortChange)="onSortChange($event)"
-  (selectSale)="open($event)"
-/>
+      @if (filters().datePreset === 'custom') {
+        <div class="custom-dates">
+          <input
+            type="date"
+            class="date-input"
+            [value]="filters().customFrom"
+            (change)="updateFilter('customFrom', $any($event.target).value)"
+            aria-label="Start date"
+          />
+          <span class="to-text">to</span>
+          <input
+            type="date"
+            class="date-input"
+            [value]="filters().customTo"
+            (change)="updateFilter('customTo', $any($event.target).value)"
+            aria-label="End date"
+          />
+        </div>
+      }
+    </div>
 
-<footer
-  class="footer flex items-center justify-between gap-3 max-[720px]:flex-col max-[720px]:items-stretch"
->
-  <span class="result-count text-ink-muted font-bold"
-    >{{ total() }} sale{{ total() === 1 ? '' : 's' }}</span
-  >
-  <mat-paginator
-    [length]="total()"
-    [pageIndex]="state.pageIndex()"
-    [pageSize]="state.pageSize()"
-    [pageSizeOptions]="pageSizeOptions"
-    showFirstLastButtons
-    aria-label="Select sales page"
-    (page)="onPage($event)"
-  />
-</footer>
+    <div class="dropdowns-row">
+      <!-- Search Input -->
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Search</mat-label>
+        <input
+          matInput
+          placeholder="Invoice # or customer..."
+          [value]="filters().search"
+          (input)="updateFilter('search', $any($event.target).value)"
+        />
+        <mat-icon matPrefix>search</mat-icon>
+      </mat-form-field>
+
+      <!-- Status Filter -->
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Status</mat-label>
+        <mat-select
+          [value]="filters().status"
+          (selectionChange)="updateFilter('status', $event.value)"
+        >
+          <mat-option value="ALL">All Statuses</mat-option>
+          <mat-option value="COMPLETED">Completed</mat-option>
+          <mat-option value="VOIDED">Voided</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <!-- Cashier Filter -->
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Cashier</mat-label>
+        <mat-select
+          [value]="filters().cashierId"
+          (selectionChange)="updateFilter('cashierId', $event.value)"
+        >
+          <mat-option value="">All Cashiers</mat-option>
+          @for (c of cashiers(); track c.id) {
+            <mat-option [value]="c.id">{{ c.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <!-- Customer Filter -->
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Customer</mat-label>
+        <mat-select
+          [value]="filters().customerId"
+          (selectionChange)="updateFilter('customerId', $event.value)"
+        >
+          <mat-option value="">All Customers</mat-option>
+          @for (cust of customers(); track cust.id) {
+            <mat-option [value]="cust.id">{{ cust.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <!-- Sale Type Filter -->
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Sale Type</mat-label>
+        <mat-select
+          [value]="filters().saleType"
+          (selectionChange)="updateFilter('saleType', $event.value)"
+        >
+          <mat-option value="ALL">All Types</mat-option>
+          <mat-option value="DEBIT">DEBIT (Paid in Full)</mat-option>
+          <mat-option value="CREDIT">CREDIT (Pay Later)</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <!-- Payment Method Filter -->
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Payment Method</mat-label>
+        <mat-select
+          [value]="filters().paymentMethod"
+          (selectionChange)="updateFilter('paymentMethod', $event.value)"
+        >
+          <mat-option value="ALL">All Methods</mat-option>
+          <mat-option value="CASH">CASH</mat-option>
+          <mat-option value="BANK">BANK</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+  </section>
+
+  <!-- Summary Cards -->
+  <section class="summary-cards" aria-label="Sales summary totals">
+    <div class="card is-primary">
+      <span class="card-label">Total Sales Amount</span>
+      <span class="card-value">Rs {{ summary().totalSales }}</span>
+      <span class="card-hint">{{ summary().salesCount }} completed sale{{ summary().salesCount === 1 ? '' : 's' }}</span>
+    </div>
+    <div class="card">
+      <span class="card-label">Cash Collected</span>
+      <span class="card-value">Rs {{ summary().cashCollected }}</span>
+      <span class="card-hint">Physical cash in drawer</span>
+    </div>
+    <div class="card" [class.is-warning]="summary().creditAdded !== '0.00'">
+      <span class="card-label">Credit Added</span>
+      <span class="card-value">Rs {{ summary().creditAdded }}</span>
+      <span class="card-hint">Customer balance receivables</span>
+    </div>
+    <div class="card">
+      <span class="card-label">Discounts Given</span>
+      <span class="card-value">Rs {{ summary().discountsGiven }}</span>
+      <span class="card-hint">Trade discounts allowed</span>
+    </div>
+    <div class="card">
+      <span class="card-label">Tax Collected</span>
+      <span class="card-value">Rs {{ summary().taxCollected }}</span>
+      <span class="card-hint">Sales tax &amp; further tax</span>
+    </div>
+  </section>
+
+  @if (error()) {
+    <p class="error-banner" role="alert">{{ error() }}</p>
+  }
+
+  <!-- Sales Table Controls -->
+  <div class="table-toolbar">
+    <div class="section-title-group">
+      <h2 class="section-title">Sales Table</h2>
+      <span class="result-count">({{ sales().length }} sale{{ sales().length === 1 ? '' : 's' }})</span>
+    </div>
+    <button mat-button type="button" class="expand-all-btn no-print" (click)="toggleAllRows()">
+      <mat-icon>{{ allExpanded() ? 'unfold_less' : 'unfold_more' }}</mat-icon>
+      {{ allExpanded() ? 'Collapse All' : 'Expand All Line Items' }}
+    </button>
+  </div>
+
+  <!-- Expandable Sales Table -->
+  <div class="table-shell">
+    <table class="report-table" aria-label="Sales register and report">
+      <thead>
+        <tr>
+          <th class="col-expand no-print"></th>
+          <th class="col-num">#</th>
+          <th>Invoice Number</th>
+          <th>Sold At</th>
+          <th>Customer</th>
+          <th>Cashier</th>
+          <th>Status</th>
+          <th class="col-number">Amount</th>
+          <th class="col-number">Paid</th>
+          <th class="col-number">Due</th>
+          <th class="col-action no-print">Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading() && sales().length === 0) {
+          <tr>
+            <td colspan="11" class="empty-state">Loading sales...</td>
+          </tr>
+        } @else if (sales().length === 0) {
+          <tr>
+            <td colspan="11" class="empty-state">No sales match the selected filters.</td>
+          </tr>
+        } @else {
+          @for (sale of sales(); track sale.id) {
+            <!-- Main Row -->
+            <tr
+              class="sale-row"
+              [class.is-expanded]="isExpanded(sale.id)"
+              [class.is-voided]="sale.status === 'VOIDED'"
+              (click)="toggleRow(sale.id)"
+            >
+              <td class="col-expand no-print">
+                <mat-icon class="chevron-icon">
+                  {{ isExpanded(sale.id) ? 'expand_more' : 'chevron_right' }}
+                </mat-icon>
+              </td>
+              <td class="col-num">{{ sale.index }}</td>
+              <td>
+                <a
+                  class="invoice-link"
+                  [routerLink]="['/sales', sale.id]"
+                  (click)="openSale(sale.id, $event)"
+                >
+                  {{ sale.invoiceNumber }}
+                </a>
+              </td>
+              <td>
+                <span>{{ sale.soldAt | date: 'mediumDate' }}</span>
+                <span class="subtext">{{ sale.soldAt | date: 'shortTime' }}</span>
+              </td>
+              <td>{{ sale.customerName }}</td>
+              <td>{{ sale.cashierName }}</td>
+              <td>
+                <div class="status-cell">
+                  @if (sale.status === 'VOIDED') {
+                    <span class="pill pill-voided">Voided</span>
+                  } @else {
+                    <span class="pill pill-completed">Completed</span>
+                  }
+                  @if (sale.fbrStatus) {
+                    <span
+                      class="pill pill-fbr"
+                      [class.pill-fbr-accepted]="sale.fbrStatus === 'FISCAL_ACCEPTED'"
+                      [class.pill-fbr-attention]="sale.fbrStatus === 'NEEDS_ATTENTION'"
+                      [class.pill-fbr-pending]="sale.fbrStatus === 'PENDING_UPLOAD'"
+                      [attr.title]="sale.fbrInvoiceId ? 'FBR Invoice: ' + sale.fbrInvoiceId : ''"
+                    >
+                      @switch (sale.fbrStatus) {
+                        @case ('FISCAL_ACCEPTED') { Fiscal Accepted }
+                        @case ('NEEDS_ATTENTION') { Needs Attention }
+                        @case ('PENDING_UPLOAD') { Pending Upload }
+                      }
+                    </span>
+                  }
+                </div>
+              </td>
+              <td class="col-number font-bold text-ink">Rs {{ sale.amount }}</td>
+              <td class="col-number">Rs {{ sale.paid }}</td>
+              <td class="col-number">
+                @if (sale.remaining !== '0.00') {
+                  <span class="pill-due">Rs {{ sale.remaining }}</span>
+                } @else {
+                  <span class="muted">—</span>
+                }
+              </td>
+              <td class="col-action no-print">
+                <button
+                  mat-icon-button
+                  type="button"
+                  aria-label="View sale details"
+                  (click)="openSale(sale.id, $event)"
+                >
+                  <mat-icon>open_in_new</mat-icon>
+                </button>
+              </td>
+            </tr>
+
+            <!-- Line Items Breakdown (Indented) -->
+            @if (isExpanded(sale.id)) {
+              <tr class="line-items-row">
+                <td colspan="11" class="line-items-container">
+                  <div class="line-items-card">
+                    <p class="line-items-title">Line Items Breakdown</p>
+                    <table class="line-items-table">
+                      <thead>
+                        <tr>
+                          <th>PCT Code</th>
+                          <th>Product</th>
+                          <th class="col-number">Qty</th>
+                          <th class="col-number">Unit Price</th>
+                          <th class="col-number">Line Discount</th>
+                          <th class="col-number">Tax Rate %</th>
+                          <th class="col-number">Line Total</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (item of sale.items; track item.id) {
+                          <tr>
+                            <td class="pct-code">{{ item.pctCode || '—' }}</td>
+                            <td class="font-bold">{{ item.productName }}</td>
+                            <td class="col-number">{{ item.quantity }}</td>
+                            <td class="col-number">Rs {{ item.unitPrice }}</td>
+                            <td class="col-number">
+                              {{ item.discountAmount !== '0.00' ? 'Rs ' + item.discountAmount : '—' }}
+                            </td>
+                            <td class="col-number">{{ item.taxRate }}%</td>
+                            <td class="col-number font-bold">Rs {{ item.lineTotal }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Return / Refund Strip -->
+  @if (refunds().length > 0) {
+    <section class="refund-strip" aria-label="Returns and refunds list">
+      <div class="refund-strip-header">
+        <mat-icon class="refund-icon">assignment_return</mat-icon>
+        <div>
+          <h3>Sale Returns &amp; Refunds</h3>
+          <p class="subtitle">Preserved separately by event date without mutating original invoice rows.</p>
+        </div>
+      </div>
+      <table class="refund-table">
+        <thead>
+          <tr>
+            <th>Original Invoice</th>
+            <th>Event Date</th>
+            <th>Customer</th>
+            <th>Reason</th>
+            <th class="col-number">Refund Amount</th>
+            <th>Type</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (ref of refunds(); track ref.id) {
+            <tr>
+              <td class="font-bold">{{ ref.originalInvoiceNumber }}</td>
+              <td>{{ ref.eventDate | date: 'mediumDate' }} {{ ref.eventDate | date: 'shortTime' }}</td>
+              <td>{{ ref.customerName }}</td>
+              <td class="italic-reason">{{ ref.reason }}</td>
+              <td class="col-number font-bold refund-amt">Rs {{ ref.amount }}</td>
+              <td><span class="pill-refund">{{ ref.type }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+</div>

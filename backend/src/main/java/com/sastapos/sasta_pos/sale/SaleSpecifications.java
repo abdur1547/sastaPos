@@ -16,12 +16,12 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 
 /** Builds the dynamic WHERE clause of the sale list endpoint. */
-final class SaleSpecifications {
+public final class SaleSpecifications {
 
     private SaleSpecifications() {
     }
 
-    static Specification<Sale> forStore(final UUID storeId, final SaleFilter filter) {
+    public static Specification<Sale> forStore(final UUID storeId, final SaleFilter filter) {
         return (root, query, cb) -> {
             final List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.get("store").get("id"), storeId));

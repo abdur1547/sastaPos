@@ -1,0 +1,484 @@
+:host {
+  display: block;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 16px 24px 48px;
+}
+
+.report-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.report-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.section-label {
+  color: var(--ink-muted, #64748b);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 0 0 4px;
+}
+
+.page-title {
+  color: var(--ink-strong, #152033);
+  font-size: 26px;
+  font-weight: 800;
+  margin: 0;
+}
+
+.subtitle {
+  color: var(--ink-muted, #64748b);
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+
+.export-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.primary-button {
+  background-color: var(--accent-teal, #14b8a6) !important;
+  color: #ffffff !important;
+}
+
+/* Filters Card */
+.filters-card {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 8px;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.presets-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.filter-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-strong, #152033);
+}
+
+.custom-dates {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 8px;
+}
+
+.date-input {
+  border: 1px solid var(--border-subtle, #cbd5e1);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--ink-strong, #152033);
+  background: #ffffff;
+}
+
+.to-text {
+  font-size: 12px;
+  color: var(--ink-muted, #64748b);
+  font-weight: 600;
+}
+
+.dropdowns-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  align-items: center;
+}
+
+/* Summary Cards */
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-left: 4px solid var(--border-subtle, #cbd5e1);
+  border-radius: 8px;
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.card.is-primary {
+  border-left-color: var(--accent-teal, #14b8a6);
+}
+
+.card.is-warning {
+  border-left-color: var(--accent-amber, #f59e0b);
+}
+
+.card-label {
+  color: var(--ink-muted, #64748b);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.card-value {
+  color: var(--ink-strong, #152033);
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-hint {
+  color: var(--ink-muted, #64748b);
+  font-size: 11px;
+}
+
+.error-banner {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  padding: 12px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 0;
+}
+
+/* Table Toolbar */
+.table-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.section-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.section-title {
+  color: var(--ink-strong, #152033);
+  font-size: 18px;
+  font-weight: 800;
+  margin: 0;
+}
+
+.result-count {
+  font-size: 13px;
+  color: var(--ink-muted, #64748b);
+  font-weight: 600;
+}
+
+.expand-all-btn {
+  color: var(--accent-teal, #14b8a6) !important;
+  font-weight: 700 !important;
+}
+
+/* Table Shell */
+.table-shell {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+
+.report-table th {
+  background-color: #f8fafc;
+  color: var(--ink-muted, #64748b);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-subtle, #e2e8f0);
+  white-space: nowrap;
+}
+
+.report-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-subtle, #e2e8f0);
+  color: var(--ink-strong, #152033);
+  vertical-align: middle;
+}
+
+.sale-row {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.sale-row:hover {
+  background-color: #f8fafc;
+}
+
+.sale-row.is-expanded {
+  background-color: #f1f5f9;
+}
+
+.sale-row.is-voided {
+  opacity: 0.75;
+}
+
+.col-expand {
+  width: 32px;
+  padding-right: 0 !important;
+}
+
+.chevron-icon {
+  font-size: 20px;
+  color: var(--ink-muted, #64748b);
+  vertical-align: middle;
+}
+
+.col-num {
+  width: 40px;
+  color: var(--ink-muted, #64748b);
+  font-size: 12px;
+}
+
+.col-number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.col-action {
+  width: 50px;
+  text-align: center;
+}
+
+.subtext {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-muted, #64748b);
+}
+
+.invoice-link {
+  color: var(--accent-teal, #0d9488);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.invoice-link:hover {
+  color: #0f766e;
+}
+
+.status-cell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pill-completed {
+  background-color: #ecfdf5;
+  color: #065f46;
+}
+
+.pill-voided {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.pill-due {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background-color: #fef3c7;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pill-fbr {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+
+.pill-fbr-accepted {
+  background-color: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+.pill-fbr-attention {
+  background-color: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+
+.pill-fbr-pending {
+  background-color: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 16px;
+  color: var(--ink-muted, #64748b);
+  font-style: italic;
+}
+
+/* Indented Line Items */
+.line-items-row {
+  background-color: #f8fafc;
+}
+
+.line-items-container {
+  padding: 12px 24px !important;
+}
+
+.line-items-card {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle, #e2e8f0);
+  border-radius: 6px;
+  padding: 12px 16px;
+}
+
+.line-items-title {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--ink-muted, #64748b);
+  letter-spacing: 0.05em;
+  margin: 0 0 8px;
+}
+
+.line-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.line-items-table th {
+  background: transparent;
+  color: var(--ink-muted, #64748b);
+  font-size: 11px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--border-subtle, #e2e8f0);
+  padding: 6px 8px;
+}
+
+.line-items-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.pct-code {
+  font-family: monospace;
+  font-size: 11px;
+  color: var(--ink-muted, #64748b);
+}
+
+/* Return / Refund Strip */
+.refund-strip {
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  border-radius: 8px;
+  padding: 16px;
+  margin-top: 10px;
+}
+
+.refund-strip-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.refund-icon {
+  color: var(--accent-coral, #ef6b5a);
+}
+
+.refund-strip-header h3 {
+  font-size: 16px;
+  font-weight: 800;
+  color: #9f1239;
+  margin: 0;
+}
+
+.refund-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  background: #ffffff;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.refund-table th {
+  background: #ffe4e6;
+  color: #9f1239;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.refund-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #fecdd3;
+  color: var(--ink-strong, #152033);
+}
+
+.refund-amt {
+  color: #be123c;
+  font-variant-numeric: tabular-nums;
+}
+
+.pill-refund {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background-color: #fee2e2;
+  color: #991b1b;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.italic-reason {
+  font-style: italic;
+  color: #475569;
+}
+

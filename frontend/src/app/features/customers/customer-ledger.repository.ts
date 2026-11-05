@@ -15,6 +15,11 @@ import {
   LedgerSort,
   LedgerSortField,
 } from "./customer-ledger.model";
+import {
+  CustomerStatementData,
+  CustomerStatementEntry,
+  computeBalanceCallout,
+} from "./customer-statement.model";
 
 export interface CustomerLedgerQuery {
   readonly customerId: string;
@@ -94,6 +99,117 @@ export class CustomerLedgerRepository {
         ],
       )
       .pipe(map((rows) => toPage(rows)));
+  }
+
+  watchStatement(
+    customerId: string,
+    storeId: string,
+    range: LedgerDateRange,
+  ): Observable<CustomerStatementData> {
+    const openingSql = range.from
+      ? `SELECT COALESCE(SUM(CASE WHEN l.direction = 'DEBIT' THEN ${AMOUNT_CENTS} ELSE -${AMOUNT_CENTS} END), 0) AS opening_cents
+         FROM ledger_entries l
+         JOIN customers c ON c.id = l.customer_id
+         WHERE l.customer_id = ? AND c.store_id = ? AND ${OCCURRED_AT} < ?`
+      : `SELECT 0 AS opening_cents`;
+
+    const openingParams: SqliteValue[] = range.from
+      ? [customerId, storeId, range.from]
+      : [];
+
+    const txConditions = ["l.customer_id = ?", "c.store_id = ?"];
+    const txParams: SqliteValue[] = [customerId, storeId];
+
+    if (range.from) {
+      txConditions.push(`${OCCURRED_AT} >= ?`);
+      txParams.push(range.from);
+    }
+    if (range.to) {
+      txConditions.push(`${OCCURRED_AT} < ?`);
+      txParams.push(range.to);
+    }
+
+    const txSql = `SELECT l.id, l.direction, l.amount, l.type, l.reference_number, l.description,
+                          l.voided, l.date_created,
+                          ${AMOUNT_CENTS} AS amount_cents
+                   FROM ledger_entries l
+                   JOIN customers c ON c.id = l.customer_id
+                   WHERE ${txConditions.join(" AND ")}
+                   ORDER BY ${POSTING_ORDER}`;
+
+    return this.database
+      .watch(
+        `WITH op AS (${openingSql})
+         SELECT 'OPENING' AS row_type, op.opening_cents, NULL AS id, NULL AS direction, NULL AS amount,
+                NULL AS type, NULL AS reference_number, NULL AS description, NULL AS voided, NULL AS date_created, NULL AS amount_cents
+         FROM op
+         UNION ALL
+         SELECT 'TX' AS row_type, 0 AS opening_cents, tx.id, tx.direction, tx.amount, tx.type,
+                tx.reference_number, tx.description, tx.voided, tx.date_created, tx.amount_cents
+         FROM (${txSql}) tx`,
+        [...openingParams, ...txParams],
+      )
+      .pipe(
+        map((rows) => {
+          let openingCents = 0n;
+          let runningCents = 0n;
+          let totalDebitCents = 0n;
+          let totalCreditCents = 0n;
+          const entries: CustomerStatementEntry[] = [];
+
+          for (const row of rows) {
+            if (row["row_type"] === "OPENING") {
+              openingCents = BigInt(Math.round(Number(row["opening_cents"] ?? 0)));
+              runningCents = openingCents;
+              continue;
+            }
+
+            const direction = String(row["direction"]);
+            const cents = BigInt(Math.round(Number(row["amount_cents"] ?? 0)));
+            const amountStr = fromScaled(cents, 2);
+
+            let debit: string | null = null;
+            let credit: string | null = null;
+
+            if (direction === "DEBIT") {
+              debit = amountStr;
+              totalDebitCents += cents;
+              runningCents += cents;
+            } else if (direction === "CREDIT") {
+              credit = amountStr;
+              totalCreditCents += cents;
+              runningCents -= cents;
+            }
+
+            entries.push({
+              id: String(row["id"]),
+              occurredAt: parseSqlTimestamp(String(row["date_created"])) ?? new Date(),
+              type: String(row["type"] ?? ""),
+              referenceNumber: row["reference_number"] ? String(row["reference_number"]) : null,
+              description: row["description"] ? String(row["description"]) : null,
+              debit,
+              credit,
+              runningBalance: fromScaled(runningCents, 2),
+              voided: Boolean(row["voided"]),
+            });
+          }
+
+          const closingCents = openingCents + totalDebitCents - totalCreditCents;
+          const closingBalance = fromScaled(closingCents, 2);
+
+          return {
+            summary: {
+              openingBalance: fromScaled(openingCents, 2),
+              closingBalance,
+              totalDebits: fromScaled(totalDebitCents, 2),
+              totalCredits: fromScaled(totalCreditCents, 2),
+              netChange: fromScaled(totalDebitCents - totalCreditCents, 2),
+              balanceCallout: computeBalanceCallout(closingBalance),
+            },
+            entries,
+          };
+        }),
+      );
   }
 }
 

@@ -1,0 +1,225 @@
+<div class="statement-container">
+  @if (customerState(); as cState) {
+    @switch (cState.status) {
+      @case ('ready') {
+        <!-- Page Header & Actions -->
+        <header class="page-heading">
+          <div class="no-print">
+            <a [routerLink]="['/customers', cState.customer.id, 'ledger']" class="back-link">
+              <mat-icon>arrow_back</mat-icon> Back to Ledger
+            </a>
+          </div>
+
+          <div class="heading-row">
+            <div>
+              <p class="section-label">Account Statement</p>
+              <h1 class="page-title">{{ cState.customer.name }}</h1>
+              <p class="subtitle">Itemized customer account statement showing sales, payments, returns, and balance.</p>
+            </div>
+
+            <div class="export-actions no-print">
+              <!-- Export CSV -->
+              <button mat-stroked-button [matMenuTriggerFor]="csvMenu" [disabled]="isExporting()">
+                <mat-icon>download</mat-icon> Export CSV
+              </button>
+              <mat-menu #csvMenu="matMenu">
+                <button mat-menu-item (click)="exportCsvClient()">
+                  <mat-icon>description</mat-icon> Offline Client CSV
+                </button>
+                <div [matTooltip]="!isOnline() ? 'Online connection required to download server CSV statement' : ''">
+                  <button mat-menu-item (click)="exportCsvServer()" [disabled]="!isOnline()">
+                    <mat-icon>cloud_download</mat-icon> Online Backend CSV
+                  </button>
+                </div>
+              </mat-menu>
+
+              <!-- Export Statement PDF -->
+              <div [matTooltip]="!isOnline() ? 'Online connection required to generate official PDF statement' : ''">
+                <button
+                  mat-flat-button
+                  class="primary-button"
+                  (click)="exportPdfServer()"
+                  [disabled]="!isOnline() || isExporting()"
+                >
+                  <mat-icon>picture_as_pdf</mat-icon> Export Statement (PDF)
+                </button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <!-- Customer Metadata & Plain-Language Balance Callout -->
+        <section class="customer-info-section" aria-label="Customer statement details">
+          <div class="customer-meta">
+            <h2 class="customer-name">{{ cState.customer.name }}</h2>
+            <dl class="meta-grid">
+              <div>
+                <dt>Phone</dt>
+                <dd>{{ cState.customer.phoneNumber || 'Not provided' }}</dd>
+              </div>
+              <div>
+                <dt>NTN / Tax ID</dt>
+                <dd>{{ cState.customer.ntn || 'Not provided' }}</dd>
+              </div>
+              <div>
+                <dt>Status</dt>
+                <dd>{{ cState.customer.status === 'ACTIVE' ? 'Active Account' : 'Inactive' }}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <!-- Plain-Language Balance Callout Banner (No raw debit/credit jargon or negative numbers) -->
+          <div
+            class="balance-callout-card"
+            [class.is-owes]="summary().closingBalance !== '0.00' && !summary().closingBalance.startsWith('-')"
+            [class.is-settled]="summary().closingBalance === '0.00'"
+            [class.is-credit]="summary().closingBalance.startsWith('-')"
+          >
+            <span class="callout-label">ACCOUNT STATUS</span>
+            <span class="callout-value">{{ summary().balanceCallout }}</span>
+          </div>
+        </section>
+
+        <!-- Period Presets Bar -->
+        <section class="filters-bar no-print" aria-label="Statement date filters">
+          <span class="filter-label">Period:</span>
+          <mat-button-toggle-group
+            [value]="datePreset()"
+            (change)="setPreset($event.value)"
+            aria-label="Date preset"
+          >
+            <mat-button-toggle value="all">All Time</mat-button-toggle>
+            <mat-button-toggle value="today">Today</mat-button-toggle>
+            <mat-button-toggle value="yesterday">Yesterday</mat-button-toggle>
+            <mat-button-toggle value="last7">Last 7 Days</mat-button-toggle>
+            <mat-button-toggle value="thisMonth">This Month</mat-button-toggle>
+            <mat-button-toggle value="lastMonth">Last Month</mat-button-toggle>
+            <mat-button-toggle value="custom">Custom</mat-button-toggle>
+          </mat-button-toggle-group>
+
+          @if (datePreset() === 'custom') {
+            <div class="custom-dates">
+              <input
+                type="date"
+                class="date-input"
+                [value]="customFrom()"
+                (change)="updateCustomFrom($any($event.target).value)"
+                aria-label="Start date"
+              />
+              <span>to</span>
+              <input
+                type="date"
+                class="date-input"
+                [value]="customTo()"
+                (change)="updateCustomTo($any($event.target).value)"
+                aria-label="End date"
+              />
+            </div>
+          }
+        </section>
+
+        <!-- Summary Cards -->
+        <section class="summary-cards" aria-label="Statement balance summary">
+          <div class="card">
+            <span class="card-label">Opening Balance</span>
+            <span class="card-value">Rs {{ summary().openingBalance }}</span>
+            <span class="card-hint">Carried forward before period</span>
+          </div>
+          <div class="card">
+            <span class="card-label">Total Debits (Charges)</span>
+            <span class="card-value">Rs {{ summary().totalDebits }}</span>
+            <span class="card-hint">Credit sales &amp; charges</span>
+          </div>
+          <div class="card">
+            <span class="card-label">Total Credits (Payments)</span>
+            <span class="card-value">Rs {{ summary().totalCredits }}</span>
+            <span class="card-hint">Cash &amp; bank payments received</span>
+          </div>
+          <div class="card is-primary">
+            <span class="card-label">Closing Balance</span>
+            <span class="card-value">Rs {{ summary().closingBalance }}</span>
+            <span class="card-hint">Current balance to date</span>
+          </div>
+        </section>
+
+        @if (error()) {
+          <p class="error-banner" role="alert">{{ error() }}</p>
+        }
+
+        <!-- Chronological Statement Table -->
+        <section class="table-section" aria-label="Itemized chronological statement">
+          <h2 class="section-title">Itemized Transactions</h2>
+          <div class="table-shell">
+            <table class="statement-table">
+              <thead>
+                <tr>
+                  <th>Date &amp; Time</th>
+                  <th>Type</th>
+                  <th>Reference #</th>
+                  <th>Description</th>
+                  <th class="col-number">Debit (Charges)</th>
+                  <th class="col-number">Credit (Payments)</th>
+                  <th class="col-number">Running Balance</th>
+                </tr>
+              </thead>
+              <tbody>
+                @if (loading() && entries().length === 0) {
+                  <tr>
+                    <td colspan="7" class="empty-state">Loading statement entries...</td>
+                  </tr>
+                } @else if (entries().length === 0) {
+                  <tr>
+                    <td colspan="7" class="empty-state">No transactions recorded for the selected period.</td>
+                  </tr>
+                } @else {
+                  @for (entry of entries(); track entry.id) {
+                    <tr [class.is-voided]="entry.voided">
+                      <td>
+                        <span>{{ entry.occurredAt | date: 'mediumDate' }}</span>
+                        <span class="subtext">{{ entry.occurredAt | date: 'shortTime' }}</span>
+                      </td>
+                      <td>
+                        <span class="pill-type" [attr.data-type]="entry.type">{{ entry.type }}</span>
+                      </td>
+                      <td class="font-bold">{{ entry.referenceNumber || '—' }}</td>
+                      <td>
+                        <span>{{ entry.description || '—' }}</span>
+                        @if (entry.voided) {
+                          <span class="void-tag">(Voided)</span>
+                        }
+                      </td>
+                      <td class="col-number">
+                        {{ entry.debit ? 'Rs ' + entry.debit : '—' }}
+                      </td>
+                      <td class="col-number">
+                        {{ entry.credit ? 'Rs ' + entry.credit : '—' }}
+                      </td>
+                      <td class="col-number font-bold balance-cell">
+                        Rs {{ entry.runningBalance }}
+                      </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Print-only Statement Footer -->
+        <footer class="statement-print-footer">
+          <p>This is a computer generated account statement.<br />Please verify and report any discrepancies within 7 days.</p>
+          <div class="signature-box">
+            <span>Authorized Signature &amp; Stamp</span>
+          </div>
+        </footer>
+      }
+      @case ('error') {
+        <p class="error-banner" role="alert">{{ cState.message }}</p>
+      }
+      @default {
+        <p class="loading-state">Loading customer details...</p>
+      }
+    }
+  }
+</div>
+

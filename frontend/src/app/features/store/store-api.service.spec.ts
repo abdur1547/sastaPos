@@ -12,8 +12,10 @@ import { StoreApiService } from "./store-api.service";
 describe("StoreApiService", () => {
   let api: StoreApiService;
   let http: HttpTestingController;
+  let consoleSpy: jest.SpyInstance;
 
   beforeEach(() => {
+    consoleSpy = jest.spyOn(console, "error").mockImplementation();
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -21,7 +23,10 @@ describe("StoreApiService", () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    consoleSpy.mockRestore();
+    http.verify();
+  });
 
   it("loads the authenticated store directly from the backend", () => {
     const response = { id: "store", name: "Counter" };

@@ -1,4 +1,5 @@
 mod auth;
+mod export;
 mod receipt;
 mod printing;
 #[cfg(debug_assertions)]
@@ -183,7 +184,9 @@ pub fn run() {
       receipt::receipt_preview,
       scanner::scanner_simulator_start,
       scanner::scanner_simulator_feed,
-      scanner::scanner_simulator_stop
+      scanner::scanner_simulator_stop,
+      export::save_report_file,
+      export::open_file_folder
     ]);
 
   #[cfg(not(debug_assertions))]
@@ -199,7 +202,9 @@ pub fn run() {
     printing::receipt_settings_save,
     printing::receipt_history,
     printing::receipt_retry,
-    printing::receipt_reprint
+    printing::receipt_reprint,
+    export::save_report_file,
+    export::open_file_folder
   ]);
 
   builder

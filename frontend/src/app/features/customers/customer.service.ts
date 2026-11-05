@@ -6,9 +6,11 @@ import { resolveSoldAtRange } from "../sales/domain/sale-date-range";
 import {
   CustomerLedgerFilters,
   CustomerLedgerPage,
+  LedgerDatePreset,
   LedgerPageRequest,
   LedgerSort,
 } from "./customer-ledger.model";
+import { CustomerStatementData } from "./customer-statement.model";
 import { CustomerLedgerRepository } from "./customer-ledger.repository";
 import {
   CreateCustomerInput,
@@ -88,6 +90,19 @@ export class CustomerService {
       },
       sort,
       request,
+    );
+  }
+
+  watchStatement(
+    id: string,
+    preset: LedgerDatePreset,
+    customFrom: string,
+    customTo: string,
+  ): Observable<CustomerStatementData> {
+    return this.ledger.watchStatement(
+      requireUuid(id, "id"),
+      this.requireStoreId(),
+      resolveSoldAtRange(preset, customFrom, customTo),
     );
   }
 

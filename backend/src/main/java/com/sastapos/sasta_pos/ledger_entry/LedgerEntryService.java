@@ -15,6 +15,7 @@ import com.sastapos.sasta_pos.vendor.VendorRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -162,6 +163,102 @@ public class LedgerEntryService {
         final BigDecimal netChange = debitTotal.subtract(creditTotal);
 
         return new LedgerSummaryDTO(currentBalance, openingBalance, closingBalance, debitTotal, creditTotal, netChange);
+    }
+
+    @Transactional(readOnly = true)
+    public com.sastapos.sasta_pos.customer.dto.CustomerStatementDTO getCustomerStatement(
+            final User user, final UUID customerId, final OffsetDateTime from, final OffsetDateTime to) {
+        final UUID storeId = requireStoreId(user);
+        final Customer customer = customerRepository.findByIdAndStoreId(customerId, storeId)
+                .orElseThrow(() -> new NotFoundException("Customer not found"));
+
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new BadRequestException("from date cannot be after to date");
+        }
+
+        final LedgerFilter filter = new LedgerFilter(from, to, null, null, null, null, null, null, null, null, null, null);
+        final LedgerSummaryDTO summaryDTO = getLedgerSummary(user, customerId, false, filter);
+
+        final Specification<LedgerEntry> spec = buildSpecification(storeId, customerId, false, filter);
+        final Sort sort = Sort.by(Sort.Direction.ASC, "dateCreated").and(Sort.by(Sort.Direction.ASC, "id"));
+        final List<LedgerEntry> entries = ledgerEntryRepository.findAll(spec, sort);
+
+        BigDecimal runningBalance = summaryDTO.openingBalance();
+        final List<com.sastapos.sasta_pos.customer.dto.CustomerStatementDTO.StatementEntryDTO> entryDTOs = new ArrayList<>();
+
+        for (final LedgerEntry entry : entries) {
+            BigDecimal debit = null;
+            BigDecimal credit = null;
+            if (entry.getDirection() == LedgerDirection.DEBIT) {
+                debit = entry.getAmount();
+                runningBalance = runningBalance.add(entry.getAmount());
+            } else if (entry.getDirection() == LedgerDirection.CREDIT) {
+                credit = entry.getAmount();
+                runningBalance = runningBalance.subtract(entry.getAmount());
+            }
+
+            entryDTOs.add(new com.sastapos.sasta_pos.customer.dto.CustomerStatementDTO.StatementEntryDTO(
+                    entry.getId(),
+                    entry.getDateCreated(),
+                    entry.getType(),
+                    entry.getReferenceNumber(),
+                    entry.getDescription(),
+                    debit,
+                    credit,
+                    runningBalance,
+                    entry.isVoided()
+            ));
+        }
+
+        final BigDecimal closingBalance = summaryDTO.closingBalance();
+        final String balanceCallout;
+        if (closingBalance.signum() > 0) {
+            balanceCallout = "Customer owes you Rs " + closingBalance.setScale(2, RoundingMode.HALF_UP).toPlainString();
+        } else if (closingBalance.signum() < 0) {
+            balanceCallout = "You owe customer Rs " + closingBalance.abs().setScale(2, RoundingMode.HALF_UP).toPlainString();
+        } else {
+            balanceCallout = "Settled";
+        }
+
+        final com.sastapos.sasta_pos.store.Store store = customer.getStore();
+        final com.sastapos.sasta_pos.customer.dto.CustomerStatementDTO.StoreHeaderDTO storeHeader =
+                new com.sastapos.sasta_pos.customer.dto.CustomerStatementDTO.StoreHeaderDTO(
+                        store.getName(),
+                        store.getNtn(),
+                        store.getStrn(),
+                        store.getAddress(),
+                        store.getCurrencyCode()
+                );
+
+        final com.sastapos.sasta_pos.customer.dto.CustomerStatementDTO.CustomerHeaderDTO customerHeader =
+                new com.sastapos.sasta_pos.customer.dto.CustomerStatementDTO.CustomerHeaderDTO(
+                        customer.getId(),
+                        customer.getName(),
+                        customer.getPhoneNumber(),
+                        customer.getNtn(),
+                        customer.getAddress(),
+                        customer.getAccountBalance()
+                );
+
+        final com.sastapos.sasta_pos.customer.dto.CustomerStatementDTO.StatementSummaryDTO statementSummary =
+                new com.sastapos.sasta_pos.customer.dto.CustomerStatementDTO.StatementSummaryDTO(
+                        summaryDTO.openingBalance(),
+                        closingBalance,
+                        summaryDTO.debitTotal(),
+                        summaryDTO.creditTotal(),
+                        summaryDTO.netChange(),
+                        balanceCallout
+                );
+
+        return new com.sastapos.sasta_pos.customer.dto.CustomerStatementDTO(
+                storeHeader,
+                customerHeader,
+                from,
+                to,
+                OffsetDateTime.now(),
+                statementSummary,
+                entryDTOs
+        );
     }
 
     private BigDecimal computeBalanceUpTo(final UUID partyId, final boolean isVendor, final UUID storeId,

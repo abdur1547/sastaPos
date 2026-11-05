@@ -66,8 +66,10 @@ describe("SaleRepository invoice allocation", () => {
   const findSettings = jest.fn();
   let transaction: DatabaseExecutor;
   let repository: SaleRepository;
+  let consoleSpy: jest.SpyInstance;
 
   beforeEach(() => {
+    consoleSpy = jest.spyOn(console, "error").mockImplementation();
     execute.mockReset().mockResolvedValue({ rows: [], rowsAffected: 1 });
     getOptional.mockReset().mockResolvedValue(null);
     get.mockReset().mockResolvedValue({ status: "ACTIVE" });
@@ -93,6 +95,10 @@ describe("SaleRepository invoice allocation", () => {
       ],
     });
     repository = TestBed.inject(SaleRepository);
+  });
+
+  afterEach(() => {
+    consoleSpy.mockRestore();
   });
 
   it("uses the current store's settings in the sale transaction", async () => {

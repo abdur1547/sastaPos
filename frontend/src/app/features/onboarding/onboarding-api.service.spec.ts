@@ -21,9 +21,11 @@ describe("online onboarding API", () => {
   };
   let api: OnboardingApiService;
   let http: HttpTestingController;
+  let consoleSpy: jest.SpyInstance;
   const base = environment.apiBaseUrl;
 
   beforeEach(() => {
+    consoleSpy = jest.spyOn(console, "error").mockImplementation();
     online.set(true);
     TestBed.configureTestingModule({
       providers: [
@@ -35,7 +37,10 @@ describe("online onboarding API", () => {
     api = TestBed.inject(OnboardingApiService);
     http = TestBed.inject(HttpTestingController);
   });
-  afterEach(() => http.verify());
+  afterEach(() => {
+    consoleSpy.mockRestore();
+    http.verify();
+  });
 
   it("loads all customer pages directly and maps decimal and timestamp fields", async () => {
     const result = api.customers();

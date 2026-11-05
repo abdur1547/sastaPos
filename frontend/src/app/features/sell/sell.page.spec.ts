@@ -51,6 +51,7 @@ describe("SellPage scanner", () => {
   const saveDraft = jest.fn();
   const dialog = { openDialogs: [] as object[], open: jest.fn() };
   const originalProduction = environment.production;
+  let consoleSpy: jest.SpyInstance;
 
   const render = async (): Promise<void> => {
     fixture.detectChanges();
@@ -77,6 +78,7 @@ describe("SellPage scanner", () => {
       .triggerEventHandler(name);
 
   beforeEach(async () => {
+    consoleSpy = jest.spyOn(console, "error").mockImplementation();
     jest.resetAllMocks();
     environment.production = false;
     products = new BehaviorSubject<readonly SellProduct[]>([product]);
@@ -124,6 +126,7 @@ describe("SellPage scanner", () => {
   });
 
   afterEach(() => {
+    consoleSpy.mockRestore();
     fixture.destroy();
     environment.production = originalProduction;
   });
@@ -279,7 +282,6 @@ describe("SellPage scanner", () => {
   });
 
   it("logs and notifies the exact error when completing a sale fails with a string error", async () => {
-    const consoleSpy = jest.spyOn(console, "error").mockImplementation();
     complete.mockRejectedValueOnce("table sale_items has no column named sales_tax_withheld_rate");
     await render();
     scan();
@@ -300,7 +302,6 @@ describe("SellPage scanner", () => {
       "Dismiss",
       { duration: 5000 },
     );
-    consoleSpy.mockRestore();
   });
 
   it("sends simulator input through Rust and waits for the returned event", async () => {
