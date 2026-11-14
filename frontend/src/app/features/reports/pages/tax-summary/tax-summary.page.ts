@@ -45,7 +45,7 @@ const EMPTY_TAX_SUMMARY: TaxSummaryData = {
     MatTooltipModule,
   ],
   templateUrl: "./tax-summary.page.html",
-  styleUrl: "./tax-summary.page.css",
+  host: { class: "block max-w-[1400px] mx-auto px-6 pt-4 pb-12 print:p-0 print:max-w-full print:bg-white" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TaxSummaryPage {

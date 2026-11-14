@@ -54,7 +54,7 @@ const EMPTY_WITHHOLDING: WithholdingStatementData = {
     MatTooltipModule,
   ],
   templateUrl: "./withholding-statement.page.html",
-  styleUrl: "./withholding-statement.page.css",
+  host: { class: "block max-w-[1400px] mx-auto px-6 pt-4 pb-12" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WithholdingStatementPage {

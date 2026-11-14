@@ -14,7 +14,6 @@ export interface FileDownloadDialogData {
   selector: "app-file-download-dialog",
   imports: [MatDialogModule, MatButtonModule, MatIconModule],
   templateUrl: "./file-download-dialog.component.html",
-  styleUrl: "./file-download-dialog.component.css",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FileDownloadDialogComponent {

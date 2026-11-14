@@ -50,7 +50,7 @@ interface StatementState {
     MatTooltipModule,
   ],
   templateUrl: "./customer-statement.page.html",
-  styleUrl: "./customer-statement.page.css",
+  host: { class: "block max-w-[1200px] mx-auto px-6 pt-4 pb-12 print:p-0 print:max-w-full" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomerStatementPage {

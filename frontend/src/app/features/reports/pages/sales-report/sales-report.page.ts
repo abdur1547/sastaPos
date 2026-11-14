@@ -60,7 +60,7 @@ interface ReportState {
     MatTooltipModule,
   ],
   templateUrl: "./sales-report.page.html",
-  styleUrl: "./sales-report.page.css",
+  host: { class: "block max-w-[1400px] mx-auto px-6 pt-4 pb-12" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SalesReportPage {

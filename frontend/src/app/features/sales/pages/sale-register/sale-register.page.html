@@ -1,13 +1,13 @@
-<div class="report-container">
+<div class="report-container flex flex-col gap-5">
   <!-- Page Header & Actions -->
-  <header class="report-header">
+  <header class="report-header flex flex-wrap items-start justify-between gap-4">
     <div>
-      <p class="section-label">Sales &amp; Audits</p>
-      <h1 class="page-title">Sales Register &amp; Reports</h1>
-      <p class="subtitle">Every completed and voided sale, cash/credit split, and cashier shift closing.</p>
+      <p class="section-label m-0 mb-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Sales &amp; Audits</p>
+      <h1 class="page-title m-0 text-[26px] font-extrabold text-slate-900">Sales Register &amp; Reports</h1>
+      <p class="subtitle m-0 mt-1 text-xs text-slate-500">Every completed and voided sale, cash/credit split, and cashier shift closing.</p>
     </div>
 
-    <div class="export-actions no-print">
+    <div class="export-actions no-print print:hidden flex items-center gap-2.5">
       <!-- Export CSV Menu -->
       <button mat-stroked-button [matMenuTriggerFor]="csvMenu" [disabled]="isExporting()">
         <mat-icon>download</mat-icon> Export CSV
@@ -27,7 +27,7 @@
       <div [matTooltip]="!isOnline() ? 'Online connection required to generate official PDF report' : ''">
         <button
           mat-flat-button
-          class="primary-button"
+          class="primary-button !bg-teal-600 !text-white"
           (click)="exportPdfServer()"
           [disabled]="!isOnline() || isExporting()"
         >
@@ -38,9 +38,9 @@
   </header>
 
   <!-- Filter Card -->
-  <section class="filters-card no-print" aria-label="Sales register filters">
-    <div class="presets-row">
-      <span class="filter-label">Period:</span>
+  <section class="filters-card no-print print:hidden flex flex-col gap-3.5 rounded-lg border border-slate-200 bg-white p-4 sm:px-5" aria-label="Sales register filters">
+    <div class="presets-row flex flex-wrap items-center gap-3">
+      <span class="filter-label text-xs font-bold text-slate-900">Period:</span>
       <mat-button-toggle-group
         [value]="filters().datePreset"
         (change)="setPreset($event.value)"
@@ -54,18 +54,18 @@
       </mat-button-toggle-group>
 
       @if (filters().datePreset === 'custom') {
-        <div class="custom-dates">
+        <div class="custom-dates ml-2 inline-flex items-center gap-2">
           <input
             type="date"
-            class="date-input"
+            class="date-input rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
             [value]="filters().customFrom"
             (change)="updateFilter('customFrom', $any($event.target).value)"
             aria-label="Start date"
           />
-          <span class="to-text">to</span>
+          <span class="to-text text-xs font-semibold text-slate-500">to</span>
           <input
             type="date"
-            class="date-input"
+            class="date-input rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
             [value]="filters().customTo"
             (change)="updateFilter('customTo', $any($event.target).value)"
             aria-label="End date"
@@ -74,7 +74,7 @@
       }
     </div>
 
-    <div class="dropdowns-row">
+    <div class="dropdowns-row grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] items-center gap-3">
       <!-- Search Input -->
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Search</mat-label>
@@ -114,21 +114,6 @@
         </mat-select>
       </mat-form-field>
 
-      <!-- [DEFERRED_BETA_RETAIL] Customer filter deferred for beta retail
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Customer</mat-label>
-        <mat-select
-          [value]="filters().customerId"
-          (selectionChange)="updateFilter('customerId', $event.value)"
-        >
-          <mat-option value="">All Customers</mat-option>
-          @for (cust of customers(); track cust.id) {
-            <mat-option [value]="cust.id">{{ cust.name }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      -->
-
       <!-- Sale Type Filter -->
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Sale Type</mat-label>
@@ -158,120 +143,137 @@
   </section>
 
   <!-- Summary Cards -->
-  <section class="summary-cards" aria-label="Sales summary totals">
-    <div class="card is-primary">
-      <span class="card-label">Total Sales Amount</span>
-      <span class="card-value">Rs {{ summary().totalSales }}</span>
-      <span class="card-hint">{{ summary().salesCount }} completed sale{{ summary().salesCount === 1 ? '' : 's' }}</span>
+  <section class="summary-cards grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5" aria-label="Sales summary totals">
+    <div class="card is-primary flex flex-col gap-0.5 rounded-lg border border-slate-200 border-l-4 border-l-teal-500 bg-white p-4">
+      <span class="card-label text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Total Sales Amount</span>
+      <span class="card-value text-[22px] font-extrabold tabular-nums text-slate-900">Rs {{ summary().totalSales }}</span>
+      <span class="card-hint text-[11px] text-slate-500">{{ summary().salesCount }} completed sale{{ summary().salesCount === 1 ? '' : 's' }}</span>
     </div>
-    <div class="card">
-      <span class="card-label">Cash Collected</span>
-      <span class="card-value">Rs {{ summary().cashCollected }}</span>
-      <span class="card-hint">Physical cash in drawer</span>
+    <div class="card flex flex-col gap-0.5 rounded-lg border border-slate-200 border-l-4 border-l-slate-300 bg-white p-4">
+      <span class="card-label text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Cash Collected</span>
+      <span class="card-value text-[22px] font-extrabold tabular-nums text-slate-900">Rs {{ summary().cashCollected }}</span>
+      <span class="card-hint text-[11px] text-slate-500">Physical cash in drawer</span>
     </div>
-    <div class="card" [class.is-warning]="summary().creditAdded !== '0.00'">
-      <span class="card-label">Credit Added</span>
-      <span class="card-value">Rs {{ summary().creditAdded }}</span>
-      <span class="card-hint">Customer balance receivables</span>
+    <div
+      class="card flex flex-col gap-0.5 rounded-lg border border-slate-200 border-l-4 bg-white p-4"
+      [class.is-warning]="summary().creditAdded !== '0.00'"
+      [class.border-l-amber-500]="summary().creditAdded !== '0.00'"
+      [class.border-l-slate-300]="summary().creditAdded === '0.00'"
+    >
+      <span class="card-label text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Credit Added</span>
+      <span class="card-value text-[22px] font-extrabold tabular-nums text-slate-900">Rs {{ summary().creditAdded }}</span>
+      <span class="card-hint text-[11px] text-slate-500">Customer balance receivables</span>
     </div>
-    <div class="card">
-      <span class="card-label">Discounts Given</span>
-      <span class="card-value">Rs {{ summary().discountsGiven }}</span>
-      <span class="card-hint">Trade discounts allowed</span>
+    <div class="card flex flex-col gap-0.5 rounded-lg border border-slate-200 border-l-4 border-l-slate-300 bg-white p-4">
+      <span class="card-label text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Discounts Given</span>
+      <span class="card-value text-[22px] font-extrabold tabular-nums text-slate-900">Rs {{ summary().discountsGiven }}</span>
+      <span class="card-hint text-[11px] text-slate-500">Trade discounts allowed</span>
     </div>
-    <div class="card">
-      <span class="card-label">Tax Collected</span>
-      <span class="card-value">Rs {{ summary().taxCollected }}</span>
-      <span class="card-hint">Sales tax &amp; further tax</span>
+    <div class="card flex flex-col gap-0.5 rounded-lg border border-slate-200 border-l-4 border-l-slate-300 bg-white p-4">
+      <span class="card-label text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Tax Collected</span>
+      <span class="card-value text-[22px] font-extrabold tabular-nums text-slate-900">Rs {{ summary().taxCollected }}</span>
+      <span class="card-hint text-[11px] text-slate-500">Sales tax &amp; further tax</span>
     </div>
   </section>
 
   @if (error()) {
-    <p class="error-banner" role="alert">{{ error() }}</p>
+    <p class="error-banner m-0 rounded-md border border-red-200 bg-red-50 p-3 px-4 text-xs font-semibold text-red-800" role="alert">{{ error() }}</p>
   }
 
   <!-- Sales Table Controls -->
-  <div class="table-toolbar">
-    <div class="section-title-group">
-      <h2 class="section-title">Sales Table</h2>
-      <span class="result-count">({{ sales().length }} sale{{ sales().length === 1 ? '' : 's' }})</span>
+  <div class="table-toolbar mt-1.5 flex items-center justify-between">
+    <div class="section-title-group flex items-baseline gap-2.5">
+      <h2 class="section-title m-0 text-lg font-extrabold text-slate-900">Sales Table</h2>
+      <span class="result-count text-xs font-semibold text-slate-500">({{ sales().length }} sale{{ sales().length === 1 ? '' : 's' }})</span>
     </div>
-    <button mat-button type="button" class="expand-all-btn no-print" (click)="toggleAllRows()">
+    <button mat-button type="button" class="expand-all-btn no-print print:hidden !font-bold !text-teal-600" (click)="toggleAllRows()">
       <mat-icon>{{ allExpanded() ? 'unfold_less' : 'unfold_more' }}</mat-icon>
       {{ allExpanded() ? 'Collapse All' : 'Expand All Line Items' }}
     </button>
   </div>
 
   <!-- Expandable Sales Table -->
-  <div class="table-shell">
-    <table class="report-table" aria-label="Sales register and report">
+  <div class="table-shell overflow-x-auto rounded-lg border border-slate-200 bg-white">
+    <table class="report-table w-full border-collapse text-left text-[13px]" aria-label="Sales register and report">
       <thead>
-        <tr>
-          <th class="col-expand no-print"></th>
-          <th class="col-num">#</th>
-          <th>Invoice Number</th>
-          <th>Sold At</th>
-          <th>Customer</th>
-          <th>Cashier</th>
-          <th>Status</th>
-          <th class="col-number">Amount</th>
-          <th class="col-number">Paid</th>
-          <th class="col-number">Due</th>
-          <th class="col-action no-print">Details</th>
+        <tr class="border-b border-slate-200 bg-slate-50">
+          <th class="col-expand no-print print:hidden w-8 !pr-0 px-3.5 py-3"></th>
+          <th class="col-num w-10 px-3.5 py-3 text-xs text-slate-500">#</th>
+          <th class="whitespace-nowrap px-3.5 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Invoice Number</th>
+          <th class="whitespace-nowrap px-3.5 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Sold At</th>
+          <th class="whitespace-nowrap px-3.5 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Customer</th>
+          <th class="whitespace-nowrap px-3.5 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Cashier</th>
+          <th class="whitespace-nowrap px-3.5 py-3 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Status</th>
+          <th class="col-number whitespace-nowrap px-3.5 py-3 text-right text-[11px] font-extrabold uppercase tracking-wider tabular-nums text-slate-500">Amount</th>
+          <th class="col-number whitespace-nowrap px-3.5 py-3 text-right text-[11px] font-extrabold uppercase tracking-wider tabular-nums text-slate-500">Paid</th>
+          <th class="col-number whitespace-nowrap px-3.5 py-3 text-right text-[11px] font-extrabold uppercase tracking-wider tabular-nums text-slate-500">Due</th>
+          <th class="col-action no-print print:hidden w-12 px-3.5 py-3 text-center text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Details</th>
         </tr>
       </thead>
       <tbody>
         @if (loading() && sales().length === 0) {
           <tr>
-            <td colspan="11" class="empty-state">Loading sales...</td>
+            <td colspan="11" class="empty-state p-10 text-center italic text-slate-500">Loading sales...</td>
           </tr>
         } @else if (sales().length === 0) {
           <tr>
-            <td colspan="11" class="empty-state">No sales match the selected filters.</td>
+            <td colspan="11" class="empty-state p-10 text-center italic text-slate-500">No sales match the selected filters.</td>
           </tr>
         } @else {
           @for (sale of sales(); track sale.id) {
             <!-- Main Row -->
             <tr
-              class="sale-row"
+              class="sale-row cursor-pointer transition-colors duration-150 hover:bg-slate-50 border-b border-slate-200"
               [class.is-expanded]="isExpanded(sale.id)"
+              [class.bg-slate-100]="isExpanded(sale.id)"
               [class.is-voided]="sale.status === 'VOIDED'"
+              [class.opacity-75]="sale.status === 'VOIDED'"
               (click)="toggleRow(sale.id)"
             >
-              <td class="col-expand no-print">
-                <mat-icon class="chevron-icon">
+              <td class="col-expand no-print print:hidden w-8 !pr-0 px-3.5 py-3 align-middle">
+                <mat-icon class="chevron-icon !h-5 !w-5 !text-[20px] align-middle text-slate-500">
                   {{ isExpanded(sale.id) ? 'expand_more' : 'chevron_right' }}
                 </mat-icon>
               </td>
-              <td class="col-num">{{ sale.index }}</td>
-              <td>
+              <td class="col-num w-10 px-3.5 py-3 align-middle text-xs text-slate-500">{{ sale.index }}</td>
+              <td class="px-3.5 py-3 align-middle text-slate-900">
                 <a
-                  class="invoice-link"
+                  class="invoice-link font-bold text-teal-600 underline underline-offset-2 hover:text-teal-700"
                   [routerLink]="['/sales', sale.id]"
                   (click)="openSale(sale.id, $event)"
                 >
                   {{ sale.invoiceNumber }}
                 </a>
               </td>
-              <td>
+              <td class="px-3.5 py-3 align-middle text-slate-900">
                 <span>{{ sale.soldAt | date: 'mediumDate' }}</span>
-                <span class="subtext">{{ sale.soldAt | date: 'shortTime' }}</span>
+                <span class="subtext block text-[11px] text-slate-500">{{ sale.soldAt | date: 'shortTime' }}</span>
               </td>
-              <td>{{ sale.customerName }}</td>
-              <td>{{ sale.cashierName }}</td>
-              <td>
-                <div class="status-cell">
+              <td class="px-3.5 py-3 align-middle text-slate-900">{{ sale.customerName }}</td>
+              <td class="px-3.5 py-3 align-middle text-slate-900">{{ sale.cashierName }}</td>
+              <td class="px-3.5 py-3 align-middle">
+                <div class="status-cell inline-flex flex-wrap items-center gap-1.5">
                   @if (sale.status === 'VOIDED') {
-                    <span class="pill pill-voided">Voided</span>
+                    <span class="pill pill-voided inline-block rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-red-800">Voided</span>
                   } @else {
-                    <span class="pill pill-completed">Completed</span>
+                    <span class="pill pill-completed inline-block rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-800">Completed</span>
                   }
                   @if (sale.fbrStatus) {
                     <span
-                      class="pill pill-fbr"
+                      class="pill pill-fbr rounded px-1.5 py-0.5 text-[10px] font-bold"
                       [class.pill-fbr-accepted]="sale.fbrStatus === 'FISCAL_ACCEPTED'"
+                      [class.border]="sale.fbrStatus"
+                      [class.border-emerald-200]="sale.fbrStatus === 'FISCAL_ACCEPTED'"
+                      [class.bg-emerald-50]="sale.fbrStatus === 'FISCAL_ACCEPTED'"
+                      [class.text-emerald-700]="sale.fbrStatus === 'FISCAL_ACCEPTED'"
                       [class.pill-fbr-attention]="sale.fbrStatus === 'NEEDS_ATTENTION'"
+                      [class.border-rose-200]="sale.fbrStatus === 'NEEDS_ATTENTION'"
+                      [class.bg-rose-50]="sale.fbrStatus === 'NEEDS_ATTENTION'"
+                      [class.text-rose-700]="sale.fbrStatus === 'NEEDS_ATTENTION'"
                       [class.pill-fbr-pending]="sale.fbrStatus === 'PENDING_UPLOAD'"
+                      [class.border-amber-200]="sale.fbrStatus === 'PENDING_UPLOAD'"
+                      [class.bg-amber-50]="sale.fbrStatus === 'PENDING_UPLOAD'"
+                      [class.text-amber-700]="sale.fbrStatus === 'PENDING_UPLOAD'"
                       [attr.title]="sale.fbrInvoiceId ? 'FBR Invoice: ' + sale.fbrInvoiceId : ''"
                     >
                       @switch (sale.fbrStatus) {
@@ -283,16 +285,16 @@
                   }
                 </div>
               </td>
-              <td class="col-number font-bold text-ink">Rs {{ sale.amount }}</td>
-              <td class="col-number">Rs {{ sale.paid }}</td>
-              <td class="col-number">
+              <td class="col-number px-3.5 py-3 align-middle text-right font-bold tabular-nums text-slate-900">Rs {{ sale.amount }}</td>
+              <td class="col-number px-3.5 py-3 align-middle text-right tabular-nums text-slate-900">Rs {{ sale.paid }}</td>
+              <td class="col-number px-3.5 py-3 align-middle text-right tabular-nums">
                 @if (sale.remaining !== '0.00') {
-                  <span class="pill-due">Rs {{ sale.remaining }}</span>
+                  <span class="pill-due inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">Rs {{ sale.remaining }}</span>
                 } @else {
-                  <span class="muted">—</span>
+                  <span class="muted text-slate-400">—</span>
                 }
               </td>
-              <td class="col-action no-print">
+              <td class="col-action no-print print:hidden w-12 px-3.5 py-3 text-center align-middle">
                 <button
                   mat-icon-button
                   type="button"
@@ -306,34 +308,34 @@
 
             <!-- Line Items Breakdown (Indented) -->
             @if (isExpanded(sale.id)) {
-              <tr class="line-items-row">
-                <td colspan="11" class="line-items-container">
-                  <div class="line-items-card">
-                    <p class="line-items-title">Line Items Breakdown</p>
-                    <table class="line-items-table">
+              <tr class="line-items-row bg-slate-50">
+                <td colspan="11" class="line-items-container !px-6 !py-3">
+                  <div class="line-items-card rounded-md border border-slate-200 bg-white p-3 sm:px-4">
+                    <p class="line-items-title m-0 mb-2 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Line Items Breakdown</p>
+                    <table class="line-items-table w-full border-collapse text-xs">
                       <thead>
-                        <tr>
-                          <th>PCT Code</th>
-                          <th>Product</th>
-                          <th class="col-number">Qty</th>
-                          <th class="col-number">Unit Price</th>
-                          <th class="col-number">Line Discount</th>
-                          <th class="col-number">Tax Rate %</th>
-                          <th class="col-number">Line Total</th>
+                        <tr class="border-b border-slate-200">
+                          <th class="px-2 py-1.5 text-left text-[11px] font-bold text-slate-500">PCT Code</th>
+                          <th class="px-2 py-1.5 text-left text-[11px] font-bold text-slate-500">Product</th>
+                          <th class="col-number px-2 py-1.5 text-right text-[11px] font-bold tabular-nums text-slate-500">Qty</th>
+                          <th class="col-number px-2 py-1.5 text-right text-[11px] font-bold tabular-nums text-slate-500">Unit Price</th>
+                          <th class="col-number px-2 py-1.5 text-right text-[11px] font-bold tabular-nums text-slate-500">Line Discount</th>
+                          <th class="col-number px-2 py-1.5 text-right text-[11px] font-bold tabular-nums text-slate-500">Tax Rate %</th>
+                          <th class="col-number px-2 py-1.5 text-right text-[11px] font-bold tabular-nums text-slate-500">Line Total</th>
                         </tr>
                       </thead>
                       <tbody>
                         @for (item of sale.items; track item.id) {
-                          <tr>
-                            <td class="pct-code">{{ item.pctCode || '—' }}</td>
-                            <td class="font-bold">{{ item.productName }}</td>
-                            <td class="col-number">{{ item.quantity }}</td>
-                            <td class="col-number">Rs {{ item.unitPrice }}</td>
-                            <td class="col-number">
+                          <tr class="border-b border-slate-100">
+                            <td class="pct-code px-2 py-1.5 font-mono text-[11px] text-slate-500">{{ item.pctCode || '—' }}</td>
+                            <td class="px-2 py-1.5 font-bold text-slate-900">{{ item.productName }}</td>
+                            <td class="col-number px-2 py-1.5 text-right tabular-nums text-slate-900">{{ item.quantity }}</td>
+                            <td class="col-number px-2 py-1.5 text-right tabular-nums text-slate-900">Rs {{ item.unitPrice }}</td>
+                            <td class="col-number px-2 py-1.5 text-right tabular-nums text-slate-900">
                               {{ item.discountAmount !== '0.00' ? 'Rs ' + item.discountAmount : '—' }}
                             </td>
-                            <td class="col-number">{{ item.taxRate }}%</td>
-                            <td class="col-number font-bold">Rs {{ item.lineTotal }}</td>
+                            <td class="col-number px-2 py-1.5 text-right tabular-nums text-slate-900">{{ item.taxRate }}%</td>
+                            <td class="col-number px-2 py-1.5 text-right font-bold tabular-nums text-slate-900">Rs {{ item.lineTotal }}</td>
                           </tr>
                         }
                       </tbody>
@@ -350,34 +352,34 @@
 
   <!-- Return / Refund Strip -->
   @if (refunds().length > 0) {
-    <section class="refund-strip" aria-label="Returns and refunds list">
-      <div class="refund-strip-header">
-        <mat-icon class="refund-icon">assignment_return</mat-icon>
+    <section class="refund-strip mt-2.5 rounded-lg border border-rose-200 bg-rose-50/50 p-4" aria-label="Returns and refunds list">
+      <div class="refund-strip-header mb-3 flex items-center gap-3">
+        <mat-icon class="refund-icon text-rose-500">assignment_return</mat-icon>
         <div>
-          <h3>Sale Returns &amp; Refunds</h3>
-          <p class="subtitle">Preserved separately by event date without mutating original invoice rows.</p>
+          <h3 class="m-0 text-base font-extrabold text-rose-900">Sale Returns &amp; Refunds</h3>
+          <p class="subtitle m-0 mt-0.5 text-xs text-rose-700">Preserved separately by event date without mutating original invoice rows.</p>
         </div>
       </div>
-      <table class="refund-table">
+      <table class="refund-table w-full border-collapse overflow-hidden rounded-md bg-white text-[13px]">
         <thead>
-          <tr>
-            <th>Original Invoice</th>
-            <th>Event Date</th>
-            <th>Customer</th>
-            <th>Reason</th>
-            <th class="col-number">Refund Amount</th>
-            <th>Type</th>
+          <tr class="bg-rose-100">
+            <th class="px-3 py-2.5 text-left text-[11px] font-extrabold uppercase tracking-wider text-rose-900">Original Invoice</th>
+            <th class="px-3 py-2.5 text-left text-[11px] font-extrabold uppercase tracking-wider text-rose-900">Event Date</th>
+            <th class="px-3 py-2.5 text-left text-[11px] font-extrabold uppercase tracking-wider text-rose-900">Customer</th>
+            <th class="px-3 py-2.5 text-left text-[11px] font-extrabold uppercase tracking-wider text-rose-900">Reason</th>
+            <th class="col-number px-3 py-2.5 text-right text-[11px] font-extrabold uppercase tracking-wider tabular-nums text-rose-900">Refund Amount</th>
+            <th class="px-3 py-2.5 text-left text-[11px] font-extrabold uppercase tracking-wider text-rose-900">Type</th>
           </tr>
         </thead>
         <tbody>
           @for (ref of refunds(); track ref.id) {
-            <tr>
-              <td class="font-bold">{{ ref.originalInvoiceNumber }}</td>
-              <td>{{ ref.eventDate | date: 'mediumDate' }} {{ ref.eventDate | date: 'shortTime' }}</td>
-              <td>{{ ref.customerName }}</td>
-              <td class="italic-reason">{{ ref.reason }}</td>
-              <td class="col-number font-bold refund-amt">Rs {{ ref.amount }}</td>
-              <td><span class="pill-refund">{{ ref.type }}</span></td>
+            <tr class="border-b border-rose-100">
+              <td class="px-3 py-2.5 font-bold text-slate-900">{{ ref.originalInvoiceNumber }}</td>
+              <td class="px-3 py-2.5 text-slate-700">{{ ref.eventDate | date: 'mediumDate' }} {{ ref.eventDate | date: 'shortTime' }}</td>
+              <td class="px-3 py-2.5 text-slate-700">{{ ref.customerName }}</td>
+              <td class="italic-reason px-3 py-2.5 italic text-slate-600">{{ ref.reason }}</td>
+              <td class="col-number refund-amt px-3 py-2.5 text-right font-bold tabular-nums text-rose-700">Rs {{ ref.amount }}</td>
+              <td class="px-3 py-2.5"><span class="pill-refund inline-block rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-800">{{ ref.type }}</span></td>
             </tr>
           }
         </tbody>

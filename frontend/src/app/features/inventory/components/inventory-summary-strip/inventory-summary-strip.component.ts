@@ -6,45 +6,62 @@ import { InventorySummary } from "../../models/inventory.model";
 @Component({
   selector: "app-inventory-summary-strip",
   imports: [MatIconModule],
+  host: {
+    class: "grid gap-3 w-full max-w-full min-w-0",
+  },
   template: `
-    <section class="strip" aria-label="Inventory summary for current filters">
-      <div class="card is-primary">
-        <span class="label">Total Movements</span>
-        <span class="value">{{ summary().movementCount }}</span>
-        <span class="hint">Activity journal rows</span>
+    <section class="strip grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3 w-full max-w-full min-w-0" aria-label="Inventory summary for current filters">
+      <div class="card is-primary grid gap-0.5 rounded-lg border border-slate-200 border-l-4 border-l-teal-500 bg-white px-4 py-3">
+        <span class="label text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Total Movements</span>
+        <span class="value text-[20px] font-extrabold tabular-nums text-slate-900">{{ summary().movementCount }}</span>
+        <span class="hint text-xs text-slate-500">Activity journal rows</span>
       </div>
 
       @for (unit of summary().quantitiesByUnit; track unit.unitId) {
-        <div class="card card-unit">
-          <span class="label">Qty ({{ unit.unitCode }})</span>
-          <span class="value">{{ unit.netQuantity }}</span>
-          <span class="hint"
+        <div class="card card-unit grid gap-0.5 rounded-lg border border-slate-200 border-l-4 border-l-slate-200 bg-white px-4 py-3">
+          <span class="label text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Qty ({{ unit.unitCode }})</span>
+          <span class="value text-[20px] font-extrabold tabular-nums text-slate-900">{{ unit.netQuantity }}</span>
+          <span class="hint text-xs text-slate-500"
             >+{{ unit.quantityIn }} in / -{{ unit.quantityOut }} out</span
           >
         </div>
       }
 
-      <div class="card card-value">
-        <span class="label">Net Value Change</span>
-        <span class="value" [class.val-negative]="summary().netInventoryValue?.startsWith('-')">
+      <div class="card card-value grid gap-0.5 rounded-lg border border-slate-200 border-l-4 border-l-slate-200 bg-white px-4 py-3">
+        <span class="label text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Net Value Change</span>
+        <span
+          class="value text-[20px] font-extrabold tabular-nums text-slate-900"
+          [class.val-negative]="summary().netInventoryValue?.startsWith('-')"
+          [class.text-red-600]="summary().netInventoryValue?.startsWith('-')"
+        >
           Rs {{ summary().netInventoryValue }}
         </span>
-        <span class="hint">+Rs {{ summary().inventoryValueIn }} in / -Rs {{ summary().inventoryValueOut }} out</span>
+        <span class="hint text-xs text-slate-500">+Rs {{ summary().inventoryValueIn }} in / -Rs {{ summary().inventoryValueOut }} out</span>
       </div>
 
-      <div class="card card-unknown" [class.is-warning]="summary().unknownCostCount > 0">
+      <div
+        class="card card-unknown grid gap-0.5 rounded-lg border border-slate-200 border-l-4 bg-white px-4 py-3"
+        [class.is-warning]="summary().unknownCostCount > 0"
+        [class.border-l-red-500]="summary().unknownCostCount > 0"
+        [class.bg-red-50]="summary().unknownCostCount > 0"
+        [class.border-l-slate-200]="summary().unknownCostCount <= 0"
+      >
         <div class="flex items-center gap-1">
-          <span class="label">Unknown Cost</span>
+          <span class="label text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Unknown Cost</span>
           @if (summary().unknownCostCount > 0) {
-            <span class="warning-pill">
-              <mat-icon class="pill-icon">warning</mat-icon> Warning
+            <span class="warning-pill inline-flex items-center gap-0.5 rounded-full bg-red-100 px-1.5 py-px text-[10px] font-extrabold uppercase text-red-700">
+              <mat-icon class="pill-icon !h-3 !w-3 !text-[12px]">warning</mat-icon> Warning
             </span>
           }
         </div>
-        <span class="value" [class.text-danger]="summary().unknownCostCount > 0">
+        <span
+          class="value text-[20px] font-extrabold tabular-nums text-slate-900"
+          [class.text-danger]="summary().unknownCostCount > 0"
+          [class.!text-red-700]="summary().unknownCostCount > 0"
+        >
           {{ summary().unknownCostCount }}
         </span>
-        <span class="hint">
+        <span class="hint text-xs text-slate-500">
           {{
             summary().unknownCostCount > 0
               ? summary().unknownCostCount + ' unvalued movement(s)'
@@ -55,20 +72,20 @@ import { InventorySummary } from "../../models/inventory.model";
     </section>
 
     @if (summary().productHistory; as p) {
-      <div class="product-history-box" aria-label="Product valuation detail">
-        <div class="product-header">
-          <mat-icon class="box-icon">inventory_2</mat-icon>
-          <span class="product-name">{{ p.productName }}</span>
-          <span class="product-badge">Product stock audit</span>
+      <div class="product-history-box grid gap-3 rounded-lg border border-slate-200 bg-white p-4" aria-label="Product valuation detail">
+        <div class="product-header flex items-center gap-2">
+          <mat-icon class="box-icon !h-5 !w-5 !text-[20px] text-teal-600">inventory_2</mat-icon>
+          <span class="product-name text-[15px] font-extrabold text-slate-900">{{ p.productName }}</span>
+          <span class="product-badge rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-bold uppercase text-teal-700">Product stock audit</span>
         </div>
-        <div class="product-metrics">
+        <div class="product-metrics grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3 border-t border-slate-200 pt-2">
           <div>
-            <span class="metric-label">Current on-hand</span>
-            <span class="metric-val">{{ p.currentStockQuantity }}</span>
+            <span class="metric-label block text-[11px] font-bold uppercase text-slate-500">Current on-hand</span>
+            <span class="metric-val text-base font-extrabold tabular-nums text-slate-900">{{ p.currentStockQuantity }}</span>
           </div>
           <div>
-            <span class="metric-label">Current valuation</span>
-            <span class="metric-val">
+            <span class="metric-label block text-[11px] font-bold uppercase text-slate-500">Current valuation</span>
+            <span class="metric-val text-base font-extrabold tabular-nums text-slate-900">
               {{
                 p.currentInventoryValue
                   ? "Rs " + p.currentInventoryValue
@@ -77,8 +94,8 @@ import { InventorySummary } from "../../models/inventory.model";
             </span>
           </div>
           <div>
-            <span class="metric-label">Average cost</span>
-            <span class="metric-val">
+            <span class="metric-label block text-[11px] font-bold uppercase text-slate-500">Average cost</span>
+            <span class="metric-val text-base font-extrabold tabular-nums text-slate-900">
               {{
                 p.currentAverageCost ? "Rs " + p.currentAverageCost : "UNKNOWN"
               }}
@@ -86,162 +103,18 @@ import { InventorySummary } from "../../models/inventory.model";
           </div>
           @if (p.openingQuantity !== null) {
             <div>
-              <span class="metric-label">Period opening</span>
-              <span class="metric-val">{{ p.openingQuantity }}</span>
+              <span class="metric-label block text-[11px] font-bold uppercase text-slate-500">Period opening</span>
+              <span class="metric-val text-base font-extrabold tabular-nums text-slate-900">{{ p.openingQuantity }}</span>
             </div>
           }
           @if (p.closingQuantity !== null) {
             <div>
-              <span class="metric-label">Period closing</span>
-              <span class="metric-val">{{ p.closingQuantity }}</span>
+              <span class="metric-label block text-[11px] font-bold uppercase text-slate-500">Period closing</span>
+              <span class="metric-val text-base font-extrabold tabular-nums text-slate-900">{{ p.closingQuantity }}</span>
             </div>
           }
         </div>
       </div>
-    }
-  `,
-  styles: `
-    :host {
-      display: grid;
-      gap: 12px;
-      width: 100%;
-      max-width: 100%;
-      min-width: 0;
-    }
-
-    .strip {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 12px;
-      width: 100%;
-      max-width: 100%;
-      min-width: 0;
-    }
-
-    .card {
-      display: grid;
-      gap: 2px;
-      padding: 12px 16px;
-      border: 1px solid var(--border-subtle);
-      border-left: 4px solid var(--border-subtle);
-      border-radius: 8px;
-      background: #fff;
-    }
-
-    .card.is-primary {
-      border-left-color: var(--accent-teal);
-    }
-    .card.is-warning {
-      border-left-color: #ef4444;
-      background: #fef2f2;
-    }
-
-    .warning-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      padding: 1px 6px;
-      font-size: 10px;
-      font-weight: 800;
-      color: #b91c1c;
-      background: #fee2e2;
-      border-radius: 9999px;
-      text-transform: uppercase;
-    }
-
-    .pill-icon {
-      font-size: 12px;
-      width: 12px;
-      height: 12px;
-    }
-
-    .text-danger {
-      color: #b91c1c !important;
-    }
-
-    .val-negative {
-      color: #dc2626;
-    }
-
-    .label {
-      color: var(--ink-muted);
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
-
-    .value {
-      color: var(--ink-strong);
-      font-size: 20px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .hint {
-      color: var(--ink-muted);
-      font-size: 12px;
-    }
-
-    .product-history-box {
-      background: #fff;
-      border: 1px solid var(--border-subtle);
-      border-radius: 8px;
-      padding: 14px 18px;
-      display: grid;
-      gap: 12px;
-    }
-
-    .product-header {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .box-icon {
-      color: var(--accent-teal);
-      font-size: 20px;
-      width: 20px;
-      height: 20px;
-    }
-
-    .product-name {
-      font-weight: 800;
-      font-size: 15px;
-      color: var(--ink-strong);
-    }
-
-    .product-badge {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      background: #e6fffa;
-      color: #0f766e;
-      padding: 2px 8px;
-      border-radius: 9999px;
-    }
-
-    .product-metrics {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 12px;
-      padding-top: 8px;
-      border-top: 1px solid var(--border-subtle);
-    }
-
-    .metric-label {
-      display: block;
-      color: var(--ink-muted);
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-    }
-
-    .metric-val {
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--ink-strong);
-      font-variant-numeric: tabular-nums;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

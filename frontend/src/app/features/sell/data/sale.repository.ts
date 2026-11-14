@@ -147,10 +147,7 @@ export class SaleRepository {
       now,
       context,
     });
-    await this.writeItems(tx, saleId, totals.lines, now, completing, {
-      invoiceNumber,
-      storeId: context.storeId,
-    });
+    await this.writeItems(tx, saleId, totals.lines, now, completing);
     await this.writePayments(tx, saleId, request, now);
 
     if (completing && customer) {
@@ -346,7 +343,6 @@ export class SaleRepository {
     lines: readonly PricedLine[],
     now: string,
     completing: boolean,
-    stock?: { invoiceNumber: string; storeId: string },
   ): Promise<void> {
     for (const line of lines) {
       const itemId = globalThis.crypto.randomUUID();

@@ -1,23 +1,23 @@
-<div class="statement-container">
+<div class="statement-container flex flex-col gap-5">
   @if (customerState(); as cState) {
     @switch (cState.status) {
       @case ('ready') {
         <!-- Page Header & Actions -->
-        <header class="page-heading">
-          <div class="no-print">
-            <a [routerLink]="['/customers', cState.customer.id, 'ledger']" class="back-link">
-              <mat-icon>arrow_back</mat-icon> Back to Ledger
+        <header class="page-heading flex flex-col gap-2">
+          <div class="no-print print:hidden">
+            <a [routerLink]="['/customers', cState.customer.id, 'ledger']" class="back-link inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-slate-900 mb-1">
+              <mat-icon class="!h-[18px] !w-[18px] !text-[18px]">arrow_back</mat-icon> Back to Ledger
             </a>
           </div>
 
-          <div class="heading-row">
+          <div class="heading-row flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p class="section-label">Account Statement</p>
-              <h1 class="page-title">{{ cState.customer.name }}</h1>
-              <p class="subtitle">Itemized customer account statement showing sales, payments, returns, and balance.</p>
+              <p class="section-label m-0 mb-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Account Statement</p>
+              <h1 class="page-title m-0 text-[26px] font-extrabold text-slate-900">{{ cState.customer.name }}</h1>
+              <p class="subtitle m-0 mt-1 text-xs text-slate-500">Itemized customer account statement showing sales, payments, returns, and balance.</p>
             </div>
 
-            <div class="export-actions no-print">
+            <div class="export-actions no-print print:hidden flex items-center gap-2.5">
               <!-- Export CSV -->
               <button mat-stroked-button [matMenuTriggerFor]="csvMenu" [disabled]="isExporting()">
                 <mat-icon>download</mat-icon> Export CSV
@@ -37,7 +37,7 @@
               <div [matTooltip]="!isOnline() ? 'Online connection required to generate official PDF statement' : ''">
                 <button
                   mat-flat-button
-                  class="primary-button"
+                  class="primary-button !bg-teal-600 !text-white !font-bold"
                   (click)="exportPdfServer()"
                   [disabled]="!isOnline() || isExporting()"
                 >
@@ -49,40 +49,49 @@
         </header>
 
         <!-- Customer Metadata & Plain-Language Balance Callout -->
-        <section class="customer-info-section" aria-label="Customer statement details">
+        <section class="customer-info-section grid grid-cols-1 md:grid-cols-[1fr_340px] gap-4 rounded-lg border border-slate-200 bg-white p-4 sm:px-5" aria-label="Customer statement details">
           <div class="customer-meta">
-            <h2 class="customer-name">{{ cState.customer.name }}</h2>
-            <dl class="meta-grid">
+            <h2 class="customer-name m-0 mb-2.5 text-lg font-extrabold text-slate-900">{{ cState.customer.name }}</h2>
+            <dl class="meta-grid m-0 grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-3">
               <div>
-                <dt>Phone</dt>
-                <dd>{{ cState.customer.phoneNumber || 'Not provided' }}</dd>
+                <dt class="m-0 mb-0.5 text-[11px] font-bold uppercase text-slate-500">Phone</dt>
+                <dd class="m-0 text-xs font-semibold text-slate-900">{{ cState.customer.phoneNumber || 'Not provided' }}</dd>
               </div>
               <div>
-                <dt>NTN / Tax ID</dt>
-                <dd>{{ cState.customer.ntn || 'Not provided' }}</dd>
+                <dt class="m-0 mb-0.5 text-[11px] font-bold uppercase text-slate-500">NTN / Tax ID</dt>
+                <dd class="m-0 text-xs font-semibold text-slate-900">{{ cState.customer.ntn || 'Not provided' }}</dd>
               </div>
               <div>
-                <dt>Status</dt>
-                <dd>{{ cState.customer.status === 'ACTIVE' ? 'Active Account' : 'Inactive' }}</dd>
+                <dt class="m-0 mb-0.5 text-[11px] font-bold uppercase text-slate-500">Status</dt>
+                <dd class="m-0 text-xs font-semibold text-slate-900">{{ cState.customer.status === 'ACTIVE' ? 'Active Account' : 'Inactive' }}</dd>
               </div>
             </dl>
           </div>
 
           <!-- Plain-Language Balance Callout Banner (No raw debit/credit jargon or negative numbers) -->
           <div
-            class="balance-callout-card"
+            class="balance-callout-card flex flex-col items-center justify-center rounded-lg border p-4 text-center"
             [class.is-owes]="summary().closingBalance !== '0.00' && !summary().closingBalance.startsWith('-')"
+            [class.border-amber-200]="summary().closingBalance !== '0.00' && !summary().closingBalance.startsWith('-')"
+            [class.bg-amber-50]="summary().closingBalance !== '0.00' && !summary().closingBalance.startsWith('-')"
+            [class.text-amber-900]="summary().closingBalance !== '0.00' && !summary().closingBalance.startsWith('-')"
             [class.is-settled]="summary().closingBalance === '0.00'"
+            [class.border-teal-200]="summary().closingBalance === '0.00'"
+            [class.bg-teal-50]="summary().closingBalance === '0.00'"
+            [class.text-teal-900]="summary().closingBalance === '0.00'"
             [class.is-credit]="summary().closingBalance.startsWith('-')"
+            [class.border-sky-200]="summary().closingBalance.startsWith('-')"
+            [class.bg-sky-50]="summary().closingBalance.startsWith('-')"
+            [class.text-sky-900]="summary().closingBalance.startsWith('-')"
           >
-            <span class="callout-label">ACCOUNT STATUS</span>
-            <span class="callout-value">{{ summary().balanceCallout }}</span>
+            <span class="callout-label mb-1 text-[11px] font-extrabold uppercase tracking-wider">ACCOUNT STATUS</span>
+            <span class="callout-value text-[17px] font-extrabold">{{ summary().balanceCallout }}</span>
           </div>
         </section>
 
         <!-- Period Presets Bar -->
-        <section class="filters-bar no-print" aria-label="Statement date filters">
-          <span class="filter-label">Period:</span>
+        <section class="filters-bar no-print print:hidden flex flex-wrap items-center gap-3" aria-label="Statement date filters">
+          <span class="filter-label text-xs font-bold uppercase text-slate-500">Period:</span>
           <mat-button-toggle-group
             [value]="datePreset()"
             (change)="setPreset($event.value)"
@@ -98,18 +107,18 @@
           </mat-button-toggle-group>
 
           @if (datePreset() === 'custom') {
-            <div class="custom-dates">
+            <div class="custom-dates flex items-center gap-2 text-xs">
               <input
                 type="date"
-                class="date-input"
+                class="date-input rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
                 [value]="customFrom()"
                 (change)="updateCustomFrom($any($event.target).value)"
                 aria-label="Start date"
               />
-              <span>to</span>
+              <span class="text-slate-500">to</span>
               <input
                 type="date"
-                class="date-input"
+                class="date-input rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
                 [value]="customTo()"
                 (change)="updateCustomTo($any($event.target).value)"
                 aria-label="End date"
@@ -119,82 +128,101 @@
         </section>
 
         <!-- Summary Cards -->
-        <section class="summary-cards" aria-label="Statement balance summary">
-          <div class="card">
-            <span class="card-label">Opening Balance</span>
-            <span class="card-value">Rs {{ summary().openingBalance }}</span>
-            <span class="card-hint">Carried forward before period</span>
+        <section class="summary-cards grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3.5" aria-label="Statement balance summary">
+          <div class="card flex flex-col gap-0.5 rounded-lg border border-slate-200 border-l-4 border-l-slate-300 bg-white px-4 py-3.5">
+            <span class="card-label text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Opening Balance</span>
+            <span class="card-value text-[20px] font-extrabold tabular-nums text-slate-900">Rs {{ summary().openingBalance }}</span>
+            <span class="card-hint text-xs text-slate-500">Carried forward before period</span>
           </div>
-          <div class="card">
-            <span class="card-label">Total Debits (Charges)</span>
-            <span class="card-value">Rs {{ summary().totalDebits }}</span>
-            <span class="card-hint">Credit sales &amp; charges</span>
+          <div class="card flex flex-col gap-0.5 rounded-lg border border-slate-200 border-l-4 border-l-slate-300 bg-white px-4 py-3.5">
+            <span class="card-label text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Total Debits (Charges)</span>
+            <span class="card-value text-[20px] font-extrabold tabular-nums text-slate-900">Rs {{ summary().totalDebits }}</span>
+            <span class="card-hint text-xs text-slate-500">Credit sales &amp; charges</span>
           </div>
-          <div class="card">
-            <span class="card-label">Total Credits (Payments)</span>
-            <span class="card-value">Rs {{ summary().totalCredits }}</span>
-            <span class="card-hint">Cash &amp; bank payments received</span>
+          <div class="card flex flex-col gap-0.5 rounded-lg border border-slate-200 border-l-4 border-l-slate-300 bg-white px-4 py-3.5">
+            <span class="card-label text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Total Credits (Payments)</span>
+            <span class="card-value text-[20px] font-extrabold tabular-nums text-slate-900">Rs {{ summary().totalCredits }}</span>
+            <span class="card-hint text-xs text-slate-500">Cash &amp; bank payments received</span>
           </div>
-          <div class="card is-primary">
-            <span class="card-label">Closing Balance</span>
-            <span class="card-value">Rs {{ summary().closingBalance }}</span>
-            <span class="card-hint">Current balance to date</span>
+          <div class="card is-primary flex flex-col gap-0.5 rounded-lg border border-slate-200 border-l-4 border-l-teal-500 bg-white px-4 py-3.5">
+            <span class="card-label text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Closing Balance</span>
+            <span class="card-value text-[20px] font-extrabold tabular-nums text-slate-900">Rs {{ summary().closingBalance }}</span>
+            <span class="card-hint text-xs text-slate-500">Current balance to date</span>
           </div>
         </section>
 
         @if (error()) {
-          <p class="error-banner" role="alert">{{ error() }}</p>
+          <p class="error-banner rounded-md bg-red-100 p-3 px-3.5 text-xs text-red-800" role="alert">{{ error() }}</p>
         }
 
         <!-- Chronological Statement Table -->
-        <section class="table-section" aria-label="Itemized chronological statement">
-          <h2 class="section-title">Itemized Transactions</h2>
-          <div class="table-shell">
-            <table class="statement-table">
+        <section class="table-section flex flex-col gap-3" aria-label="Itemized chronological statement">
+          <h2 class="section-title m-0 text-lg font-extrabold text-slate-900">Itemized Transactions</h2>
+          <div class="table-shell overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xs print:border-none print:shadow-none">
+            <table class="statement-table w-full border-collapse text-left text-[13px]">
               <thead>
-                <tr>
-                  <th>Date &amp; Time</th>
-                  <th>Type</th>
-                  <th>Reference #</th>
-                  <th>Description</th>
-                  <th class="col-number">Debit (Charges)</th>
-                  <th class="col-number">Credit (Payments)</th>
-                  <th class="col-number">Running Balance</th>
+                <tr class="border-b border-slate-200 bg-slate-50">
+                  <th class="px-3.5 py-3 font-bold text-slate-600">Date &amp; Time</th>
+                  <th class="px-3.5 py-3 font-bold text-slate-600">Type</th>
+                  <th class="px-3.5 py-3 font-bold text-slate-600">Reference #</th>
+                  <th class="px-3.5 py-3 font-bold text-slate-600">Description</th>
+                  <th class="col-number px-3.5 py-3 text-right font-bold tabular-nums text-slate-600">Debit (Charges)</th>
+                  <th class="col-number px-3.5 py-3 text-right font-bold tabular-nums text-slate-600">Credit (Payments)</th>
+                  <th class="col-number px-3.5 py-3 text-right font-bold tabular-nums text-slate-600">Running Balance</th>
                 </tr>
               </thead>
               <tbody>
                 @if (loading() && entries().length === 0) {
                   <tr>
-                    <td colspan="7" class="empty-state">Loading statement entries...</td>
+                    <td colspan="7" class="empty-state p-9 text-center italic text-slate-500">Loading statement entries...</td>
                   </tr>
                 } @else if (entries().length === 0) {
                   <tr>
-                    <td colspan="7" class="empty-state">No transactions recorded for the selected period.</td>
+                    <td colspan="7" class="empty-state p-9 text-center italic text-slate-500">No transactions recorded for the selected period.</td>
                   </tr>
                 } @else {
                   @for (entry of entries(); track entry.id) {
-                    <tr [class.is-voided]="entry.voided">
-                      <td>
+                    <tr
+                      class="border-b border-slate-100"
+                      [class.is-voided]="entry.voided"
+                      [class.opacity-60]="entry.voided"
+                      [class.line-through]="entry.voided"
+                    >
+                      <td class="px-3.5 py-3 align-middle text-slate-900">
                         <span>{{ entry.occurredAt | date: 'mediumDate' }}</span>
-                        <span class="subtext">{{ entry.occurredAt | date: 'shortTime' }}</span>
+                        <span class="subtext block text-[11px] text-slate-500">{{ entry.occurredAt | date: 'shortTime' }}</span>
                       </td>
-                      <td>
-                        <span class="pill-type" [attr.data-type]="entry.type">{{ entry.type }}</span>
+                      <td class="px-3.5 py-3 align-middle">
+                        <span
+                          class="pill-type inline-block rounded px-2 py-0.5 text-[11px] font-bold text-slate-900"
+                          [class.bg-slate-100]="!entry.type || entry.type === 'OTHER'"
+                          [class.bg-amber-100]="entry.type === 'SALE'"
+                          [class.text-amber-800]="entry.type === 'SALE'"
+                          [class.bg-teal-100]="entry.type === 'PAYMENT'"
+                          [class.text-teal-800]="entry.type === 'PAYMENT'"
+                          [class.bg-pink-100]="entry.type === 'SALE_RETURN'"
+                          [class.text-pink-800]="entry.type === 'SALE_RETURN'"
+                          [class.bg-purple-100]="entry.type === 'ADJUSTMENT'"
+                          [class.text-purple-800]="entry.type === 'ADJUSTMENT'"
+                          [attr.data-type]="entry.type"
+                        >
+                          {{ entry.type }}
+                        </span>
                       </td>
-                      <td class="font-bold">{{ entry.referenceNumber || '—' }}</td>
-                      <td>
+                      <td class="px-3.5 py-3 align-middle font-bold text-slate-900">{{ entry.referenceNumber || '—' }}</td>
+                      <td class="px-3.5 py-3 align-middle text-slate-900">
                         <span>{{ entry.description || '—' }}</span>
                         @if (entry.voided) {
-                          <span class="void-tag">(Voided)</span>
+                          <span class="void-tag ml-1.5 text-[11px] font-bold text-rose-600">(Voided)</span>
                         }
                       </td>
-                      <td class="col-number">
+                      <td class="col-number px-3.5 py-3 align-middle text-right tabular-nums text-slate-900">
                         {{ entry.debit ? 'Rs ' + entry.debit : '—' }}
                       </td>
-                      <td class="col-number">
+                      <td class="col-number px-3.5 py-3 align-middle text-right tabular-nums text-slate-900">
                         {{ entry.credit ? 'Rs ' + entry.credit : '—' }}
                       </td>
-                      <td class="col-number font-bold balance-cell">
+                      <td class="col-number balance-cell px-3.5 py-3 align-middle text-right font-bold tabular-nums text-slate-900">
                         Rs {{ entry.runningBalance }}
                       </td>
                     </tr>
@@ -206,20 +234,19 @@
         </section>
 
         <!-- Print-only Statement Footer -->
-        <footer class="statement-print-footer">
+        <footer class="statement-print-footer hidden print:flex print:justify-between print:items-end print:mt-12 print:pt-4 print:border-t print:border-slate-300 print:text-[11px] print:text-slate-500">
           <p>This is a computer generated account statement.<br />Please verify and report any discrepancies within 7 days.</p>
-          <div class="signature-box">
+          <div class="signature-box print:border-t print:border-black print:w-[200px] print:text-center print:pt-1 print:text-xs print:text-black">
             <span>Authorized Signature &amp; Stamp</span>
           </div>
         </footer>
       }
       @case ('error') {
-        <p class="error-banner" role="alert">{{ cState.message }}</p>
+        <p class="error-banner rounded-md bg-red-100 p-3 px-3.5 text-xs text-red-800" role="alert">{{ cState.message }}</p>
       }
       @default {
-        <p class="loading-state">Loading customer details...</p>
+        <p class="loading-state text-slate-500 italic p-6">Loading customer details...</p>
       }
     }
   }
 </div>
-

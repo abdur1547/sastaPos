@@ -50,7 +50,7 @@ const EMPTY_ANNEXURE_A: AnnexureAReportData = {
     MatTooltipModule,
   ],
   templateUrl: "./annexure-a.page.html",
-  styleUrl: "./annexure-a.page.css",
+  host: { class: "block max-w-[1400px] mx-auto px-6 pt-4 pb-12" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AnnexureAPage {

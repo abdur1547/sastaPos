@@ -1,15 +1,15 @@
-<div class="report-container">
+<div class="report-container flex flex-col gap-5">
   <!-- Page Header & Actions -->
-  <header class="report-header">
+  <header class="report-header flex flex-wrap items-start justify-between gap-4">
     <div>
-      <p class="section-label">FBR Monthly Return &amp; Reconciliation</p>
-      <h1 class="page-title">Monthly Sales Tax Return Summary &amp; Section 8B</h1>
-      <p class="subtitle">
+      <p class="section-label m-0 mb-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">FBR Monthly Return &amp; Reconciliation</p>
+      <h1 class="page-title m-0 text-[26px] font-extrabold text-slate-900">Monthly Sales Tax Return Summary &amp; Section 8B</h1>
+      <p class="subtitle m-0 mt-1 text-xs text-slate-500">
         Calculates monthly FBR tax challan amount, enforces Section 8B 90% input tax restriction, and isolates cash Further Tax.
       </p>
     </div>
 
-    <div class="export-actions no-print">
+    <div class="export-actions no-print print:hidden flex items-center gap-2.5">
       <!-- Export JSON -->
       <button
         mat-stroked-button
@@ -24,7 +24,7 @@
       <button
         mat-flat-button
         type="button"
-        class="primary-button"
+        class="primary-button !bg-teal-600 !text-white !font-bold"
         (click)="printSummary()"
       >
         <mat-icon>print</mat-icon> Print Return Summary (PDF)
@@ -33,10 +33,10 @@
   </header>
 
   <!-- Filter Card: Month/Year selector -->
-  <section class="filters-card no-print" aria-label="Tax period selector">
-    <div class="period-selector-row">
-      <span class="filter-label">Tax Period (YYYY-MM):</span>
-      <div class="period-controls">
+  <section class="filters-card no-print print:hidden rounded-lg border border-slate-200 bg-white p-3.5 sm:px-4.5" aria-label="Tax period selector">
+    <div class="period-selector-row flex flex-wrap items-center gap-3.5">
+      <span class="filter-label text-xs font-bold uppercase text-slate-500">Tax Period (YYYY-MM):</span>
+      <div class="period-controls flex items-center gap-1.5">
         <button
           mat-icon-button
           type="button"
@@ -47,7 +47,7 @@
         </button>
         <input
           type="month"
-          class="period-input"
+          class="period-input rounded-md border border-slate-300 bg-slate-50 px-3 py-1.5 text-sm font-semibold text-slate-900"
           [value]="selectedPeriod()"
           (change)="onPeriodChange($event)"
           aria-label="Select tax period month"
@@ -62,16 +62,20 @@
         </button>
       </div>
 
-      <div class="category-badge">
-        <span class="badge-label">Taxpayer Category:</span>
+      <div class="category-badge ml-auto flex items-center text-xs">
+        <span class="badge-label mr-1.5 font-semibold text-slate-500">Taxpayer Category:</span>
         <span
-          class="status-pill"
+          class="status-pill rounded-full px-2.5 py-0.5 text-xs font-bold"
           [class.is-company]="summaryData().taxpayerCategory === 'COMPANY'"
+          [class.bg-indigo-100]="summaryData().taxpayerCategory === 'COMPANY'"
+          [class.text-indigo-800]="summaryData().taxpayerCategory === 'COMPANY'"
           [class.is-individual]="summaryData().taxpayerCategory !== 'COMPANY'"
+          [class.bg-amber-100]="summaryData().taxpayerCategory !== 'COMPANY'"
+          [class.text-amber-800]="summaryData().taxpayerCategory !== 'COMPANY'"
         >
           {{ summaryData().taxpayerCategory }}
         </span>
-        <span class="cap-info ml-2">
+        <span class="cap-info ml-2 text-xs font-semibold text-slate-500">
           (Section 8B Cap: {{ summaryData().section8bCapPercentage }}%)
         </span>
       </div>
@@ -79,153 +83,153 @@
   </section>
 
   @if (errorMessage()) {
-    <p class="error-banner" role="alert">{{ errorMessage() }}</p>
+    <p class="error-banner rounded-md border border-red-200 bg-red-50 p-3 px-4 text-xs font-semibold text-red-800" role="alert">{{ errorMessage() }}</p>
   }
 
   <!-- Final FBR Challan Hero Card -->
-  <section class="challan-hero-card" aria-label="Net FBR Challan Payable">
-    <div class="challan-header">
+  <section class="challan-hero-card rounded-xl bg-gradient-to-br from-teal-700 to-teal-800 p-6 sm:p-7 text-white shadow-md print:border-2 print:border-teal-700 print:bg-teal-50 print:text-black" aria-label="Net FBR Challan Payable">
+    <div class="challan-header flex flex-wrap items-center justify-between gap-4">
       <div>
-        <span class="challan-subtitle">Monthly Statutory Settlement</span>
-        <h2 class="challan-title">Final FBR Challan Payable</h2>
-        <p class="challan-formula">Formula: Net Tax (D) + Further Tax (E) - Withheld Tax (F)</p>
+        <span class="challan-subtitle text-[11px] font-extrabold uppercase tracking-widest opacity-85">Monthly Statutory Settlement</span>
+        <h2 class="challan-title my-1 text-2xl font-extrabold">{{ summaryData().taxpayerCategory === 'COMPANY' ? 'Final FBR Challan Payable (Corporate)' : 'Final FBR Challan Payable' }}</h2>
+        <p class="challan-formula m-0 text-xs opacity-85">Formula: Net Tax (D) + Further Tax (E) - Withheld Tax (F)</p>
       </div>
-      <div class="challan-amount-box">
-        <span class="currency">PKR</span>
-        <span class="amount">{{ summaryData().netPayableToFBR }}</span>
+      <div class="challan-amount-box flex items-baseline gap-2 rounded-lg border border-white/25 bg-white/12 px-5 py-2.5 print:border-teal-700 print:bg-white print:text-teal-700">
+        <span class="currency text-base font-bold opacity-85">PKR</span>
+        <span class="amount text-3xl font-black tracking-tight">{{ summaryData().netPayableToFBR }}</span>
       </div>
     </div>
   </section>
 
   <!-- Interactive Tax Calculation Dashboard -->
-  <section class="calculation-grid" aria-label="Step-by-step tax computation">
+  <section class="calculation-grid grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-4" aria-label="Step-by-step tax computation">
     <!-- Step 1: Total Output Tax (A) -->
-    <div class="calc-card">
-      <div class="step-badge">Component A</div>
-      <h3 class="calc-card-title">Total Output Tax</h3>
-      <p class="calc-desc">Sales tax collected on supplies to registered &amp; unregistered persons</p>
-      <div class="calc-value text-teal">Rs {{ summaryData().totalOutputTax }}</div>
-      <div class="calc-footer">From Sales Register (Annexure C)</div>
+    <div class="calc-card relative flex flex-col rounded-lg border border-slate-200 bg-white p-4.5 sm:px-5 shadow-xs">
+      <div class="step-badge mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Component A</div>
+      <h3 class="calc-card-title m-0 mb-1.5 text-[15px] font-bold text-slate-900">Total Output Tax</h3>
+      <p class="calc-desc m-0 mb-3.5 min-h-[34px] text-xs leading-relaxed text-slate-500">Sales tax collected on supplies to registered &amp; unregistered persons</p>
+      <div class="calc-value text-teal mb-2 mt-auto text-[22px] font-extrabold text-teal-700">Rs {{ summaryData().totalOutputTax }}</div>
+      <div class="calc-footer border-t border-dashed border-slate-200 pt-2 text-[11px] text-slate-500">From Sales Register (Annexure C)</div>
     </div>
 
     <!-- Step 2: Total Eligible Input Tax (B) -->
-    <div class="calc-card">
-      <div class="step-badge">Component B</div>
-      <h3 class="calc-card-title">Total Eligible Input Tax</h3>
-      <p class="calc-desc">Input tax paid on purchases from registered suppliers via banking channels</p>
-      <div class="calc-value text-blue">Rs {{ summaryData().totalEligibleInputTax }}</div>
-      <div class="calc-footer">From Purchase Register (Annexure A)</div>
+    <div class="calc-card relative flex flex-col rounded-lg border border-slate-200 bg-white p-4.5 sm:px-5 shadow-xs">
+      <div class="step-badge mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Component B</div>
+      <h3 class="calc-card-title m-0 mb-1.5 text-[15px] font-bold text-slate-900">Total Eligible Input Tax</h3>
+      <p class="calc-desc m-0 mb-3.5 min-h-[34px] text-xs leading-relaxed text-slate-500">Input tax paid on purchases from registered suppliers via banking channels</p>
+      <div class="calc-value text-blue mb-2 mt-auto text-[22px] font-extrabold text-blue-700">Rs {{ summaryData().totalEligibleInputTax }}</div>
+      <div class="calc-footer border-t border-dashed border-slate-200 pt-2 text-[11px] text-slate-500">From Purchase Register (Annexure A)</div>
     </div>
 
     <!-- Step 3: Section 8B Restriction (C) -->
-    <div class="calc-card is-prominent">
-      <div class="step-badge">Section 8B Cap (C)</div>
-      <h3 class="calc-card-title">Max Allowable Input Tax</h3>
-      <p class="calc-desc">
+    <div class="calc-card is-prominent relative flex flex-col rounded-lg border border-teal-200 bg-teal-50/50 p-4.5 sm:px-5 shadow-xs">
+      <div class="step-badge mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Section 8B Cap (C)</div>
+      <h3 class="calc-card-title m-0 mb-1.5 text-[15px] font-bold text-slate-900">Max Allowable Input Tax</h3>
+      <p class="calc-desc m-0 mb-3.5 min-h-[34px] text-xs leading-relaxed text-slate-500">
         @if (summaryData().taxpayerCategory === 'COMPANY') {
           Corporate entity: 100% input adjustment allowed.
         } @else {
           Non-corporate (Individual/AOP): restricted to min(B, 90% of A).
         }
       </p>
-      <div class="calc-value">Rs {{ summaryData().maxAllowableInputTax }}</div>
-      <div class="calc-footer">
+      <div class="calc-value mb-2 mt-auto text-[22px] font-extrabold text-slate-900">Rs {{ summaryData().maxAllowableInputTax }}</div>
+      <div class="calc-footer border-t border-dashed border-slate-200 pt-2 text-[11px] text-slate-500">
         Carried-forward Credit:
         <span class="font-bold text-amber-600">Rs {{ summaryData().inputTaxCarriedForward }}</span>
       </div>
     </div>
 
     <!-- Step 4: Net Sales Tax Payable (D) -->
-    <div class="calc-card">
-      <div class="step-badge">Component D</div>
-      <h3 class="calc-card-title">Net Sales Tax Payable</h3>
-      <p class="calc-desc">Output Tax (A) minus Allowable Input Tax (C), minimum Rs 0.00</p>
-      <div class="calc-value">Rs {{ summaryData().netSalesTaxPayable }}</div>
-      <div class="calc-footer">max(0.00, A - C)</div>
+    <div class="calc-card relative flex flex-col rounded-lg border border-slate-200 bg-white p-4.5 sm:px-5 shadow-xs">
+      <div class="step-badge mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Component D</div>
+      <h3 class="calc-card-title m-0 mb-1.5 text-[15px] font-bold text-slate-900">Net Sales Tax Payable</h3>
+      <p class="calc-desc m-0 mb-3.5 min-h-[34px] text-xs leading-relaxed text-slate-500">Output Tax (A) minus Allowable Input Tax (C), minimum Rs 0.00</p>
+      <div class="calc-value mb-2 mt-auto text-[22px] font-extrabold text-slate-900">Rs {{ summaryData().netSalesTaxPayable }}</div>
+      <div class="calc-footer border-t border-dashed border-slate-200 pt-2 text-[11px] text-slate-500">max(0.00, A - C)</div>
     </div>
 
     <!-- Step 5: Further Tax (E) -->
-    <div class="calc-card is-warning">
-      <div class="step-badge">Component E</div>
-      <h3 class="calc-card-title">Further Tax Payable</h3>
-      <p class="calc-desc">4% Further Tax under Section 3(1A) collected from unregistered buyers</p>
-      <div class="calc-value text-amber">Rs {{ summaryData().furtherTaxPayable }}</div>
-      <div class="calc-footer font-semibold">100% Cash to FBR (Non-adjustable)</div>
+    <div class="calc-card is-warning relative flex flex-col rounded-lg border border-amber-200 bg-amber-50/50 p-4.5 sm:px-5 shadow-xs">
+      <div class="step-badge mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Component E</div>
+      <h3 class="calc-card-title m-0 mb-1.5 text-[15px] font-bold text-slate-900">Further Tax Payable</h3>
+      <p class="calc-desc m-0 mb-3.5 min-h-[34px] text-xs leading-relaxed text-slate-500">4% Further Tax under Section 3(1A) collected from unregistered buyers</p>
+      <div class="calc-value text-amber mb-2 mt-auto text-[22px] font-extrabold text-amber-700">Rs {{ summaryData().furtherTaxPayable }}</div>
+      <div class="calc-footer border-t border-dashed border-slate-200 pt-2 text-[11px] font-semibold text-slate-600">100% Cash to FBR (Non-adjustable)</div>
     </div>
 
     <!-- Step 6: Sales Tax Withheld by Buyers (F) -->
-    <div class="calc-card">
-      <div class="step-badge">Component F</div>
-      <h3 class="calc-card-title">Sales Tax Withheld by Buyers</h3>
-      <p class="calc-desc">Deductions made at source by registered withholding buyers (11th Schedule)</p>
-      <div class="calc-value text-indigo">Rs {{ summaryData().salesTaxWithheldByBuyers }}</div>
-      <div class="calc-footer">Adjustable credit against challan</div>
+    <div class="calc-card relative flex flex-col rounded-lg border border-slate-200 bg-white p-4.5 sm:px-5 shadow-xs">
+      <div class="step-badge mb-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Component F</div>
+      <h3 class="calc-card-title m-0 mb-1.5 text-[15px] font-bold text-slate-900">Sales Tax Withheld by Buyers</h3>
+      <p class="calc-desc m-0 mb-3.5 min-h-[34px] text-xs leading-relaxed text-slate-500">Deductions made at source by registered withholding buyers (11th Schedule)</p>
+      <div class="calc-value text-indigo mb-2 mt-auto text-[22px] font-extrabold text-indigo-700">Rs {{ summaryData().salesTaxWithheldByBuyers }}</div>
+      <div class="calc-footer border-t border-dashed border-slate-200 pt-2 text-[11px] text-slate-500">Adjustable credit against challan</div>
     </div>
   </section>
 
   <!-- Statutory Compliance Details Table -->
-  <section class="details-section" aria-label="Reconciliation summary breakdown">
-    <h3 class="details-header">Monthly Reconciliation Breakdown</h3>
-    <div class="table-shell">
-      <table class="report-table" aria-label="Reconciliation summary table">
+  <section class="details-section mt-2.5 flex flex-col gap-2.5" aria-label="Reconciliation summary breakdown">
+    <h3 class="details-header m-0 text-[17px] font-extrabold text-slate-900">Monthly Reconciliation Breakdown</h3>
+    <div class="table-shell overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xs">
+      <table class="report-table w-full border-collapse text-left text-[13px]" aria-label="Reconciliation summary table">
         <thead>
-          <tr>
-            <th>Statutory Line Item</th>
-            <th>Legal Reference</th>
-            <th>Adjustment Nature</th>
-            <th class="col-number">Amount (PKR)</th>
+          <tr class="border-b border-slate-200 bg-slate-50">
+            <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Statutory Line Item</th>
+            <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Legal Reference</th>
+            <th class="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Adjustment Nature</th>
+            <th class="col-number px-4 py-3 text-right text-[11px] font-bold uppercase tracking-wider tabular-nums text-slate-500">Amount (PKR)</th>
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td class="font-medium">Total Output Tax on Supplies (A)</td>
-            <td>Sales Tax Act 1990 s. 3</td>
-            <td>Tax liability on domestic supplies</td>
-            <td class="col-number font-semibold">Rs {{ summaryData().totalOutputTax }}</td>
+          <tr class="border-b border-slate-100">
+            <td class="px-4 py-3 font-medium text-slate-900">Total Output Tax on Supplies (A)</td>
+            <td class="px-4 py-3 text-slate-700">Sales Tax Act 1990 s. 3</td>
+            <td class="px-4 py-3 text-slate-700">Tax liability on domestic supplies</td>
+            <td class="col-number px-4 py-3 text-right font-semibold tabular-nums text-slate-900">Rs {{ summaryData().totalOutputTax }}</td>
           </tr>
-          <tr>
-            <td class="font-medium">Total Eligible Input Tax on Purchases (B)</td>
-            <td>Sales Tax Act 1990 s. 7 &amp; s. 73</td>
-            <td>Admissible input tax claim</td>
-            <td class="col-number font-semibold">Rs {{ summaryData().totalEligibleInputTax }}</td>
+          <tr class="border-b border-slate-100">
+            <td class="px-4 py-3 font-medium text-slate-900">Total Eligible Input Tax on Purchases (B)</td>
+            <td class="px-4 py-3 text-slate-700">Sales Tax Act 1990 s. 7 &amp; s. 73</td>
+            <td class="px-4 py-3 text-slate-700">Admissible input tax claim</td>
+            <td class="col-number px-4 py-3 text-right font-semibold tabular-nums text-slate-900">Rs {{ summaryData().totalEligibleInputTax }}</td>
           </tr>
-          <tr>
-            <td class="font-medium">Section 8B Input Tax Adjustment Allowed (C)</td>
-            <td>Sales Tax Act 1990 s. 8B</td>
-            <td>
+          <tr class="border-b border-slate-100">
+            <td class="px-4 py-3 font-medium text-slate-900">Section 8B Input Tax Adjustment Allowed (C)</td>
+            <td class="px-4 py-3 text-slate-700">Sales Tax Act 1990 s. 8B</td>
+            <td class="px-4 py-3 text-slate-700">
               {{ summaryData().section8bCapPercentage }}% Cap ({{ summaryData().taxpayerCategory }})
             </td>
-            <td class="col-number font-semibold text-teal-700">Rs {{ summaryData().maxAllowableInputTax }}</td>
+            <td class="col-number px-4 py-3 text-right font-semibold tabular-nums text-teal-700">Rs {{ summaryData().maxAllowableInputTax }}</td>
           </tr>
-          <tr>
-            <td class="font-medium">Input Tax Carried Forward to Next Month</td>
-            <td>Sales Tax Act 1990 s. 8B(1)</td>
-            <td>Unadjusted balance preserved for future claim</td>
-            <td class="col-number font-bold text-amber-700">Rs {{ summaryData().inputTaxCarriedForward }}</td>
+          <tr class="border-b border-slate-100">
+            <td class="px-4 py-3 font-medium text-slate-900">Input Tax Carried Forward to Next Month</td>
+            <td class="px-4 py-3 text-slate-700">Sales Tax Act 1990 s. 8B(1)</td>
+            <td class="px-4 py-3 text-slate-700">Unadjusted balance preserved for future claim</td>
+            <td class="col-number px-4 py-3 text-right font-bold tabular-nums text-amber-700">Rs {{ summaryData().inputTaxCarriedForward }}</td>
           </tr>
-          <tr>
-            <td class="font-medium">Net Sales Tax Payable (D = A - C)</td>
-            <td>Net principal liability</td>
-            <td>Standard sales tax liability payable</td>
-            <td class="col-number font-semibold">Rs {{ summaryData().netSalesTaxPayable }}</td>
+          <tr class="border-b border-slate-100">
+            <td class="px-4 py-3 font-medium text-slate-900">Net Sales Tax Payable (D = A - C)</td>
+            <td class="px-4 py-3 text-slate-700">Net principal liability</td>
+            <td class="px-4 py-3 text-slate-700">Standard sales tax liability payable</td>
+            <td class="col-number px-4 py-3 text-right font-semibold tabular-nums text-slate-900">Rs {{ summaryData().netSalesTaxPayable }}</td>
           </tr>
-          <tr>
-            <td class="font-medium">Further Tax on Unregistered Supplies (E)</td>
-            <td>Sales Tax Act 1990 s. 3(1A)</td>
-            <td class="text-amber-800 font-medium">100% Cash payment mandatory (non-adjustable)</td>
-            <td class="col-number font-semibold text-amber-700">+ Rs {{ summaryData().furtherTaxPayable }}</td>
+          <tr class="border-b border-slate-100">
+            <td class="px-4 py-3 font-medium text-slate-900">Further Tax on Unregistered Supplies (E)</td>
+            <td class="px-4 py-3 text-slate-700">Sales Tax Act 1990 s. 3(1A)</td>
+            <td class="px-4 py-3 font-medium text-amber-800">100% Cash payment mandatory (non-adjustable)</td>
+            <td class="col-number px-4 py-3 text-right font-semibold tabular-nums text-amber-700">+ Rs {{ summaryData().furtherTaxPayable }}</td>
           </tr>
-          <tr>
-            <td class="font-medium">Sales Tax Deducted by Withholding Buyers (F)</td>
-            <td>Sales Tax Act 1990 11th Schedule</td>
-            <td>Withheld credit deducted from net payable</td>
-            <td class="col-number font-semibold text-indigo-700">- Rs {{ summaryData().salesTaxWithheldByBuyers }}</td>
+          <tr class="border-b border-slate-100">
+            <td class="px-4 py-3 font-medium text-slate-900">Sales Tax Deducted by Withholding Buyers (F)</td>
+            <td class="px-4 py-3 text-slate-700">Sales Tax Act 1990 11th Schedule</td>
+            <td class="px-4 py-3 text-slate-700">Withheld credit deducted from net payable</td>
+            <td class="col-number px-4 py-3 text-right font-semibold tabular-nums text-indigo-700">- Rs {{ summaryData().salesTaxWithheldByBuyers }}</td>
           </tr>
-          <tr class="challan-total-row">
-            <td class="font-bold text-base">Net Payable to FBR (Challan Amount = D + E - F)</td>
-            <td class="font-bold">Official FBR e-Challan</td>
-            <td class="font-bold">Total bank payment required for monthly return</td>
-            <td class="col-number font-extrabold text-lg text-emerald-800">
+          <tr class="challan-total-row bg-emerald-50">
+            <td class="px-4 py-3 text-base font-bold text-slate-900 border-t-2 border-emerald-300">Net Payable to FBR (Challan Amount = D + E - F)</td>
+            <td class="px-4 py-3 font-bold text-slate-900 border-t-2 border-emerald-300">Official FBR e-Challan</td>
+            <td class="px-4 py-3 font-bold text-slate-900 border-t-2 border-emerald-300">Total bank payment required for monthly return</td>
+            <td class="col-number px-4 py-3 text-right text-lg font-extrabold tabular-nums text-emerald-800 border-t-2 border-emerald-300">
               Rs {{ summaryData().netPayableToFBR }}
             </td>
           </tr>
@@ -234,4 +238,3 @@
     </div>
   </section>
 </div>
-

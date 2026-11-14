@@ -1,15 +1,15 @@
-<header class="page-heading">
-  <div class="heading-row">
+<header class="page-heading mb-1">
+  <div class="heading-row flex flex-wrap items-start justify-between gap-4">
     <div>
-      <p class="section-label">Inventory &amp; Valuation Reports</p>
-      <h1>
+      <p class="section-label m-0 mb-0.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Inventory &amp; Valuation Reports</p>
+      <h1 class="m-0 mb-1 text-2xl font-extrabold text-slate-900">
         @if (activeView() === "ledger") {
           Inventory Movement &amp; Valuation Report
         } @else {
           Stocktake &amp; Cost Adjustment Audit Report
         }
       </h1>
-      <p class="subtitle">
+      <p class="subtitle m-0 max-w-[720px] text-xs text-slate-500">
         @if (activeView() === "ledger") {
           Complete stock ledger tracking physical stock changes and monetary carrying value changes.
         } @else {
@@ -18,20 +18,20 @@
       </p>
     </div>
 
-    <div class="heading-actions">
+    <div class="heading-actions flex flex-wrap items-center gap-2.5">
       <!-- Segmented View Switcher -->
       <mat-button-toggle-group
         [value]="activeView()"
         (change)="setView($event.value)"
         aria-label="Select inventory view mode"
-        class="view-toggle"
+        class="view-toggle rounded-lg border border-slate-200 bg-slate-100"
         hideSingleSelectionIndicator
       >
-        <mat-button-toggle value="ledger">
-          <mat-icon>warehouse</mat-icon> Movement Ledger
+        <mat-button-toggle value="ledger" class="!text-xs !font-semibold">
+          <mat-icon class="!mr-1 !h-[18px] !w-[18px] !text-[18px] align-text-bottom">warehouse</mat-icon> Movement Ledger
         </mat-button-toggle>
-        <mat-button-toggle value="audit">
-          <mat-icon>fact_check</mat-icon> Stocktake &amp; Write-Offs
+        <mat-button-toggle value="audit" class="!text-xs !font-semibold">
+          <mat-icon class="!mr-1 !h-[18px] !w-[18px] !text-[18px] align-text-bottom">fact_check</mat-icon> Stocktake &amp; Write-Offs
         </mat-button-toggle>
       </mat-button-toggle-group>
 
@@ -129,8 +129,8 @@
     (selectMovement)="openDetail($event)"
   />
 
-  <footer class="footer">
-    <span class="result-count">
+  <footer class="footer flex flex-wrap items-center justify-between gap-3 pt-2">
+    <span class="result-count text-xs font-semibold text-slate-500">
       {{ total() }} movement{{ total() === 1 ? "" : "s" }}
     </span>
     <mat-paginator
@@ -148,50 +148,55 @@
 <!-- VIEW 2: STOCKTAKE & WRITE-OFFS AUDIT -->
 @if (activeView() === "audit") {
   <!-- Metric Cards Summary -->
-  <section class="metric-strip" aria-label="Stocktake and Adjustment Summary Totals">
-    <div class="metric-card is-primary">
-      <span class="metric-label">Total Adjustments</span>
-      <span class="metric-value">{{ auditSummary().totalCount }}</span>
-      <span class="metric-hint">Manual audit transactions</span>
+  <section class="metric-strip grid w-full grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3" aria-label="Stocktake and Adjustment Summary Totals">
+    <div class="metric-card is-primary grid gap-0.5 rounded-lg border border-slate-200 border-l-4 border-l-teal-700 bg-white px-4 py-3">
+      <span class="metric-label text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Total Adjustments</span>
+      <span class="metric-value text-[20px] font-extrabold tabular-nums text-slate-900">{{ auditSummary().totalCount }}</span>
+      <span class="metric-hint text-xs text-slate-500">Manual audit transactions</span>
     </div>
 
-    <div class="metric-card is-writeoff">
+    <div class="metric-card is-writeoff grid gap-0.5 rounded-lg border border-slate-200 border-l-4 border-l-red-600 bg-red-50 px-4 py-3">
       <div class="flex items-center justify-between">
-        <span class="metric-label">Inventory Write-Offs</span>
-        <span class="writeoff-badge">Losses</span>
+        <span class="metric-label text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Inventory Write-Offs</span>
+        <span class="writeoff-badge inline-block rounded bg-red-200 px-1.5 py-0.5 text-[11px] font-extrabold text-red-700">Losses</span>
       </div>
-      <span class="metric-value text-danger">Rs {{ auditSummary().totalWriteOffAmount }}</span>
-      <span class="metric-hint">
+      <span class="metric-value text-danger text-[20px] font-extrabold tabular-nums text-red-600">Rs {{ auditSummary().totalWriteOffAmount }}</span>
+      <span class="metric-hint text-xs text-slate-500">
         {{ auditSummary().writeOffCount }} transaction(s) (damage, loss, shrinkage)
       </span>
     </div>
 
-    <div class="metric-card is-addition">
-      <span class="metric-label">Stock Additions</span>
-      <span class="metric-value text-success">Rs {{ auditSummary().totalAdditionAmount }}</span>
-      <span class="metric-hint">{{ auditSummary().additionCount }} addition(s) (opening / surplus)</span>
+    <div class="metric-card is-addition grid gap-0.5 rounded-lg border border-slate-200 border-l-4 border-l-green-600 bg-white px-4 py-3">
+      <span class="metric-label text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Stock Additions</span>
+      <span class="metric-value text-success text-[20px] font-extrabold tabular-nums text-green-600">Rs {{ auditSummary().totalAdditionAmount }}</span>
+      <span class="metric-hint text-xs text-slate-500">{{ auditSummary().additionCount }} addition(s) (opening / surplus)</span>
     </div>
 
-    <div class="metric-card is-net">
-      <span class="metric-label">Net Valuation Impact</span>
-      <span class="metric-value" [class.text-danger]="auditSummary().netAdjustedAmount?.startsWith('-')">
+    <div class="metric-card is-net grid gap-0.5 rounded-lg border border-slate-200 border-l-4 border-l-blue-500 bg-white px-4 py-3">
+      <span class="metric-label text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Net Valuation Impact</span>
+      <span
+        class="metric-value text-[20px] font-extrabold tabular-nums"
+        [class.text-danger]="auditSummary().netAdjustedAmount?.startsWith('-')"
+        [class.text-red-600]="auditSummary().netAdjustedAmount?.startsWith('-')"
+        [class.text-slate-900]="!auditSummary().netAdjustedAmount?.startsWith('-')"
+      >
         Rs {{ auditSummary().netAdjustedAmount }}
       </span>
-      <span class="metric-hint">Net carrying value change</span>
+      <span class="metric-hint text-xs text-slate-500">Net carrying value change</span>
     </div>
 
     @for (u of auditSummary().quantitiesByUnit; track u.unitId) {
-      <div class="metric-card">
-        <span class="metric-label">Adjusted ({{ u.unitCode }})</span>
-        <span class="metric-value">{{ u.netQuantity }}</span>
-        <span class="metric-hint">+{{ u.quantityIn }} in / -{{ u.quantityOut }} out</span>
+      <div class="metric-card grid gap-0.5 rounded-lg border border-slate-200 border-l-4 border-l-slate-200 bg-white px-4 py-3">
+        <span class="metric-label text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Adjusted ({{ u.unitCode }})</span>
+        <span class="metric-value text-[20px] font-extrabold tabular-nums text-slate-900">{{ u.netQuantity }}</span>
+        <span class="metric-hint text-xs text-slate-500">+{{ u.quantityIn }} in / -{{ u.quantityOut }} out</span>
       </div>
     }
   </section>
 
   <!-- Filter Section -->
-  <div class="filters-box">
-    <div class="filters-row">
+  <div class="filters-box grid gap-3 rounded-lg border border-slate-200 bg-white p-4">
+    <div class="filters-row flex flex-wrap items-center gap-3">
       <mat-form-field appearance="outline" class="flex-1 min-w-[240px]" subscriptSizing="dynamic">
         <mat-label>Search adjustments &amp; notes</mat-label>
         <mat-icon matPrefix>search</mat-icon>
@@ -216,7 +221,7 @@
       </mat-button-toggle-group>
     </div>
 
-    <div class="filters-row">
+    <div class="filters-row flex flex-wrap items-center gap-3">
       <mat-form-field appearance="outline" class="w-[180px]" subscriptSizing="dynamic">
         <mat-label>Period</mat-label>
         <mat-icon matPrefix>calendar_month</mat-icon>
@@ -280,89 +285,109 @@
   </div>
 
   @if (auditError()) {
-    <p class="text-danger p-2" role="alert">{{ auditError() }}</p>
+    <p class="text-danger p-2 text-red-600 font-semibold" role="alert">{{ auditError() }}</p>
   }
 
   <!-- Audit Table -->
   <app-table-shell [loading]="auditLoading()" ariaLabel="Stocktake & Cost Adjustment Audit Table">
-    <table class="audit-table">
+    <table class="audit-table w-full border-collapse bg-white text-[13px]">
       <thead>
-        <tr>
-          <th>Posting Time</th>
-          <th>Product</th>
-          <th>Reason</th>
-          <th>Type</th>
-          <th class="col-number">Qty Adjusted</th>
-          <th class="col-number">Stock Before &rarr; After</th>
-          <th class="col-number">Carrying Unit Cost</th>
-          <th class="col-number">Value Impact</th>
-          <th class="col-number">Write-Off Amount</th>
-          <th>Reason Notes / Description</th>
-          <th>Staff / Actor</th>
+        <tr class="border-b-2 border-slate-200 bg-slate-50">
+          <th class="whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase text-slate-500">Posting Time</th>
+          <th class="whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase text-slate-500">Product</th>
+          <th class="whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase text-slate-500">Reason</th>
+          <th class="whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase text-slate-500">Type</th>
+          <th class="col-number whitespace-nowrap px-3 py-2.5 text-right text-[11px] font-bold uppercase tabular-nums text-slate-500">Qty Adjusted</th>
+          <th class="col-number whitespace-nowrap px-3 py-2.5 text-right text-[11px] font-bold uppercase tabular-nums text-slate-500">Stock Before &rarr; After</th>
+          <th class="col-number whitespace-nowrap px-3 py-2.5 text-right text-[11px] font-bold uppercase tabular-nums text-slate-500">Carrying Unit Cost</th>
+          <th class="col-number whitespace-nowrap px-3 py-2.5 text-right text-[11px] font-bold uppercase tabular-nums text-slate-500">Value Impact</th>
+          <th class="col-number whitespace-nowrap px-3 py-2.5 text-right text-[11px] font-bold uppercase tabular-nums text-slate-500">Write-Off Amount</th>
+          <th class="whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase text-slate-500">Reason Notes / Description</th>
+          <th class="whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-bold uppercase text-slate-500">Staff / Actor</th>
         </tr>
       </thead>
       <tbody>
         @for (item of auditItems(); track item.id) {
-          <tr>
-            <td>
-              <div class="font-bold">{{ item.occurredAt | date: "mediumDate" }}</div>
+          <tr class="hover:bg-slate-50">
+            <td class="border-b border-slate-200 px-3 py-2.5 align-middle">
+              <div class="font-bold text-slate-900">{{ item.occurredAt | date: "mediumDate" }}</div>
               <div class="text-xs text-slate-500">{{ item.occurredAt | date: "shortTime" }}</div>
             </td>
-            <td>
-              <div class="font-bold">{{ item.productName }}</div>
+            <td class="border-b border-slate-200 px-3 py-2.5 align-middle">
+              <div class="font-bold text-slate-900">{{ item.productName }}</div>
               <div class="text-xs text-slate-500">
                 {{ item.productSku ?? item.productBarcode ?? "" }}
               </div>
             </td>
-            <td>
+            <td class="border-b border-slate-200 px-3 py-2.5 align-middle">
               <span
-                class="badge"
+                class="badge inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider whitespace-nowrap"
                 [class.badge-damage]="item.reason === 'DAMAGE'"
+                [class.bg-red-100]="item.reason === 'DAMAGE'"
+                [class.text-red-700]="item.reason === 'DAMAGE'"
                 [class.badge-loss]="item.reason === 'LOSS'"
+                [class.bg-orange-100]="item.reason === 'LOSS'"
+                [class.text-orange-700]="item.reason === 'LOSS'"
                 [class.badge-stocktake]="item.reason === 'STOCKTAKE'"
+                [class.bg-blue-100]="item.reason === 'STOCKTAKE'"
+                [class.text-blue-700]="item.reason === 'STOCKTAKE'"
                 [class.badge-opening]="item.reason === 'OPENING_STOCK'"
+                [class.bg-teal-100]="item.reason === 'OPENING_STOCK'"
+                [class.text-teal-800]="item.reason === 'OPENING_STOCK'"
                 [class.badge-other]="item.reason === 'OTHER'"
+                [class.bg-slate-100]="item.reason === 'OTHER'"
+                [class.text-slate-600]="item.reason === 'OTHER'"
               >
                 {{ item.reasonLabel }}
               </span>
             </td>
-            <td>
+            <td class="border-b border-slate-200 px-3 py-2.5 align-middle">
               <span class="text-xs font-bold uppercase tracking-wider text-slate-600">
                 {{ item.type === "ADJUSTMENT_OUT" ? "Outbound (-)" : "Inbound (+)" }}
               </span>
             </td>
-            <td class="col-number font-bold">
-              <span [class.val-negative]="item.type === 'ADJUSTMENT_OUT'" [class.val-positive]="item.type !== 'ADJUSTMENT_OUT'">
+            <td class="col-number border-b border-slate-200 px-3 py-2.5 align-middle text-right font-bold tabular-nums">
+              <span
+                [class.val-negative]="item.type === 'ADJUSTMENT_OUT'"
+                [class.text-red-600]="item.type === 'ADJUSTMENT_OUT'"
+                [class.val-positive]="item.type !== 'ADJUSTMENT_OUT'"
+                [class.text-green-600]="item.type !== 'ADJUSTMENT_OUT'"
+              >
                 {{ item.type === "ADJUSTMENT_OUT" ? "-" : "+" }}{{ item.quantity }} {{ item.unitCode }}
               </span>
             </td>
-            <td class="col-number">
+            <td class="col-number border-b border-slate-200 px-3 py-2.5 align-middle text-right tabular-nums">
               <span class="text-slate-500">{{ item.quantityBefore }}</span> &rarr;
-              <span class="font-bold">{{ item.quantityAfter }} {{ item.unitCode }}</span>
+              <span class="font-bold text-slate-900">{{ item.quantityAfter }} {{ item.unitCode }}</span>
             </td>
-            <td class="col-number">
+            <td class="col-number border-b border-slate-200 px-3 py-2.5 align-middle text-right tabular-nums text-slate-700">
               {{ item.unitCost ? "Rs " + item.unitCost : "UNKNOWN" }}
             </td>
-            <td class="col-number font-bold">
+            <td class="col-number border-b border-slate-200 px-3 py-2.5 align-middle text-right font-bold tabular-nums">
               @if (item.valueChange) {
-                <span [class.val-negative]="item.valueChange?.startsWith('-')" [class.val-positive]="!item.valueChange?.startsWith('-')">
+                <span
+                  [class.val-negative]="item.valueChange?.startsWith('-')"
+                  [class.text-red-600]="item.valueChange?.startsWith('-')"
+                  [class.val-positive]="!item.valueChange?.startsWith('-')"
+                  [class.text-green-600]="!item.valueChange?.startsWith('-')"
+                >
                   {{ item.valueChange?.startsWith("-") ? "-Rs " + item.valueChange.slice(1) : "+Rs " + item.valueChange }}
                 </span>
               } @else {
                 <span class="text-slate-400">—</span>
               }
             </td>
-            <td class="col-number">
+            <td class="col-number border-b border-slate-200 px-3 py-2.5 align-middle text-right tabular-nums">
               @if (item.isWriteOff) {
-                <span class="writeoff-tag">Rs {{ item.writeOffAmount }}</span>
+                <span class="writeoff-tag inline-block rounded bg-red-100 px-1.5 py-0.5 text-[11px] font-extrabold text-red-600">Rs {{ item.writeOffAmount }}</span>
               } @else {
                 <span class="text-slate-400">—</span>
               }
             </td>
-            <td class="max-w-[280px] truncate" [title]="item.description">
+            <td class="border-b border-slate-200 px-3 py-2.5 align-middle max-w-[280px] truncate text-slate-700" [title]="item.description">
               {{ item.description || "—" }}
             </td>
-            <td>
+            <td class="border-b border-slate-200 px-3 py-2.5 align-middle text-slate-700">
               {{ item.staffName || "—" }}
             </td>
           </tr>
@@ -370,9 +395,9 @@
           @if (!auditLoading()) {
             <tr>
               <td colspan="11">
-                <div class="empty-state">
-                  <mat-icon>fact_check</mat-icon>
-                  <div class="font-bold text-base">No manual adjustments match current filters</div>
+                <div class="empty-state p-12 text-center text-slate-500">
+                  <mat-icon class="!h-12 !w-12 !text-[48px] text-slate-400 mb-2">fact_check</mat-icon>
+                  <div class="font-bold text-base text-slate-800">No manual adjustments match current filters</div>
                   <div class="text-xs text-slate-500 mt-1">
                     Adjust date range or reason filters to view historical stocktake and write-off records.
                   </div>
@@ -385,8 +410,8 @@
     </table>
   </app-table-shell>
 
-  <footer class="footer">
-    <span class="result-count">
+  <footer class="footer flex flex-wrap items-center justify-between gap-3 pt-2">
+    <span class="result-count text-xs font-semibold text-slate-500">
       {{ auditTotal() }} adjustment{{ auditTotal() === 1 ? "" : "s" }}
     </span>
     <mat-paginator

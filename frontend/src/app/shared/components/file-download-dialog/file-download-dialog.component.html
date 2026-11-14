@@ -1,41 +1,45 @@
-<div class="dialog-container">
-  <div class="header">
-    <div class="icon-circle">
-      <mat-icon class="success-icon">check_circle</mat-icon>
+<div class="dialog-container p-4 pt-2">
+  <div class="header flex items-center gap-4 px-6 pb-3">
+    <div class="icon-circle flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+      <mat-icon class="success-icon !h-7 !w-7 !text-[28px]">check_circle</mat-icon>
     </div>
     <div>
-      <h2 mat-dialog-title class="dialog-title">File Saved Successfully</h2>
-      <p class="dialog-subtitle">Your report is ready on your local drive</p>
+      <h2 mat-dialog-title class="dialog-title !m-0 text-lg font-bold text-slate-900">File Saved Successfully</h2>
+      <p class="dialog-subtitle !m-0 mt-0.5 text-xs text-slate-500">Your report is ready on your local drive</p>
     </div>
   </div>
 
-  <mat-dialog-content class="dialog-content">
-    <div class="file-card">
-      <div class="file-name-row">
-        <mat-icon class="file-icon">description</mat-icon>
+  <mat-dialog-content class="dialog-content !px-6 !py-2 !pb-4">
+    <div class="file-card flex flex-col gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+      <div class="file-name-row flex items-center gap-2 text-sm font-semibold text-slate-800">
+        <mat-icon class="file-icon !h-5 !w-5 !text-[20px] text-teal-600">description</mat-icon>
         <span class="file-name">{{ data.fileName }}</span>
       </div>
 
-      <div class="path-box">
-        <span class="path-label">Saved to:</span>
-        <code class="path-value">{{ data.filePath }}</code>
+      <div class="path-box flex flex-col gap-1">
+        <span class="path-label text-[11px] font-semibold uppercase tracking-wider text-slate-400">Saved to:</span>
+        <code class="path-value block select-all break-all rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900">{{ data.filePath }}</code>
       </div>
 
       @if (!canOpen) {
-        <p class="web-hint">
+        <p class="web-hint m-0 text-xs italic text-slate-500">
           Saved via browser downloads. Check your browser's download manager.
         </p>
       }
     </div>
   </mat-dialog-content>
 
-  <mat-dialog-actions align="end" class="dialog-actions">
+  <mat-dialog-actions align="end" class="dialog-actions !flex !justify-end !gap-3 !px-6 !py-3 !pb-2">
     <button mat-stroked-button type="button" (click)="close()">Close</button>
     @if (canOpen) {
-      <button mat-flat-button color="primary" type="button" class="open-btn" (click)="openFolder()">
-        <mat-icon>folder_open</mat-icon> Open Folder
+      <button
+        mat-flat-button
+        type="button"
+        class="open-btn primary-button !bg-teal-600 !text-white inline-flex items-center gap-1"
+        (click)="openFolder()"
+      >
+        <mat-icon class="!mr-1">folder_open</mat-icon> Open Folder
       </button>
     }
   </mat-dialog-actions>
 </div>
-

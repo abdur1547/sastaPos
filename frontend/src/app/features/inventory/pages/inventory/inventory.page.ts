@@ -96,7 +96,6 @@ const EMPTY_PAGE: InventoryPageModel = { items: [], total: 0 };
     InventoryTableComponent,
   ],
   templateUrl: "./inventory.page.html",
-  styleUrl: "./inventory.page.css",
   host: { class: "flex flex-col gap-4 w-full max-w-full min-w-0 box-border" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
