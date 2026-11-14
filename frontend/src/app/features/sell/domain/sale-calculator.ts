@@ -45,10 +45,21 @@ interface PricedAmounts {
 function priceLine(
   product: SellProduct,
   quantity: string | number,
+  mode: "TAX_INCLUSIVE" | "TAX_EXCLUSIVE" = "TAX_EXCLUSIVE",
 ): PricedAmounts {
   const qty = toScaled(quantity, 2);
   const unitPrice = toScaled(product.unitPrice, 2);
   const taxRate = toScaled(product.taxRate, 4);
+
+  // [BETA_RETAIL] Default to TAX_INCLUSIVE: unitPrice on shelf is final, GST extracted
+  if (mode === "TAX_INCLUSIVE") {
+    const gross = divRound(unitPrice * qty, 100n);
+    const taxable =
+      taxRate > 0n ? divRound(gross * 10_000n, 10_000n + taxRate) : gross;
+    const tax = gross - taxable;
+    return { quantity: qty, unitPrice, taxRate, taxable, tax };
+  }
+
   const taxable = divRound(unitPrice * qty, 100n);
   const tax = divRound(taxable * taxRate, 10_000n);
   return { quantity: qty, unitPrice, taxRate, taxable, tax };
@@ -76,10 +87,11 @@ function toPricedLine(
 export function previewTotals(
   items: readonly QuantifiedProduct[],
   discount: string | number,
+  mode: "TAX_INCLUSIVE" | "TAX_EXCLUSIVE" = "TAX_EXCLUSIVE",
 ): SaleTotals {
   const priced = items.map((item) => ({
     item,
-    amounts: priceLine(item.product, item.quantity),
+    amounts: priceLine(item.product, item.quantity, mode),
   }));
   const subtotal = priced.reduce(
     (sum, line) => sum + line.amounts.taxable,

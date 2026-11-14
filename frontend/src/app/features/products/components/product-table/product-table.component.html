@@ -8,7 +8,9 @@
         <th>PCT code</th>
         <th>Unit</th>
         <th class="col-number">Price</th>
+        <!-- [DEFERRED_BETA_RETAIL] Stock column deferred for retail beta
         <th class="col-number">Stock</th>
+        -->
         <th>Status</th>
         <th>Updated</th>
       </tr>
@@ -32,11 +34,13 @@
           <td>{{ product.pctCode }}</td>
           <td>{{ product.unitsOfMeasureName ?? "—" }}</td>
           <td class="col-number">Rs {{ product.unitPrice }}</td>
+          <!-- [DEFERRED_BETA_RETAIL] Stock column deferred for retail beta
           <td class="col-number">
             <span class="stock" [class]="'stock-' + stockLevel(product)">{{
               product.stockQuantity
             }}</span>
           </td>
+          -->
           <td>
             <span
               class="status"
@@ -51,7 +55,7 @@
         @if (!loading()) {
           <tr
             app-table-empty
-            [colspan]="9"
+            [colspan]="8"
             message="No products match the current filters."
           ></tr>
         }

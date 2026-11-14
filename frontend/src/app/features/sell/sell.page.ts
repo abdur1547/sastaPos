@@ -33,7 +33,7 @@ import {
 } from "../../core/hardware/scanner.gateway";
 import { RETURN_TO_PARAM } from "../../core/navigation/return-navigation";
 import { FormAlertComponent } from "../../shared/components/form-alert/form-alert.component";
-import { CustomerToolbarComponent } from "./components/customer-toolbar/customer-toolbar.component";
+// import { CustomerToolbarComponent } from "./components/customer-toolbar/customer-toolbar.component";
 import {
   PaymentDialogComponent,
   PaymentDialogData,
@@ -53,7 +53,7 @@ const SELL_URL = "/sell";
 @Component({
   selector: "app-sell-page",
   imports: [
-    CustomerToolbarComponent,
+    // CustomerToolbarComponent, // [DEFERRED_BETA_RETAIL]
     PendingBillsBarComponent,
     ProductToolbarComponent,
     SaleActionsComponent,

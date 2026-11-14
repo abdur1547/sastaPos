@@ -9,7 +9,7 @@ import {
   PricedLine,
   SaleTotals,
   computeTotals,
-  requireStock,
+  // requireStock,
   validateAgainstClient,
 } from "../domain/sale-calculator";
 import { fromScaled, toScaled } from "../domain/decimal";
@@ -126,9 +126,10 @@ export class SaleRepository {
 
     const totals = computeTotals(request, byId);
     validateAgainstClient(request, totals, completing);
-    if (completing) {
-      requireStock(totals.lines);
-    }
+    // [DEFERRED_BETA_RETAIL] Stock tracking bypassed for retail beta (never block sales)
+    // if (completing) {
+    //   requireStock(totals.lines);
+    // }
 
     const saleId = request.saleId ?? globalThis.crypto.randomUUID();
     const invoiceNumber = completing
@@ -314,7 +315,7 @@ export class SaleRepository {
          income_tax_withheld_amount, tax_pricing_mode,
          customer_registration_status_snapshot, store_registration_status_snapshot)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-         '0.00', '0.00', '0.00', '0.00', '0.00', 'TAX_EXCLUSIVE', 'UNREGISTERED', 'UNREGISTERED')`,
+         '0.00', '0.00', '0.00', '0.00', '0.00', 'TAX_INCLUSIVE', 'UNREGISTERED', 'UNREGISTERED')`,
       [
         saleId,
         invoiceNumber,
@@ -345,7 +346,7 @@ export class SaleRepository {
     lines: readonly PricedLine[],
     now: string,
     completing: boolean,
-    stock: { invoiceNumber: string; storeId: string },
+    stock?: { invoiceNumber: string; storeId: string },
   ): Promise<void> {
     for (const line of lines) {
       const itemId = globalThis.crypto.randomUUID();
@@ -361,7 +362,7 @@ export class SaleRepository {
            income_tax_withheld_rate, income_tax_withheld_amount,
            total_tax_amount, tax_classification,
            sale_id, product_id, date_created, last_updated)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'EXCLUSIVE', 'TRANSACTION_VALUE', ?, '0.00',
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'INCLUSIVE', 'TRANSACTION_VALUE', ?, '0.00',
            ?, ?, '0.0000', '0.00', '0.0000', '0.00', '0.0000', '0.00',
            '0.0000', '0.00', '0.0000', '0.00', ?, 'STANDARD_RATED',
            ?, ?, ?, ?)`,
@@ -387,6 +388,8 @@ export class SaleRepository {
       if (!completing) {
         continue;
       }
+      // [DEFERRED_BETA_RETAIL] Stock movements and stock decrements deferred for beta retail
+      /*
       const before = toScaled(line.product.stockQuantity, 2);
       const sold = toScaled(line.quantity, 2);
       const after = fromScaled(before - sold, 2);
@@ -413,6 +416,7 @@ export class SaleRepository {
         "UPDATE products SET stock_quantity = ?, last_updated = ? WHERE id = ?",
         [after, now, line.product.id],
       );
+      */
     }
   }
 
@@ -616,7 +620,7 @@ export class SaleRepository {
       strn: store?.strn ?? null,
       sellerProvince: store?.seller_province_code ?? "PB",
       taxpayerCategory: store?.taxpayer_category ?? "INDIVIDUAL",
-      taxPricingMode: "TAX_EXCLUSIVE",
+      taxPricingMode: "TAX_INCLUSIVE",
       environment: "SANDBOX",
       reportingEnabled: isStoreRegistered,
     };

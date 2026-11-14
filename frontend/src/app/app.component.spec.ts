@@ -92,8 +92,9 @@ describe("AppComponent", () => {
     expect(headerTexts).toEqual(
       expect.arrayContaining([
         expect.stringContaining("Sales"),
-        expect.stringContaining("Inventory"),
-        expect.stringContaining("Contacts"),
+        expect.stringContaining("Products"),
+        // [DEFERRED_BETA_RETAIL] Contacts deferred for retail beta
+        // expect.stringContaining("Contacts"),
         expect.stringContaining("Store settings"),
         expect.stringContaining("Testing Pages"),
       ]),
@@ -134,15 +135,17 @@ describe("AppComponent", () => {
     const inventoryCategory: HTMLElement = fixture.nativeElement.querySelector(
       "#category-inventory",
     );
-    const contactsCategory: HTMLElement =
-      fixture.nativeElement.querySelector("#category-contacts");
+    // [DEFERRED_BETA_RETAIL] Contacts deferred for retail beta
+    // const contactsCategory: HTMLElement =
+    //   fixture.nativeElement.querySelector("#category-contacts");
     const testingCategory: HTMLElement =
       fixture.nativeElement.querySelector("#category-testing");
 
     // All categories closed by default
     expect(salesCategory.hidden).toBe(true);
     expect(inventoryCategory.hidden).toBe(true);
-    expect(contactsCategory.hidden).toBe(true);
+    // [DEFERRED_BETA_RETAIL] Contacts deferred for retail beta
+    // expect(contactsCategory.hidden).toBe(true);
     expect(testingCategory.hidden).toBe(true);
 
     const salesHeader: HTMLButtonElement = fixture.nativeElement.querySelector(

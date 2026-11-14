@@ -71,7 +71,7 @@
             </div>
           </div>
 
-          <!-- Inventory -->
+          <!-- Products -->
           <div
             class="nav-category"
             routerLinkActive="has-active-child"
@@ -88,7 +88,7 @@
                 <mat-icon class="category-icon" aria-hidden="true"
                   >inventory_2</mat-icon
                 >
-                <span class="category-title">Inventory</span>
+                <span class="category-title">Products</span>
               </span>
               <mat-icon
                 class="category-chevron"
@@ -102,25 +102,27 @@
               id="category-inventory"
               class="nav-category-items"
               role="group"
-              aria-label="Inventory"
+              aria-label="Products"
               [hidden]="!isCategoryExpanded('inventory')"
             >
               <a routerLink="/products" routerLinkActive="is-active">
                 <mat-icon class="nav-icon" aria-hidden="true"
                   >inventory_2</mat-icon
                 >
-                <span>Products</span>
+                <span>Product list</span>
               </a>
+              <!-- [DEFERRED_BETA_RETAIL] Inventory & Stocktake deferred for beta
               <a routerLink="/inventory" routerLinkActive="is-active">
                 <mat-icon class="nav-icon" aria-hidden="true"
                   >warehouse</mat-icon
                 >
                 <span>Inventory &amp; Stocktake</span>
               </a>
+              -->
             </div>
           </div>
 
-          <!-- Contacts -->
+          <!-- [DEFERRED_BETA_RETAIL] Contacts (Customers & Vendors) deferred for beta retail
           <div
             class="nav-category"
             routerLinkActive="has-active-child"
@@ -166,6 +168,7 @@
               </a>
             </div>
           </div>
+          -->
 
           <!-- Tax & Statutory Reports -->
           <div
@@ -184,7 +187,7 @@
                 <mat-icon class="category-icon" aria-hidden="true"
                   >account_balance</mat-icon
                 >
-                <span class="category-title">Tax &amp; Reports</span>
+                <span class="category-title">FBR Tax &amp; Reports</span>
               </span>
               <mat-icon
                 class="category-chevron"
@@ -201,14 +204,17 @@
               aria-label="Tax &amp; Reports"
               [hidden]="!isCategoryExpanded('reports')"
             >
+              <!-- [DEFERRED_BETA_RETAIL] Inventory & Stocktake report deferred for beta
               <a routerLink="/reports/inventory" routerLinkActive="is-active">
                 <mat-icon class="nav-icon" aria-hidden="true">warehouse</mat-icon>
                 <span>Inventory &amp; Stocktake</span>
               </a>
+              -->
               <a routerLink="/reports/annexure-c" routerLinkActive="is-active">
                 <mat-icon class="nav-icon" aria-hidden="true">receipt_long</mat-icon>
-                <span>Annexure C (Sales)</span>
+                <span>FBR Sales Register</span>
               </a>
+              <!-- [DEFERRED_BETA_RETAIL] Input tax, Sec 8B, WHT, and Annexure A deferred for beta retail
               <a routerLink="/reports/tax-summary" routerLinkActive="is-active">
                 <mat-icon class="nav-icon" aria-hidden="true">calculate</mat-icon>
                 <span>Tax Return &amp; Sec 8B</span>
@@ -221,6 +227,7 @@
                 <mat-icon class="nav-icon" aria-hidden="true">shopping_cart_checkout</mat-icon>
                 <span>Annexure A (Purchases)</span>
               </a>
+              -->
             </div>
           </div>
 

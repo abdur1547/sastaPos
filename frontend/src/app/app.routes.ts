@@ -52,20 +52,24 @@ export const routes: Routes = [
         loadChildren: () =>
           import("./features/reports/reports.routes").then((m) => m.REPORT_ROUTES),
       },
-      {
-        path: "customers",
-        loadChildren: () =>
-          import("./features/customers/customers.routes").then(
-            (m) => m.CUSTOMER_ROUTES,
-          ),
-      },
-      {
-        path: "vendors",
-        loadChildren: () =>
-          import("./features/vendors/vendors.routes").then(
-            (m) => m.VENDOR_ROUTES,
-          ),
-      },
+      // [DEFERRED_BETA_RETAIL] Customers deferred for beta retail
+      // {
+      //   path: "customers",
+      //   loadChildren: () =>
+      //     import("./features/customers/customers.routes").then(
+      //       (m) => m.CUSTOMER_ROUTES,
+      //     ),
+      // },
+      { path: "customers", redirectTo: "sell" },
+      // [DEFERRED_BETA_RETAIL] Vendors deferred for beta retail
+      // {
+      //   path: "vendors",
+      //   loadChildren: () =>
+      //     import("./features/vendors/vendors.routes").then(
+      //       (m) => m.VENDOR_ROUTES,
+      //     ),
+      // },
+      { path: "vendors", redirectTo: "sell" },
       {
         path: "products",
         loadChildren: () =>
@@ -73,13 +77,15 @@ export const routes: Routes = [
             (m) => m.PRODUCT_ROUTES,
           ),
       },
-      {
-        path: "inventory",
-        loadChildren: () =>
-          import("./features/inventory/inventory.routes").then(
-            (m) => m.INVENTORY_ROUTES,
-          ),
-      },
+      // [DEFERRED_BETA_RETAIL] Inventory movements & stocktake deferred for beta retail
+      // {
+      //   path: "inventory",
+      //   loadChildren: () =>
+      //     import("./features/inventory/inventory.routes").then(
+      //       (m) => m.INVENTORY_ROUTES,
+      //     ),
+      // },
+      { path: "inventory", redirectTo: "sell" },
       {
         path: "users",
         loadChildren: () =>
