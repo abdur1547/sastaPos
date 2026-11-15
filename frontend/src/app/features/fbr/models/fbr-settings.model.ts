@@ -50,3 +50,19 @@ export interface FbrReadiness {
   readonly overallReady: boolean;
   readonly actionableItems: readonly string[];
 }
+
+export interface BindFbrCredentialRequest {
+  readonly bearerToken: string;
+  readonly environment?: string;
+  readonly expiresAt?: string;
+}
+
+export interface FbrCredentialBindingInfo {
+  readonly id: string;
+  readonly storeId: string;
+  readonly taxpayerIdentity: string;
+  readonly environment: string;
+  readonly active: boolean;
+  readonly expiresAt?: string | null;
+  readonly createdAt: string;
+}

@@ -3,6 +3,8 @@ import { Observable } from "rxjs";
 
 import { BaseApiService } from "../../../core/http/base-api.service";
 import {
+  BindFbrCredentialRequest,
+  FbrCredentialBindingInfo,
   FbrReadiness,
   StoreFbrSettings,
   UpdateStoreFbrSettingsRequest,
@@ -25,5 +27,14 @@ export class FbrSettingsApiService extends BaseApiService {
 
   getReadiness(): Observable<FbrReadiness> {
     return this.get<FbrReadiness>("/api/store/fbr-readiness");
+  }
+
+  bindCredential(
+    request: BindFbrCredentialRequest,
+  ): Observable<FbrCredentialBindingInfo> {
+    return this.post<FbrCredentialBindingInfo, BindFbrCredentialRequest>(
+      "/api/store/fbr-credentials",
+      request,
+    );
   }
 }

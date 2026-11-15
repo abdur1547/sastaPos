@@ -535,6 +535,18 @@ class FbrVerificationChecklistDrillTests extends StoreApiTestBase {
         final ResponseEntity<String> readinessRes = getJson("/api/store/fbr-readiness", fixture.token());
         assertThat(readinessRes.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(readinessRes.getBody()).contains("\"legalDetailsComplete\":true");
+
+        // POST /api/store/fbr-credentials
+        final String credBody = """
+                {
+                    "bearerToken": "my-custom-test-bearer-token",
+                    "environment": "SANDBOX"
+                }
+                """;
+        final ResponseEntity<String> credRes = postJson("/api/store/fbr-credentials", credBody, fixture.token());
+        assertThat(credRes.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(credRes.getBody()).contains("\"environment\":\"SANDBOX\"");
+        assertThat(credRes.getBody()).contains("\"active\":true");
     }
 
 }

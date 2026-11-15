@@ -13,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -47,6 +48,17 @@ public class StoreFbrSettingsResource {
             @AuthenticationPrincipal final User user,
             @Valid @RequestBody final UpdateStoreFbrSettingsRequest request) {
         return ResponseEntity.ok(settingsService.updateSettings(user, request));
+    }
+
+    @PostMapping("/fbr-credentials")
+    @Operation(summary = "Bind encrypted FBR bearer token in backend vault (OWNER only)")
+    @ApiResponse(responseCode = "200", description = "Credential securely bound in vault")
+    @ApiResponse(responseCode = "400", description = "Invalid request or token")
+    @ApiResponse(responseCode = "403", description = "User not authorized or has no store")
+    public ResponseEntity<FbrCredentialBindingDTO> bindCredential(
+            @AuthenticationPrincipal final User user,
+            @Valid @RequestBody final BindFbrCredentialRequest request) {
+        return ResponseEntity.ok(settingsService.bindCredential(user, request));
     }
 
     @GetMapping("/fbr-readiness")

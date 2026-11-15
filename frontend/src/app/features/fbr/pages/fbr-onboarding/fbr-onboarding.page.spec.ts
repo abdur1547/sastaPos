@@ -67,6 +67,7 @@ describe("FbrOnboardingPage", () => {
     getSettings: jest.Mock;
     updateSettings: jest.Mock;
     getReadiness: jest.Mock;
+    bindCredential: jest.Mock;
   };
   let storeApi: {
     getStore: jest.Mock;
@@ -84,6 +85,9 @@ describe("FbrOnboardingPage", () => {
         .fn()
         .mockReturnValue(of({ ...MOCK_SETTINGS, configVersion: 2 })),
       getReadiness: jest.fn().mockReturnValue(of(MOCK_READINESS)),
+      bindCredential: jest
+        .fn()
+        .mockReturnValue(of({ id: "cred-1", active: true })),
     };
     storeApi = {
       getStore: jest.fn().mockReturnValue(of(MOCK_STORE)),
@@ -164,6 +168,7 @@ describe("FbrOnboardingPage", () => {
     page.legalForm.controls.address.setValue("Mall Road, Lahore");
     page.legalForm.controls.sellerProvinceCode.setValue("PB");
     page.legalForm.controls.salesTaxRegistrationStatus.setValue("REGISTERED");
+    page.legalForm.controls.strn.setValue("1234567-8");
 
     await page.saveAndContinue();
 
@@ -172,6 +177,8 @@ describe("FbrOnboardingPage", () => {
         name: "Updated Store Name",
         ntn: "7654321-0",
         address: "Mall Road, Lahore",
+        salesTaxRegistrationStatus: "REGISTERED",
+        strn: "1234567-8",
       }),
     );
     expect(fbrApi.updateSettings).toHaveBeenCalledWith({
@@ -188,14 +195,14 @@ describe("FbrOnboardingPage", () => {
     page.currentStep.set(3);
     page.profileForm.controls.businessActivity.setValue("RETAIL");
     page.profileForm.controls.sector.setValue("TEXTILES");
-    page.profileForm.controls.defaultSaleTypeId.setValue("Standard Rate");
+    page.profileForm.controls.defaultSaleTypeId.setValue("Goods at standard rate");
 
     await page.saveAndContinue();
 
     expect(fbrApi.updateSettings).toHaveBeenCalledWith({
       businessActivity: "RETAIL",
       sector: "TEXTILES",
-      defaultSaleTypeId: "Standard Rate",
+      defaultSaleTypeId: "Goods at standard rate",
       onboardingStep: 4,
       onboardingStatus: "IN_PROGRESS",
       expectedVersion: 1,
@@ -281,5 +288,50 @@ describe("FbrOnboardingPage", () => {
 
     page.goToStep(99); // invalid target
     expect(page.currentStep()).toBe(2);
+  });
+
+  it("resolves selected fiscal sale type with description and practical examples", () => {
+    page.profileForm.controls.defaultSaleTypeId.setValue("Third Schedule Goods");
+    const option = page.getSelectedSaleType();
+    expect(option).toBeDefined();
+    expect(option?.label).toContain("Third Schedule Goods");
+    expect(option?.description).toContain("Maximum Retail Price (MRP)");
+    expect(option?.example).toContain("Packaged beverages");
+  });
+
+  it("binds custom vault credentials and refreshes readiness status", async () => {
+    page.credentialForm.controls.bearerToken.setValue("new-pral-custom-token");
+    page.credentialForm.controls.environment.setValue("SANDBOX");
+
+    await page.bindCustomCredential();
+
+    expect(fbrApi.bindCredential).toHaveBeenCalledWith({
+      bearerToken: "new-pral-custom-token",
+      environment: "SANDBOX",
+    });
+    expect(snackBar.open).toHaveBeenCalledWith(
+      expect.stringContaining("provisioned in vault"),
+      "OK",
+      expect.any(Object),
+    );
+    expect(page.credentialSuccess()).toContain("successfully bound");
+  });
+
+  it("toggles reporting enabled and paused state cleanly", async () => {
+    fbrApi.updateSettings.mockReturnValue(
+      of({ ...MOCK_SETTINGS, reportingEnabled: true, configVersion: 2 }),
+    );
+
+    await page.toggleReporting();
+
+    expect(fbrApi.updateSettings).toHaveBeenCalledWith({
+      reportingEnabled: true,
+      expectedVersion: 1,
+    });
+    expect(snackBar.open).toHaveBeenCalledWith(
+      expect.stringContaining("resumed"),
+      "OK",
+      expect.any(Object),
+    );
   });
 });

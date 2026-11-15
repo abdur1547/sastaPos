@@ -32,6 +32,9 @@ export interface Store {
   readonly currencyCode: string | null;
   readonly timezone: string | null;
   readonly status: StoreStatus;
+  readonly salesTaxRegistrationStatus?: string | null;
+  readonly strn?: string | null;
+  readonly sellerProvinceCode?: string | null;
   readonly storeSettings?: StoreSettings;
   readonly storeSettingsId?: string;
   readonly dateCreated?: string;
@@ -45,6 +48,9 @@ export interface UpdateStoreRequest {
   readonly currencyCode?: string;
   readonly timezone?: string;
   readonly status?: StoreStatus;
+  readonly salesTaxRegistrationStatus?: string;
+  readonly strn?: string;
+  readonly sellerProvinceCode?: string;
 }
 
 export interface CreateStoreRequest {

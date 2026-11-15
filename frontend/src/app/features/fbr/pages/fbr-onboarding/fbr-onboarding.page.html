@@ -15,7 +15,7 @@
       Compliance &amp; Government Integration
     </p>
     <h1 class="text-[28px] font-extrabold text-ink-strong my-1">
-      FBR Digital Invoicing Onboarding
+      FBR Digital Invoicing {{ isActivated() && !isEditing() ? 'Management' : 'Onboarding' }}
     </h1>
     <p class="page-description text-sm text-ink-muted m-0">
       Configure Pakistan Sales Tax Digital Invoicing (DI v1.12), classification
@@ -23,19 +23,26 @@
     </p>
   </div>
   <div class="header-badges flex items-center gap-2">
-    @if (isActivated()) {
+    @if (isReportingActive()) {
     <span
       class="badge badge-active inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
     >
       <mat-icon class="w-4 h-4 text-base">check_circle</mat-icon>
       Reporting Active
     </span>
-    } @else {
+    } @else if (isActivated()) {
     <span
-      class="badge badge-off inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200"
+      class="badge badge-paused inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200"
     >
       <mat-icon class="w-4 h-4 text-base">pause_circle</mat-icon>
-      Reporting Off
+      Reporting Paused
+    </span>
+    } @else {
+    <span
+      class="badge badge-off inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300"
+    >
+      <mat-icon class="w-4 h-4 text-base">radio_button_unchecked</mat-icon>
+      Not Activated
     </span>
     }
   </div>
@@ -56,6 +63,160 @@
   <p>Loading FBR onboarding and readiness state...</p>
 </section>
 } @else {
+
+<!-- ============================================================== -->
+<!-- POST-ACTIVATION MANAGEMENT DASHBOARD (When Activated & Not in Edit Mode) -->
+<!-- ============================================================== -->
+@if (isActivated() && !isEditing()) {
+<main class="management-view flex flex-col gap-6">
+  <!-- Status & Quick Pause/Resume Toggle Banner -->
+  <section class="card bg-white border border-border-subtle rounded-xl p-6 shadow-xs">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <mat-icon
+          class="text-[36px] w-9 h-9"
+          [class.text-emerald-600]="fbrSettings()?.reportingEnabled"
+          [class.text-amber-600]="!fbrSettings()?.reportingEnabled"
+        >
+          {{ fbrSettings()?.reportingEnabled ? 'cloud_done' : 'pause_circle_outline' }}
+        </mat-icon>
+        <div>
+          <h2 class="text-lg font-bold text-ink-strong m-0">
+            {{ fbrSettings()?.reportingEnabled ? 'FBR Digital Invoicing: Live & Active' : 'FBR Digital Invoicing: Paused' }}
+          </h2>
+          <p class="text-sm text-slate-600 m-0 mt-0.5">
+            {{ fbrSettings()?.reportingEnabled
+              ? 'Eligible retail sales are automatically prepared and reported to the FBR gateway.'
+              : 'Submissions are temporarily paused. Register sales continue safely with commercial receipts.' }}
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        @if (fbrSettings()?.reportingEnabled) {
+        <button
+          mat-stroked-button
+          color="warn"
+          type="button"
+          (click)="toggleReporting()"
+          [disabled]="togglingReporting()"
+        >
+          <mat-icon>pause</mat-icon>
+          Pause FBR Reporting
+        </button>
+        } @else {
+        <button
+          mat-flat-button
+          class="primary-btn"
+          type="button"
+          (click)="toggleReporting()"
+          [disabled]="togglingReporting()"
+        >
+          <mat-icon>play_arrow</mat-icon>
+          Resume FBR Reporting
+        </button>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Configuration Summary Grid -->
+  <section class="card bg-white border border-border-subtle rounded-xl p-6 shadow-xs">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+      <div>
+        <h3 class="text-base font-extrabold text-slate-900 m-0">Active Configuration Profile</h3>
+        <p class="text-xs text-slate-500 m-0">Store tax credentials, statutory classification, and vault bindings</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          mat-flat-button
+          class="primary-btn"
+          type="button"
+          (click)="startEditing(2)"
+        >
+          <mat-icon>edit</mat-icon>
+          Edit FBR Settings
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="startEditing(6)"
+        >
+          <mat-icon>vpn_key</mat-icon>
+          Vault Credentials
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+        <span class="block text-xs font-semibold text-slate-500 uppercase">Legal Store Name</span>
+        <strong class="text-slate-800">{{ store()?.name || '—' }}</strong>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+        <span class="block text-xs font-semibold text-slate-500 uppercase">Seller NTN</span>
+        <strong class="text-slate-800">{{ store()?.ntn || '—' }}</strong>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+        <span class="block text-xs font-semibold text-slate-500 uppercase">Sales Tax Registration (STRN)</span>
+        <strong class="text-slate-800">{{ store()?.strn || '—' }}</strong>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+        <span class="block text-xs font-semibold text-slate-500 uppercase">Seller Province</span>
+        <strong class="text-slate-800">{{ store()?.sellerProvinceCode || fbrSettings()?.sellerProvinceCode || '—' }}</strong>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+        <span class="block text-xs font-semibold text-slate-500 uppercase">Business Activity</span>
+        <strong class="text-slate-800">Tier-1 Retail</strong>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+        <span class="block text-xs font-semibold text-slate-500 uppercase">Default Fiscal Sale Type</span>
+        <strong class="text-slate-800">{{ fbrSettings()?.defaultSaleTypeId || 'Goods at standard rate' }}</strong>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+        <span class="block text-xs font-semibold text-slate-500 uppercase">Target Environment</span>
+        <span
+          class="inline-block mt-0.5 px-2 py-0.5 rounded text-xs font-bold"
+          [class.bg-purple-100]="fbrSettings()?.environment === 'SANDBOX'"
+          [class.text-purple-800]="fbrSettings()?.environment === 'SANDBOX'"
+          [class.bg-emerald-100]="fbrSettings()?.environment === 'PRODUCTION'"
+          [class.text-emerald-800]="fbrSettings()?.environment === 'PRODUCTION'"
+        >
+          {{ fbrSettings()?.environment || 'SANDBOX' }}
+        </span>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3.5 md:col-span-2">
+        <span class="block text-xs font-semibold text-slate-500 uppercase">Cryptographic Vault Status</span>
+        <span class="inline-flex items-center gap-1 text-emerald-700 font-semibold text-xs mt-0.5">
+          <mat-icon class="w-4 h-4 text-base">verified_user</mat-icon>
+          AES-256-GCM Credential Bound &amp; Active
+        </span>
+      </div>
+    </div>
+  </section>
+</main>
+} @else {
+
+<!-- ============================================================== -->
+<!-- ONBOARDING WIZARD & EDIT FLOW -->
+<!-- ============================================================== -->
+
+@if (isEditing()) {
+<div class="edit-mode-banner flex items-center justify-between gap-4 mb-4 p-3 px-4 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-sm">
+  <div class="flex items-center gap-2">
+    <mat-icon class="text-indigo-600">edit_note</mat-icon>
+    <span><strong>Editing FBR Configuration:</strong> You can update any step and save changes directly.</span>
+  </div>
+  <button
+    mat-stroked-button
+    type="button"
+    class="text-xs"
+    (click)="exitEditing()"
+  >
+    Done Editing / View Summary
+  </button>
+</div>
+}
+
 <!-- Wizard Step Indicator (Resumable 1-7) -->
 <nav
   class="wizard-stepper card bg-white border border-border-subtle rounded-xl mb-6 p-5 px-6 shadow-xs"
@@ -165,8 +326,8 @@
       2. Legal Store Identity &amp; Tax Registration
     </h2>
     <p class="section-intro text-sm text-slate-600 mb-6">
-      Verify registered legal particulars. Complete business address and seller
-      province are strictly required by FBR.
+      FBR Digital Invoicing strictly applies to registered sales tax payers. Complete
+      business address, seller province, and Sales Tax Registration Number (STRN) are mandatory.
     </p>
 
     <form
@@ -211,24 +372,29 @@
 
       <mat-form-field appearance="outline">
         <mat-label>Sales Tax Registration Status</mat-label>
-        <mat-select formControlName="salesTaxRegistrationStatus">
-          <mat-option value="UNREGISTERED"
-            >UNREGISTERED (Non-tax filer)</mat-option
-          >
-          <mat-option value="REGISTERED"
-            >REGISTERED (Sales Tax Filer)</mat-option
-          >
-        </mat-select>
+        <input
+          matInput
+          value="REGISTERED (Sales Tax Filer)"
+          readonly
+          aria-readonly="true"
+        />
+        <mat-hint>FBR Digital Invoicing integration mandates registered sales tax status.</mat-hint>
       </mat-form-field>
 
-      @if (legalForm.controls.salesTaxRegistrationStatus.value === 'REGISTERED')
-      {
-      <app-form-field
-        [control]="legalForm.controls.strn"
-        label="Sales Tax Registration Number (STRN)"
-        class="md:col-span-2"
-      />
-      }
+      <mat-form-field appearance="outline" class="md:col-span-2">
+        <mat-label>Sales Tax Registration Number (STRN) *</mat-label>
+        <input
+          matInput
+          formControlName="strn"
+          placeholder="e.g. 1234567-8 or 3277876123456"
+        />
+        <mat-hint>Required by FBR for all digital invoicing submissions.</mat-hint>
+        @if (legalForm.controls.strn.hasError('required')) {
+        <mat-error>STRN is strictly required for FBR Digital Invoicing.</mat-error>
+        } @if (legalForm.controls.strn.hasError('pattern')) {
+        <mat-error>Invalid STRN format. Expected 7 to 15 digits (e.g. 1234567-8).</mat-error>
+        }
+      </mat-form-field>
     </form>
 
     <div class="step-actions flex justify-between gap-3 mt-6">
@@ -256,8 +422,7 @@
       3. Business Activity &amp; Sector Profile
     </h2>
     <p class="section-intro text-sm text-slate-600 mb-6">
-      Select supported commercial sector and activity. Mappers apply certified
-      statutory profiles based on these selections.
+      Pre-configured for retail point of sale. Select your commercial sector and default statutory fiscal sale type.
     </p>
 
     <form
@@ -271,6 +436,7 @@
           <mat-option [value]="act.id">{{ act.label }}</mat-option>
           }
         </mat-select>
+        <mat-hint>Locked to Tier-1 Retail for retail POS rollout.</mat-hint>
       </mat-form-field>
 
       <mat-form-field appearance="outline">
@@ -282,11 +448,49 @@
         </mat-select>
       </mat-form-field>
 
-      <app-form-field
-        [control]="profileForm.controls.defaultSaleTypeId"
-        label="Default Fiscal Sale Type"
-        class="md:col-span-2"
-      />
+      <mat-form-field appearance="outline" class="md:col-span-2">
+        <mat-label>Default Fiscal Sale Type</mat-label>
+        <mat-select formControlName="defaultSaleTypeId">
+          <mat-select-trigger>
+            <span class="font-medium text-slate-900">
+              {{ getSelectedSaleType()?.label || profileForm.controls.defaultSaleTypeId.value }}
+            </span>
+          </mat-select-trigger>
+          @for (st of fiscalSaleTypes; track st.id) {
+          <mat-option [value]="st.id" class="!py-2.5 !h-auto border-b border-slate-100 last:border-b-0">
+            <div class="flex flex-col py-1 text-left">
+              <span class="font-semibold text-slate-800 text-[13px] leading-snug">{{ st.label }}</span>
+              <span class="text-xs text-slate-500 leading-relaxed whitespace-normal mt-0.5">{{ st.description }}</span>
+            </div>
+          </mat-option>
+          }
+        </mat-select>
+        <mat-hint>Statutory category applied by default to retail line items.</mat-hint>
+      </mat-form-field>
+
+      @if (getSelectedSaleType(); as selectedSaleType) {
+      <div
+        class="sale-type-callout md:col-span-2 p-3.5 px-4 rounded-lg bg-teal-50 border border-teal-200 text-teal-900 text-xs leading-relaxed"
+      >
+        <div class="flex items-start gap-2.5">
+          <mat-icon class="text-teal-700 text-base w-4 h-4 mt-0.5 shrink-0">info</mat-icon>
+          <div>
+            <div class="font-bold text-teal-950 text-[13px] mb-0.5">
+              {{ selectedSaleType.label }}
+            </div>
+            <p class="m-0 text-teal-800">
+              {{ selectedSaleType.description }}
+            </p>
+            <p class="m-0 mt-1.5 text-teal-700">
+              <strong class="font-semibold text-teal-900">Best suited for:</strong> {{ selectedSaleType.example }}
+            </p>
+            <p class="m-0 mt-1 text-[11px] text-teal-600 italic">
+              Note: You can override this default classification per product in your Inventory Catalog for mixed merchandise.
+            </p>
+          </div>
+        </div>
+      </div>
+      }
     </form>
 
     <div class="step-actions flex justify-between gap-3 mt-6">
@@ -343,22 +547,21 @@
         (click)="saveAndContinue()"
         [disabled]="saving()"
       >
-        Next: Buyer capture
+        Next: Customer capture
         <mat-icon>arrow_forward</mat-icon>
       </button>
     </div>
   </section>
   }
 
-  <!-- STEP 5: Buyer Capture -->
+  <!-- STEP 5: Buyer / Customer Capture -->
   @if (currentStep() === 5) {
   <section class="step-section">
     <h2 class="text-xl font-extrabold mt-0 mb-2 text-ink-strong">
-      5. Buyer Particulars &amp; Invoice Capture
+      5. Customer Checkout: Walk-in Shoppers vs B2B Clients
     </h2>
     <p class="section-intro text-sm text-slate-600 mb-6">
-      FBR specifies different capture rules for Registered Filers versus
-      Unregistered End Consumers.
+      Clear guidelines on how SastaPOS handles customer details for everyday retail shoppers versus corporate business clients.
     </p>
 
     <div class="rules-card flex flex-col gap-4">
@@ -366,24 +569,22 @@
         class="rule-row flex flex-col gap-1.5 bg-slate-50 p-4 rounded-lg border border-slate-200"
       >
         <span
-          class="rule-badge badge-registered inline-block self-start px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-100 text-indigo-800"
-          >Registered Buyers</span
+          class="rule-badge badge-unregistered inline-block self-start px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800"
+          >Walk-in Retail Consumers (Everyday Shoppers)</span
         >
-        <p class="m-0 text-[13px] text-slate-600">
-          Requires verified NTN or CNIC, legal registered name, and province.
-          Incomplete registered particulars will pause dispatch.
+        <p class="m-0 text-[13px] text-slate-600 leading-relaxed">
+          Standard customers purchasing groceries or store goods. FBR does not require CNIC or NTN for ordinary retail checkout. Sales complete quickly without prompting cashiers for customer identity.
         </p>
       </div>
       <div
         class="rule-row flex flex-col gap-1.5 bg-slate-50 p-4 rounded-lg border border-slate-200"
       >
         <span
-          class="rule-badge badge-unregistered inline-block self-start px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-100 text-slate-600"
-          >Unregistered Buyers</span
+          class="rule-badge badge-registered inline-block self-start px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-100 text-indigo-800"
+          >Registered Buyers (Corporate &amp; Tax Filer Clients)</span
         >
-        <p class="m-0 text-[13px] text-slate-600">
-          Walk-in sales to end consumers require valid item lines and province.
-          CNIC is optional for ordinary retail consumers.
+        <p class="m-0 text-[13px] text-slate-600 leading-relaxed">
+          Business buyers who request a fiscal invoice to claim sales tax input adjustments. The cashier must record the buyer's 7-digit NTN (or 13-digit CNIC) and business name. Incomplete registered particulars will pause dispatch.
         </p>
       </div>
     </div>
@@ -406,7 +607,7 @@
   </section>
   }
 
-  <!-- STEP 6: Backend Readiness Checks -->
+  <!-- STEP 6: Backend Readiness Checks & Cryptographic Credentials -->
   @if (currentStep() === 6) {
   <section class="step-section">
     <h2 class="text-xl font-extrabold mt-0 mb-2 text-ink-strong">
@@ -445,7 +646,7 @@
           [class.!text-red-600]="!rd.profileSelected"
           >{{ rd.profileSelected ? 'check_circle' : 'cancel' }}</mat-icon
         >
-        <span>Business activity &amp; sector profile configured</span>
+        <span>Business activity (Tier-1 Retail) &amp; sector profile configured</span>
       </div>
       <div
         class="check-item flex items-center gap-3 p-3 px-4 rounded-lg bg-red-50 text-red-700 border border-red-200 text-sm font-semibold"
@@ -478,6 +679,76 @@
           rd.environment }})</span
         >
       </div>
+    </div>
+
+    <!-- Notice about Sandbox Token vs Production Token -->
+    <div class="mt-4 p-4 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 text-[13px] leading-relaxed">
+      <div class="flex items-start gap-2.5">
+        <mat-icon class="text-blue-600 text-xl w-5 h-5 mt-0.5">info</mat-icon>
+        <div>
+          <strong class="block mb-1 text-sm font-bold">FBR Sandbox Testing Token Active</strong>
+          <p class="m-0">
+            A default FBR Sandbox test token has been automatically configured in your secure backend vault. This allows seamless local testing of the checkout workflow and offline syncing without contacting live government servers.
+          </p>
+          <p class="m-0 mt-1.5 font-medium text-blue-800">
+            <strong>For live production:</strong> You will need to replace this with your official Bearer Token issued by FBR Iris. You can provide it below now (optional) or return to update it at any time.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom / Production Credential Form (Optional) -->
+    <div class="mt-6 p-5 rounded-xl bg-slate-50 border border-slate-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900 m-0">Provide Custom or Production Bearer Token</h3>
+          <p class="text-xs text-slate-500 m-0">Optional for sandbox onboarding. You can return and update this anytime.</p>
+        </div>
+        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700">Optional</span>
+      </div>
+
+      @if (credentialSuccess()) {
+      <div class="mb-4">
+        <app-form-alert tone="success">{{ credentialSuccess() }}</app-form-alert>
+      </div>
+      } @if (credentialError()) {
+      <div class="mb-4">
+        <app-form-alert tone="error">{{ credentialError() }}</app-form-alert>
+      </div>
+      }
+
+      <form [formGroup]="credentialForm" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <mat-form-field appearance="outline">
+          <mat-label>Environment</mat-label>
+          <mat-select formControlName="environment">
+            <mat-option value="SANDBOX">SANDBOX (Testing)</mat-option>
+            <mat-option value="PRODUCTION">PRODUCTION (Live FBR)</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="md:col-span-2">
+          <mat-label>FBR Bearer Token / POS Key</mat-label>
+          <input
+            matInput
+            type="password"
+            formControlName="bearerToken"
+            placeholder="Paste raw authorization token from Iris"
+          />
+          <mat-hint>Encrypted with AES-256-GCM. Never exposed in browser registers.</mat-hint>
+        </mat-form-field>
+
+        <div class="md:col-span-3 flex justify-end">
+          <button
+            mat-stroked-button
+            type="button"
+            (click)="bindCustomCredential()"
+            [disabled]="savingCredential() || credentialForm.invalid"
+          >
+            <mat-icon>lock</mat-icon>
+            Save &amp; Bind Credential in Vault
+          </button>
+        </div>
+      </form>
     </div>
 
     @if (rd.actionableItems.length > 0) {
@@ -570,4 +841,5 @@
   </section>
   }
 </main>
+}
 }

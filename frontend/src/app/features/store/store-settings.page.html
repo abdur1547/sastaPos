@@ -358,7 +358,91 @@
             live reporting.
           </p>
         </div>
+        @if (fbrSettings()?.onboardingStatus === 'ACTIVATED') {
+          @if (fbrSettings()?.reportingEnabled) {
+          <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <mat-icon class="w-4 h-4 text-base">check_circle</mat-icon>
+            Reporting Active
+          </span>
+          } @else {
+          <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+            <mat-icon class="w-4 h-4 text-base">pause_circle</mat-icon>
+            Reporting Paused
+          </span>
+          }
+        }
       </div>
+
+      @if (fbrSettings()?.onboardingStatus === 'ACTIVATED') {
+      <div class="section-body flex flex-col gap-4">
+        <div class="p-4 rounded-xl border border-border-subtle bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <strong class="text-sm text-slate-800 block">
+              {{ fbrSettings()?.reportingEnabled ? 'Live Reporting is Enabled' : 'Live Reporting is Paused' }}
+            </strong>
+            <p class="text-xs text-slate-500 m-0 mt-0.5">
+              {{ fbrSettings()?.reportingEnabled
+                ? 'Eligible sales are dispatched to FBR Digital Invoicing gateway with zero automatic retries.'
+                : 'Fiscal submissions are held. Register sales continue safely with commercial receipts.' }}
+            </p>
+          </div>
+          <div>
+            @if (fbrSettings()?.reportingEnabled) {
+            <button
+              mat-stroked-button
+              color="warn"
+              type="button"
+              (click)="toggleFbrReporting()"
+              [disabled]="togglingFbr()"
+            >
+              <mat-icon>pause</mat-icon>
+              Pause FBR Reporting
+            </button>
+            } @else {
+            <button
+              mat-flat-button
+              class="primary-button"
+              type="button"
+              (click)="toggleFbrReporting()"
+              [disabled]="togglingFbr()"
+            >
+              <mat-icon>play_arrow</mat-icon>
+              Resume FBR Reporting
+            </button>
+            }
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+          <div class="p-3 bg-white border border-slate-200 rounded-lg">
+            <span class="block text-xs text-slate-500 font-semibold uppercase">Seller NTN</span>
+            <strong class="text-slate-800">{{ store()?.ntn || '—' }}</strong>
+          </div>
+          <div class="p-3 bg-white border border-slate-200 rounded-lg">
+            <span class="block text-xs text-slate-500 font-semibold uppercase">STRN (Sales Tax)</span>
+            <strong class="text-slate-800">{{ store()?.strn || '—' }}</strong>
+          </div>
+          <div class="p-3 bg-white border border-slate-200 rounded-lg">
+            <span class="block text-xs text-slate-500 font-semibold uppercase">Environment</span>
+            <span class="px-2 py-0.5 rounded text-xs font-bold bg-purple-100 text-purple-800">
+              {{ fbrSettings()?.environment || 'SANDBOX' }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-actions flex flex-wrap items-center justify-end gap-3 mt-4">
+        <a
+          mat-flat-button
+          class="primary-button"
+          routerLink="/fbr/onboarding"
+          [queryParams]="{ edit: 'true' }"
+        >
+          <mat-icon>edit</mat-icon>
+          Edit FBR Settings
+        </a>
+      </div>
+      } @else {
       <div class="section-body">
         <p class="field-note">
           Configure your National Tax Number (NTN), sales tax registration
@@ -380,6 +464,7 @@
           </a>
         </div>
       </div>
+      }
     </section>
     } @if (onboarding()) {
     <div class="flex justify-end py-5">

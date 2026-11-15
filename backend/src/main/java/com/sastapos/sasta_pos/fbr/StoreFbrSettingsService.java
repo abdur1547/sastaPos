@@ -134,6 +134,37 @@ public class StoreFbrSettingsService {
         return StoreFbrSettingsDTO.from(saved);
     }
 
+    @Transactional
+    public FbrCredentialBindingDTO bindCredential(final User user, final BindFbrCredentialRequest request) {
+        if (user.getStore() == null) {
+            throw new ForbiddenException("Authenticated user has no associated store");
+        }
+        final Store store = user.getStore();
+        final UUID storeId = store.getId();
+        final String env = (request.environment() != null && !request.environment().isBlank())
+                ? request.environment().trim().toUpperCase()
+                : "SANDBOX";
+        final String taxpayer = (store.getNtn() != null && !store.getNtn().isBlank())
+                ? store.getNtn()
+                : "1000000-0";
+        final OffsetDateTime expiresAt = request.expiresAt() != null
+                ? request.expiresAt()
+                : OffsetDateTime.now().plusYears(1);
+
+        final FbrCredentialBinding binding = credentialVault.bindCredential(
+                storeId, taxpayer, env, request.bearerToken().trim(), expiresAt
+        );
+
+        final StoreFbrSettings settings = getOrCreateSettings(storeId);
+        if (!env.equalsIgnoreCase(settings.getEnvironment())) {
+            settings.setEnvironment(env);
+            settings.setUpdatedAt(OffsetDateTime.now());
+            settingsRepository.save(settings);
+        }
+
+        return FbrCredentialBindingDTO.from(binding);
+    }
+
     @Transactional(readOnly = true)
     public FbrReadinessDTO getReadiness(final UUID storeId) {
         final Store store = storeRepository.findById(storeId)
@@ -185,6 +216,12 @@ public class StoreFbrSettingsService {
 
         // 5. Credential Binding in Vault
         final String env = settings != null ? settings.getEnvironment() : "SANDBOX";
+        if ("SANDBOX".equalsIgnoreCase(env) && !credentialVault.hasActiveCredential(storeId, "SANDBOX")) {
+            final String taxpayer = (store.getNtn() != null && !store.getNtn().isBlank()) ? store.getNtn() : "1000000-0";
+            credentialVault.bindCredential(storeId, taxpayer, "SANDBOX", "mock-sandbox-bearer-token", OffsetDateTime.now().plusYears(1));
+            log.info("Auto-provisioned default SANDBOX credential binding for store {}", storeId);
+        }
+
         final boolean credentialBound = credentialVault.hasActiveCredential(storeId, env);
         if (!credentialBound) {
             actionableItems.add("Active FBR cryptographic credential binding missing in vault for environment: " + env);

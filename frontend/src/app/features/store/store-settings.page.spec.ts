@@ -9,6 +9,7 @@ import { OnlineService } from "../../core/network/online.service";
 import { ApiError } from "../../core/http/api-error.model";
 import { StoreApiService } from "./store-api.service";
 import { StoreSettingsPage } from "./store-settings.page";
+import { FbrSettingsApiService } from "../fbr/services/fbr-settings-api.service";
 import { Store, StoreSettings } from "./store.model";
 
 const STORE: Store = {
@@ -60,6 +61,10 @@ describe("StoreSettingsPage", () => {
     updateStore: jest.fn(),
     updateSettings: jest.fn(),
   };
+  const fbrApi = {
+    getSettings: jest.fn().mockReturnValue(of(null)),
+    updateSettings: jest.fn(),
+  };
   const snackBar = { open: jest.fn() };
   const dialog = { open: jest.fn() };
   const auth = { isAuthenticated: jest.fn() };
@@ -70,6 +75,7 @@ describe("StoreSettingsPage", () => {
     api.getStore.mockReturnValue(of(STORE));
     api.updateStore.mockReturnValue(of(STORE));
     api.updateSettings.mockReturnValue(of(STORE.storeSettings));
+    fbrApi.getSettings.mockReturnValue(of(null));
     auth.isAuthenticated.mockReturnValue(true);
     dialog.open.mockReturnValue({ afterClosed: () => of(true) });
     TestBed.configureTestingModule({
@@ -77,6 +83,7 @@ describe("StoreSettingsPage", () => {
       providers: [
         provideRouter([]),
         { provide: StoreApiService, useValue: api },
+        { provide: FbrSettingsApiService, useValue: fbrApi },
         { provide: MatSnackBar, useValue: snackBar },
         { provide: MatDialog, useValue: dialog },
         { provide: AuthService, useValue: auth },

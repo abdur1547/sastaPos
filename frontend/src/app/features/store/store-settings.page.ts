@@ -31,6 +31,8 @@ import { applyApiError } from "../../core/http/api-form-error";
 import { FormAlertComponent } from "../../shared/components/form-alert/form-alert.component";
 import { FormFieldComponent } from "../../shared/components/form-field/form-field.component";
 import { StoreApiService } from "./store-api.service";
+import { StoreFbrSettings } from "../fbr/models/fbr-settings.model";
+import { FbrSettingsApiService } from "../fbr/services/fbr-settings-api.service";
 import {
   StoreConfirmDialogComponent,
   StoreConfirmDialogData,
@@ -69,6 +71,7 @@ export class StoreSettingsPage implements OnInit {
   readonly completed = output<void>();
   protected readonly network = inject(OnlineService);
   private readonly api = inject(StoreApiService);
+  private readonly fbrApi = inject(FbrSettingsApiService);
   private readonly auth = inject(AuthService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
@@ -76,9 +79,11 @@ export class StoreSettingsPage implements OnInit {
 
   readonly activeSection = signal<StoreSettingsSection>("details");
   protected readonly store = signal<Store | null>(null);
+  protected readonly fbrSettings = signal<StoreFbrSettings | null>(null);
   protected readonly loading = signal(true);
   protected readonly loadError = signal("");
   protected readonly saving = signal<"profile" | "settings" | null>(null);
+  protected readonly togglingFbr = signal<boolean>(false);
   protected readonly profileError = signal("");
   protected readonly settingsError = signal("");
 
@@ -165,6 +170,9 @@ export class StoreSettingsPage implements OnInit {
           );
           this.settingsForm.controls.receiptFooter.markAsDirty();
         }
+      }
+      if (!this.onboarding() && this.network.online()) {
+        void this.loadFbrSettings();
       }
     } catch (error) {
       this.loadError.set(
@@ -320,6 +328,48 @@ export class StoreSettingsPage implements OnInit {
     if (this.settingsForm.dirty) await this.saveSettings();
     if (!this.settingsForm.dirty && !this.settingsError())
       this.completed.emit();
+  }
+
+  protected async toggleFbrReporting(): Promise<void> {
+    const current = this.fbrSettings();
+    if (!current) return;
+    this.togglingFbr.set(true);
+    try {
+      const nextState = !current.reportingEnabled;
+      const updated = await firstValueFrom(
+        this.fbrApi.updateSettings({
+          reportingEnabled: nextState,
+          expectedVersion: current.configVersion,
+        }),
+      );
+      this.fbrSettings.set(updated);
+      this.snackBar.open(
+        nextState
+          ? "FBR live reporting resumed."
+          : "FBR live reporting paused. Sales continue normally.",
+        "OK",
+        { duration: 4000 },
+      );
+    } catch (err: unknown) {
+      this.snackBar.open(
+        err instanceof Error
+          ? err.message
+          : "Failed to update FBR reporting status",
+        "Dismiss",
+        { duration: 5000 },
+      );
+    } finally {
+      this.togglingFbr.set(false);
+    }
+  }
+
+  private async loadFbrSettings(): Promise<void> {
+    try {
+      const fbr = await firstValueFrom(this.fbrApi.getSettings());
+      this.fbrSettings.set(fbr);
+    } catch {
+      // Ignored: store settings functions even without FBR status
+    }
   }
 
   @HostListener("window:beforeunload", ["$event"])
