@@ -18,7 +18,7 @@ export interface StoreConfirmDialogData {
       <button mat-button [mat-dialog-close]="false" cdkFocusInitial>
         Cancel
       </button>
-      <button mat-flat-button [mat-dialog-close]="true">
+      <button mat-flat-button class="primary-button" [mat-dialog-close]="true">
         {{ data.confirmLabel }}
       </button>
     </mat-dialog-actions>

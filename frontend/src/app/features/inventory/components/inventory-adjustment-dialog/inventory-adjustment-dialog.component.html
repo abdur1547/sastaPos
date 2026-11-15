@@ -190,9 +190,8 @@
   <button mat-button type="button" (click)="cancel()">Cancel</button>
   <button
     mat-flat-button
-    color="primary"
     type="button"
-    class="confirm-button"
+    class="confirm-button primary-button"
     [disabled]="form.invalid || preview()?.hasInsufficientStock || saving()"
     (click)="submit()"
   >

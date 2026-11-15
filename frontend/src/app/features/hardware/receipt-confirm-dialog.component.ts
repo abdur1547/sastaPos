@@ -10,7 +10,7 @@ import { MAT_DIALOG_DATA, MatDialogModule } from "@angular/material/dialog";
     <mat-dialog-content>{{ message.body }}</mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button [mat-dialog-close]="false">Cancel</button>
-      <button mat-flat-button [mat-dialog-close]="true">
+      <button mat-flat-button class="primary-button" [mat-dialog-close]="true">
         {{ message.action }}
       </button>
     </mat-dialog-actions>

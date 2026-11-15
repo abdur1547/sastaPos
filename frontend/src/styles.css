@@ -114,6 +114,20 @@ html,
   --mat-option-selected-state-label-text-color: var(--accent-teal);
 }
 
+/* Angular Material Button - brand primary teal theme */
+:root,
+html,
+.mat-mdc-unelevated-button.mat-primary,
+.mat-mdc-raised-button.mat-primary,
+.mat-mdc-flat-button.mat-primary {
+  --mat-button-filled-container-color: var(--accent-teal);
+  --mat-button-filled-label-text-color: #fff;
+  --mat-button-protected-container-color: var(--accent-teal);
+  --mat-button-protected-label-text-color: #fff;
+  --mat-button-filled-state-layer-color: #fff;
+  --mat-button-filled-ripple-color: color-mix(in srgb, #fff 16%, transparent);
+}
+
 html,
 body {
   height: 100%;
@@ -140,6 +154,7 @@ app-root {
 
 /* Buttons */
 .primary-button,
+.confirm-button,
 .primary-action:not(:disabled) {
   background-color: var(--accent-teal) !important;
   color: #fff !important;
@@ -1136,16 +1151,11 @@ fieldset {
   line-height: 1.3;
 }
 
-.primary-btn {
-  background: #0f766e !important;
+.primary-btn,
+.activate-btn {
+  background-color: var(--accent-teal) !important;
   color: #fff !important;
   font-weight: 700;
-}
-
-.activate-btn {
-  background: #059669 !important;
-  color: #fff !important;
-  font-weight: 800;
 }
 
 /* Online Indicator */

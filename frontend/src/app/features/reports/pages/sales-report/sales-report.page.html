@@ -27,7 +27,7 @@
       <div [matTooltip]="!isOnline() ? 'Online connection required to generate official PDF report' : ''">
         <button
           mat-flat-button
-          class="primary-button !bg-teal-600 !text-white"
+          class="primary-button"
           (click)="exportPdfServer()"
           [disabled]="!isOnline() || isExporting()"
         >
