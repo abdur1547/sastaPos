@@ -48,6 +48,7 @@ export interface AuthSession {
   readonly user: AuthenticatedUser;
   /** Epoch milliseconds at which the JWT expires. */
   readonly expiresAt: number;
+  readonly isOffline?: boolean;
 }
 
 export type RestoredSession =
@@ -59,4 +60,28 @@ export interface SaveSessionInput {
   readonly accessToken: string;
   readonly expiresIn: number;
   readonly user: AuthenticatedUser;
+}
+
+export interface SaveOfflineSessionInput {
+  readonly user: AuthenticatedUser;
+}
+
+export interface PasswordHashOutput {
+  readonly salt: string;
+  readonly hash: string;
+  readonly algorithm: string;
+}
+
+export interface LocalCredential {
+  readonly id: string;
+  readonly email: string;
+  readonly salt: string;
+  readonly passwordHash: string;
+  readonly algorithm: string;
+  readonly userId: string;
+  readonly name: string;
+  readonly role: UserRole;
+  readonly status: UserStatus;
+  readonly storeId: string | null;
+  readonly lastAuthenticatedAt: string;
 }

@@ -39,6 +39,14 @@ describe("authentication guards", () => {
     expect(auth.expireSession).not.toHaveBeenCalled();
   });
 
+  it("allows an offline session into the workspace even when token is expired", () => {
+    auth.session.mockReturnValue({ expiresAt: 0, isOffline: true });
+    expect(TestBed.runInInjectionContext(() => authGuard(route, state))).toBe(
+      true,
+    );
+    expect(auth.expireSession).not.toHaveBeenCalled();
+  });
+
   it("redirects a valid restored session from authentication pages to Sell", () => {
     auth.session.mockReturnValue({ expiresAt: Date.now() + 60_000 });
     expect(TestBed.runInInjectionContext(() => guestGuard(route, state))).toBe(

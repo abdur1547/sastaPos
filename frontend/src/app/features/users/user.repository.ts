@@ -1,8 +1,11 @@
-import { Injectable } from "@angular/core";
+import { Injectable, inject } from "@angular/core";
 import { Observable, firstValueFrom, map } from "rxjs";
 
+import { DatabaseService } from "../../core/database/database.service";
+import { OnlineService } from "../../core/network/online.service";
 import { ApiError } from "../../core/http/api-error.model";
 import { BaseApiService } from "../../core/http/base-api.service";
+import type { UserRecord } from "../../core/powersync/app-schema";
 import { CreateUserInput, UpdateUserInput } from "./user-input.model";
 import {
   UserConflictError,
@@ -22,29 +25,51 @@ interface UserResponse {
   readonly store: string | null;
 }
 
-/** HTTP-only access to `/api/users`; holds no state. */
+/** HTTP access with offline SQLite fallback for staff listing. */
 @Injectable({ providedIn: "root" })
 export class UserRepository extends BaseApiService {
-  list(): Promise<readonly User[]> {
-    return this.run(
-      this.get<UserResponse[]>("/api/users").pipe(
-        map((rows) => rows.map(toUser)),
-      ),
+  private readonly database = inject(DatabaseService);
+  private readonly online = inject(OnlineService);
+
+  async list(): Promise<readonly User[]> {
+    if (this.online.online()) {
+      try {
+        return await this.run(
+          this.get<UserResponse[]>("/api/users").pipe(
+            map((rows) => rows.map(toUser)),
+          ),
+        );
+      } catch (error) {
+        console.warn("[Users] online fetch failed, falling back to local DB", error);
+      }
+    }
+
+    const rows = await this.database.getAll<UserRecord>(
+      "SELECT * FROM users ORDER BY name ASC",
     );
+    return rows.map(fromLocalUserRecord);
   }
 
   async findById(id: string): Promise<User | null> {
-    try {
-      return await this.run(
-        this.get<UserResponse>(`/api/users/${id}`).pipe(map(toUser)),
-        id,
-      );
-    } catch (error) {
-      if (error instanceof UserNotFoundError) {
-        return null;
+    if (this.online.online()) {
+      try {
+        return await this.run(
+          this.get<UserResponse>(`/api/users/${id}`).pipe(map(toUser)),
+          id,
+        );
+      } catch (error) {
+        if (error instanceof UserNotFoundError) {
+          return null;
+        }
+        console.warn("[Users] online findById failed, falling back to local DB", error);
       }
-      throw error;
     }
+
+    const row = await this.database.getOptional<UserRecord>(
+      "SELECT * FROM users WHERE id = ?",
+      [id],
+    );
+    return row ? fromLocalUserRecord(row) : null;
   }
 
   create(input: CreateUserInput): Promise<string> {
@@ -80,6 +105,18 @@ function toUser(row: UserResponse): User {
     status: row.status,
     lastLoginAt: row.lastLoginAt,
     storeId: row.store,
+  };
+}
+
+function fromLocalUserRecord(row: UserRecord): User {
+  return {
+    id: row.id,
+    name: row.name ?? "",
+    email: row.email ?? "",
+    role: (row.role as UserRole) ?? "CASHIER",
+    status: (row.status as UserStatus) ?? "ACTIVE",
+    lastLoginAt: row.last_login_at,
+    storeId: row.store_id,
   };
 }
 

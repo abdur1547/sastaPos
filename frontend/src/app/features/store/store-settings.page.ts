@@ -31,6 +31,7 @@ import { applyApiError } from "../../core/http/api-form-error";
 import { FormAlertComponent } from "../../shared/components/form-alert/form-alert.component";
 import { FormFieldComponent } from "../../shared/components/form-field/form-field.component";
 import { StoreApiService } from "./store-api.service";
+import { StoreRepository } from "./store.repository";
 import { StoreFbrSettings } from "../fbr/models/fbr-settings.model";
 import { FbrSettingsApiService } from "../fbr/services/fbr-settings-api.service";
 import {
@@ -71,6 +72,7 @@ export class StoreSettingsPage implements OnInit {
   readonly completed = output<void>();
   protected readonly network = inject(OnlineService);
   private readonly api = inject(StoreApiService);
+  private readonly storeRepository = inject(StoreRepository);
   private readonly fbrApi = inject(FbrSettingsApiService);
   private readonly auth = inject(AuthService);
   private readonly snackBar = inject(MatSnackBar);
@@ -155,7 +157,36 @@ export class StoreSettingsPage implements OnInit {
     this.loadError.set("");
     try {
       if (this.onboarding()) this.network.requireOnline();
-      const store = await firstValueFrom(this.api.getStore());
+      let store: Store | null = null;
+      let lastError: unknown = null;
+      if (this.network.online()) {
+        try {
+          store = await firstValueFrom(this.api.getStore());
+        } catch (error) {
+          lastError = error;
+          if (this.onboarding()) throw error;
+        }
+      }
+      if (!store) {
+        const storeId =
+          typeof this.auth.user === "function"
+            ? this.auth.user()?.storeId
+            : null;
+        if (storeId) {
+          const localStore = await this.storeRepository.findById(storeId);
+          if (localStore) {
+            const settings = await this.storeRepository.findSettings(storeId);
+            store = {
+              ...localStore,
+              storeSettings: settings ?? undefined,
+            };
+          }
+        }
+      }
+      if (!store) {
+        if (lastError) throw lastError;
+        throw new Error("Could not load store settings.");
+      }
       this.store.set(store);
       this.resetProfile();
       this.resetSettings();

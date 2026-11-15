@@ -523,9 +523,31 @@ const taxLedgers = new Table(
   },
 );
 
+const localAuthCredentials = new Table(
+  {
+    email: column.text,
+    salt: column.text,
+    password_hash: column.text,
+    algorithm: column.text,
+    user_id: column.text,
+    name: column.text,
+    role: column.text,
+    status: column.text,
+    store_id: column.text,
+    last_authenticated_at: column.text,
+  },
+  {
+    localOnly: true,
+    indexes: {
+      local_auth_credentials_email: ["email"],
+    },
+  },
+);
+
 export const AppSchema = new Schema({
   stores,
   users,
+  local_auth_credentials: localAuthCredentials,
   products,
   units_of_measures: unitsOfMeasures,
   pos_info: posInfo,
@@ -566,3 +588,4 @@ export type LedgerEntryRecord = Database["ledger_entries"];
 export type FbrReportingIntentRecord = Database["fbr_reporting_intents"];
 export type FbrDocumentRecord = Database["fbr_documents"];
 export type TaxLedgerRecord = Database["tax_ledgers"];
+export type LocalAuthCredentialRecord = Database["local_auth_credentials"];

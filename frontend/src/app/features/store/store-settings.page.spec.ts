@@ -67,7 +67,7 @@ describe("StoreSettingsPage", () => {
   };
   const snackBar = { open: jest.fn() };
   const dialog = { open: jest.fn() };
-  const auth = { isAuthenticated: jest.fn() };
+  const auth = { isAuthenticated: jest.fn(), user: jest.fn().mockReturnValue(null) };
   let page: TestStoreSettingsPage;
 
   beforeEach(async () => {

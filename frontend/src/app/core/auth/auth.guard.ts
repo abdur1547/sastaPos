@@ -8,7 +8,7 @@ import { OnboardingProgressService } from "../onboarding/onboarding-progress.ser
 export const authGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const session = auth.session();
-  if (session && session.expiresAt > Date.now()) {
+  if (session && (session.isOffline || session.expiresAt > Date.now())) {
     return true;
   }
   void auth.expireSession();
@@ -18,7 +18,7 @@ export const authGuard: CanActivateFn = () => {
 /** Keeps signed-in users out of the authentication pages. */
 export const guestGuard: CanActivateFn = () => {
   const session = inject(AuthService).session();
-  return session && session.expiresAt > Date.now()
+  return session && (session.isOffline || session.expiresAt > Date.now())
     ? inject(Router).createUrlTree([
         inject(OnboardingProgressService).required() ? "/onboarding" : "/sell",
       ])
