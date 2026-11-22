@@ -15,6 +15,7 @@ import {
   Validators,
 } from "@angular/forms";
 import { ActivatedRoute, RouterLink } from "@angular/router";
+import { DatePipe } from "@angular/common";
 import { MatButtonModule } from "@angular/material/button";
 import { MatDialog } from "@angular/material/dialog";
 import { MatFormFieldModule } from "@angular/material/form-field";
@@ -27,6 +28,7 @@ import { firstValueFrom } from "rxjs";
 
 import { AuthService } from "../../core/auth/auth.service";
 import { OnlineService } from "../../core/network/online.service";
+import { UpdaterService } from "../../core/updater/updater.service";
 import { applyApiError } from "../../core/http/api-form-error";
 import { FormAlertComponent } from "../../shared/components/form-alert/form-alert.component";
 import { FormFieldComponent } from "../../shared/components/form-field/form-field.component";
@@ -46,11 +48,12 @@ import {
   UpdateStoreSettingsRequest,
 } from "./store.model";
 
-export type StoreSettingsSection = "details" | "invoices" | "fbr";
+export type StoreSettingsSection = "details" | "invoices" | "fbr" | "updates";
 
 @Component({
   selector: "app-store-settings-page",
   imports: [
+    DatePipe,
     ReactiveFormsModule,
     RouterLink,
     MatButtonModule,
@@ -75,6 +78,7 @@ export class StoreSettingsPage implements OnInit {
   private readonly storeRepository = inject(StoreRepository);
   private readonly fbrApi = inject(FbrSettingsApiService);
   private readonly auth = inject(AuthService);
+  protected readonly updater = inject(UpdaterService);
   private readonly snackBar = inject(MatSnackBar);
   private readonly dialog = inject(MatDialog);
   private readonly route = inject(ActivatedRoute, { optional: true });
@@ -141,7 +145,8 @@ export class StoreSettingsPage implements OnInit {
     if (
       sectionParam === "details" ||
       sectionParam === "invoices" ||
-      sectionParam === "fbr"
+      sectionParam === "fbr" ||
+      sectionParam === "updates"
     ) {
       this.activeSection.set(sectionParam);
     }
@@ -150,6 +155,10 @@ export class StoreSettingsPage implements OnInit {
 
   setActiveSection(section: StoreSettingsSection): void {
     this.activeSection.set(section);
+  }
+
+  protected async checkForUpdates(): Promise<void> {
+    await this.updater.checkForUpdates({ silent: false, openDialog: true });
   }
 
   protected async load(): Promise<void> {

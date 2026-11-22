@@ -452,6 +452,7 @@ Compose stack and configure TLS ingress as described above.
 - [PowerSync setup](powersync/README.md): self-hosted service details.
 - [Frontend and desktop setup](frontend/README.md): Angular, Tauri, Rust, local development, and desktop builds.
 - [Backend setup](backend/README.md): Spring Boot, profiles, Docker Compose, Maven builds, and deployment.
+- [Auto-updater guide](docs/auto-updater-guide.md): Tauri v2 auto-updater, signing keys, and release pipeline.
 
 ## Development Notes
 

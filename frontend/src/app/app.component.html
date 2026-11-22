@@ -354,7 +354,40 @@
     <div class="workspace">
       <header class="topbar">
         <div></div>
-        <div class="topbar-actions">
+        <div class="topbar-actions flex items-center gap-2">
+          @if (updater.isUpdateAvailable()) {
+            <button
+              mat-button
+              type="button"
+              class="update-badge !inline-flex !items-center !gap-1.5 !rounded-full !bg-amber-100 !px-3 !py-1 !text-xs !font-bold !text-amber-900 hover:!bg-amber-200 transition-colors"
+              (click)="openUpdateDialog()"
+              title="A software update is available"
+            >
+              <mat-icon class="!h-4 !w-4 !text-[16px] text-amber-700 animate-pulse">system_update</mat-icon>
+              <span>Update v{{ updater.availableUpdate()?.version }}</span>
+            </button>
+          } @else if (updater.isDownloading()) {
+            <button
+              mat-button
+              type="button"
+              class="update-badge !inline-flex !items-center !gap-1.5 !rounded-full !bg-blue-100 !px-3 !py-1 !text-xs !font-bold !text-blue-900"
+              (click)="openUpdateDialog()"
+            >
+              <mat-icon class="!h-4 !w-4 !text-[16px] text-blue-700 animate-spin">sync</mat-icon>
+              <span>Downloading {{ updater.downloadProgress() }}%</span>
+            </button>
+          } @else if (updater.isUpdateReady()) {
+            <button
+              mat-button
+              type="button"
+              class="update-badge !inline-flex !items-center !gap-1.5 !rounded-full !bg-emerald-100 !px-3 !py-1 !text-xs !font-bold !text-emerald-900 hover:!bg-emerald-200 animate-pulse"
+              (click)="openUpdateDialog()"
+              title="Click to restart and apply update"
+            >
+              <mat-icon class="!h-4 !w-4 !text-[16px] text-emerald-700">published_with_changes</mat-icon>
+              <span>Restart to Update</span>
+            </button>
+          }
           <app-online-indicator />
           <span
             class="profile-button inline-flex items-center px-2 font-extrabold"
@@ -381,7 +414,18 @@
     </div>
   </div>
 } @else {
-  <div class="unauth-indicator">
+  <div class="unauth-indicator flex items-center gap-2">
+    @if (updater.isUpdateAvailable() || updater.isUpdateReady()) {
+      <button
+        mat-button
+        type="button"
+        class="update-badge !inline-flex !items-center !gap-1 !rounded-full !bg-amber-100 !px-2.5 !py-0.5 !text-xs !font-bold !text-amber-900 hover:!bg-amber-200 transition-colors"
+        (click)="openUpdateDialog()"
+      >
+        <mat-icon class="!h-4 !w-4 !text-[16px] text-amber-700">system_update</mat-icon>
+        <span>Update available</span>
+      </button>
+    }
     <app-online-indicator />
   </div>
   <router-outlet />

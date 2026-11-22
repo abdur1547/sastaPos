@@ -158,13 +158,14 @@ describe("StoreSettingsPage", () => {
 
     const buttons =
       element.querySelectorAll<HTMLButtonElement>(".sub-menu-item");
-    expect(buttons).toHaveLength(3);
+    expect(buttons).toHaveLength(4);
     const buttonLabels = Array.from(buttons).map((btn) =>
       btn.textContent?.trim(),
     );
     expect(buttonLabels[0]).toContain("Store details");
     expect(buttonLabels[1]).toContain("Invoices & receipts");
     expect(buttonLabels[2]).toContain("FBR Digital Invoicing");
+    expect(buttonLabels[3]).toContain("App updates");
 
     const detailsSection = element.querySelector<HTMLElement>(
       "#section-store-details",
@@ -175,6 +176,9 @@ describe("StoreSettingsPage", () => {
     const fbrSection = element.querySelector<HTMLElement>(
       "#section-fbr-digital-invoicing",
     );
+    const updatesSection = element.querySelector<HTMLElement>(
+      "#section-app-updates",
+    );
 
     // Initially, Store details is selected and visible; others are hidden
     expect(buttons[0].classList.contains("is-active")).toBe(true);
@@ -182,6 +186,7 @@ describe("StoreSettingsPage", () => {
     expect(detailsSection?.hidden).toBe(false);
     expect(invoicesSection?.hidden).toBe(true);
     expect(fbrSection?.hidden).toBe(true);
+    expect(updatesSection?.hidden).toBe(true);
 
     // Click Invoices & receipts
     buttons[1].click();
@@ -193,6 +198,7 @@ describe("StoreSettingsPage", () => {
     expect(detailsSection?.hidden).toBe(true);
     expect(invoicesSection?.hidden).toBe(false);
     expect(fbrSection?.hidden).toBe(true);
+    expect(updatesSection?.hidden).toBe(true);
 
     // Click FBR Digital Invoicing
     buttons[2].click();
@@ -203,6 +209,18 @@ describe("StoreSettingsPage", () => {
     expect(detailsSection?.hidden).toBe(true);
     expect(invoicesSection?.hidden).toBe(true);
     expect(fbrSection?.hidden).toBe(false);
+    expect(updatesSection?.hidden).toBe(true);
+
+    // Click App updates
+    buttons[3].click();
+    fixture.detectChanges();
+
+    expect(buttons[3].classList.contains("is-active")).toBe(true);
+    expect(buttons[3].getAttribute("aria-selected")).toBe("true");
+    expect(detailsSection?.hidden).toBe(true);
+    expect(invoicesSection?.hidden).toBe(true);
+    expect(fbrSection?.hidden).toBe(true);
+    expect(updatesSection?.hidden).toBe(false);
 
     // Click back to Store details
     buttons[0].click();

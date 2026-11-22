@@ -5,6 +5,7 @@ import { AppComponent } from "./app.component";
 import { AuthService } from "./core/auth/auth.service";
 import { AuthenticatedUser } from "./core/auth/auth.model";
 import { OnboardingProgressService } from "./core/onboarding/onboarding-progress.service";
+import { UpdaterService } from "./core/updater/updater.service";
 import { environment } from "../environments/environment";
 
 describe("AppComponent", () => {
@@ -219,5 +220,28 @@ describe("AppComponent", () => {
     } finally {
       environment.production = originalProduction;
     }
+  });
+
+  it("renders update badge when update is available and opens dialog on click", () => {
+    const updater = TestBed.inject(UpdaterService);
+    updater.status.set("available");
+    updater.availableUpdate.set({
+      version: "0.2.0",
+      currentVersion: "0.1.0",
+      date: "2026-11-22T00:00:00Z",
+      body: "Release 0.2.0",
+    });
+    const openSpy = jest.spyOn(updater, "openUpdateDialog").mockImplementation();
+
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+
+    const updateBtn: HTMLElement | null =
+      fixture.nativeElement.querySelector(".update-badge");
+    expect(updateBtn).not.toBeNull();
+    expect(updateBtn?.textContent).toContain("Update v0.2.0");
+
+    updateBtn?.click();
+    expect(openSpy).toHaveBeenCalled();
   });
 });

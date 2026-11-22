@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  OnInit,
   computed,
   inject,
   signal,
@@ -11,6 +12,7 @@ import { MatIconModule } from "@angular/material/icon";
 import { RouterLink, RouterLinkActive, RouterOutlet } from "@angular/router";
 import { AuthService } from "./core/auth/auth.service";
 import { OnboardingProgressService } from "./core/onboarding/onboarding-progress.service";
+import { UpdaterService } from "./core/updater/updater.service";
 import { environment } from "../environments/environment";
 import { OnlineIndicatorComponent } from "./shared/components/online-indicator/online-indicator.component";
 
@@ -28,15 +30,29 @@ import { OnlineIndicatorComponent } from "./shared/components/online-indicator/o
   templateUrl: "./app.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AppComponent {
+export class AppComponent implements OnInit {
   protected readonly development = !environment.production;
   protected readonly auth = inject(AuthService);
   protected readonly onboarding = inject(OnboardingProgressService);
+  protected readonly updater = inject(UpdaterService);
   protected readonly initial = computed(
     () => this.auth.user()?.name.trim().charAt(0).toUpperCase() ?? "",
   );
 
   protected readonly expandedCategories = signal<Set<string>>(new Set());
+
+  ngOnInit(): void {
+    if (this.updater.isTauriApp) {
+      // Check for updates silently on startup after initial render settles
+      setTimeout(() => {
+        void this.updater.checkForUpdates({ silent: true, openDialog: true });
+      }, 3500);
+    }
+  }
+
+  protected openUpdateDialog(): void {
+    this.updater.openUpdateDialog();
+  }
 
   protected toggleCategory(categoryId: string): void {
     this.expandedCategories.update((current) => {

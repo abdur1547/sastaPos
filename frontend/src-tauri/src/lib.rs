@@ -162,7 +162,9 @@ pub fn run() {
   let builder = tauri::Builder::default()
     .manage(printing::PrintQueue::default())
     .manage(PowerSyncDatabaseState::default())
-    .plugin(tauri_plugin_powersync::init());
+    .plugin(tauri_plugin_powersync::init())
+    .plugin(tauri_plugin_process::init())
+    .plugin(tauri_plugin_updater::Builder::new().build());
 
   #[cfg(debug_assertions)]
   let builder = builder
