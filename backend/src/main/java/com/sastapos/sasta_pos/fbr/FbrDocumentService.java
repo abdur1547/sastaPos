@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +34,7 @@ public class FbrDocumentService {
     private final FbrReportingIntentRepository intentRepository;
     private final FbrDocumentRepository documentRepository;
     private final FbrSubmissionJobRepository jobRepository;
+    private final ApplicationEventPublisher eventPublisher;
     private final StoreRepository storeRepository;
     private final FbrEligibilityPolicy eligibilityPolicy;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -239,6 +241,7 @@ public class FbrDocumentService {
         job.setCreatedAt(OffsetDateTime.now());
 
         jobRepository.save(job);
+        eventPublisher.publishEvent(new FbrJobQueuedEvent(job.getId()));
         log.info("Enqueued initial submission job {} for document {}", job.getId(), document.getId());
     }
 

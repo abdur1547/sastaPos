@@ -5,6 +5,9 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -12,6 +15,8 @@ import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * Transactional Outbox Worker for FBR Digital Invoicing.
@@ -36,6 +41,11 @@ public class FbrOutboxWorker {
     private final FbrSubmissionService submissionService;
     private final FbrTransport transport;
     private final FbrProperties properties;
+    private final ExecutorService immediateDispatch = Executors.newSingleThreadExecutor(runnable -> {
+        final Thread thread = new Thread(runnable, "fbr-immediate-dispatch");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     @EventListener(ApplicationReadyEvent.class)
     public void onStartup() {
@@ -88,6 +98,30 @@ public class FbrOutboxWorker {
         }
 
         return orphanedJobs.size();
+    }
+
+    /**
+     * Sends a newly queued job right after its upload commits instead of waiting for the next poll,
+     * so a cashier waiting to print the FBR QR code gets it in seconds. Runs off the request thread;
+     * job claiming (FOR UPDATE SKIP LOCKED) keeps it from racing the scheduled poll.
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void onJobQueued(final FbrJobQueuedEvent event) {
+        if (!properties.getOutbox().isEnabled()) {
+            return;
+        }
+        immediateDispatch.execute(() -> {
+            try {
+                processPendingJobs(properties.getOutbox().getBatchSize());
+            } catch (final Exception e) {
+                log.error("Immediate FBR dispatch after job {} failed: {}", event.jobId(), e.getMessage(), e);
+            }
+        });
+    }
+
+    @PreDestroy
+    void shutdownImmediateDispatch() {
+        immediateDispatch.shutdown();
     }
 
     @Scheduled(fixedDelayString = "${fbr.outbox.poll-interval-ms:5000}")
