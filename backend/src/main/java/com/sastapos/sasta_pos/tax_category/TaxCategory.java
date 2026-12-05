@@ -1,14 +1,10 @@
 package com.sastapos.sasta_pos.tax_category;
 
-import com.sastapos.sasta_pos.store.Store;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -21,6 +17,7 @@ import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 
+/** A global tax category: one catalog shared by every store, linked to products of any store. */
 @Entity
 @Table(name = "TaxCategories")
 @EntityListeners(AuditingEntityListener.class)
@@ -63,10 +60,6 @@ public class TaxCategory {
 
     @Column
     private LocalDate effectiveTo;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "store_id")
-    private Store store;
 
     @CreatedDate
     @Column(nullable = false, updatable = false)

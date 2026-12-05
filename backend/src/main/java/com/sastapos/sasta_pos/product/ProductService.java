@@ -174,7 +174,7 @@ public class ProductService {
         product.setFedRate(fedRate);
         product.setFedCalculationType(fedCalculationType);
         product.setUnitsOfMeasure(unit);
-        product.setTaxCategories(resolveTaxCategories(request.getTaxCategoryIds(), storeId));
+        product.setTaxCategories(resolveTaxCategories(request.getTaxCategoryIds()));
         product.setStore(storeRepository.getReferenceById(storeId));
         productRepository.saveAndFlush(product);
 
@@ -279,7 +279,7 @@ public class ProductService {
             product.setFedCalculationType(request.getFedCalculationType());
         }
         if (request.getTaxCategoryIds() != null) {
-            product.setTaxCategories(resolveTaxCategories(request.getTaxCategoryIds(), storeId));
+            product.setTaxCategories(resolveTaxCategories(request.getTaxCategoryIds()));
         }
         if (request.getStatus() != null) {
             product.setStatus(request.getStatus());
@@ -440,14 +440,13 @@ public class ProductService {
         return unit;
     }
 
-    private Set<TaxCategory> resolveTaxCategories(final Set<UUID> ids, final UUID storeId) {
+    private Set<TaxCategory> resolveTaxCategories(final Set<UUID> ids) {
         if (ids == null || ids.isEmpty()) {
             return new HashSet<>();
         }
         final List<TaxCategory> found = taxCategoryRepository.findAllById(ids);
         final Set<UUID> usable = found.stream()
-                .filter(c -> Boolean.TRUE.equals(c.getIsActive())
-                        && (c.getStore() == null || storeId.equals(c.getStore().getId())))
+                .filter(c -> Boolean.TRUE.equals(c.getIsActive()))
                 .map(TaxCategory::getId)
                 .collect(Collectors.toSet());
         if (!usable.containsAll(ids)) {

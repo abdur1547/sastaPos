@@ -95,7 +95,6 @@ const taxCategories = new Table({
   is_active: column.integer,
   effective_from: column.text,
   effective_to: column.text,
-  store_id: column.text,
   date_created: column.text,
   last_updated: column.text,
 });

@@ -1,11 +1,11 @@
--- Global statutory tax categories (store_id NULL, system-wide, visible to every store). Idempotent.
+-- Global statutory tax categories (system-wide, visible to every store). Idempotent.
 -- Reflects Pakistan Sales Tax Act 1990, Federal Excise Act 2005, and Provincial Sales Tax on Services Acts.
 
 ALTER TABLE tax_categories ADD COLUMN IF NOT EXISTS tax_type varchar(50) NOT NULL DEFAULT 'SALES_TAX';
 ALTER TABLE tax_categories ADD COLUMN IF NOT EXISTS scope varchar(50) NOT NULL DEFAULT 'FEDERAL_FBR';
 
-INSERT INTO tax_categories (id, name, code, rate, calculation_type, tax_type, scope, is_exempt, is_active, store_id, date_created, last_updated)
-SELECT gen_random_uuid(), s.name, s.code, s.rate, 'PERCENTAGE', s.tax_type, s.scope, s.is_exempt, true, NULL, now(), now()
+INSERT INTO tax_categories (id, name, code, rate, calculation_type, tax_type, scope, is_exempt, is_active, date_created, last_updated)
+SELECT gen_random_uuid(), s.name, s.code, s.rate, 'PERCENTAGE', s.tax_type, s.scope, s.is_exempt, true, now(), now()
 FROM (VALUES
     -- Federal Sales Tax (Sales Tax Act 1990)
     ('Standard Sales Tax (GST 18%)',        'GST18',          18.0, 'SALES_TAX',             'FEDERAL_FBR',    false),

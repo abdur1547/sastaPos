@@ -34,7 +34,8 @@ streams:
       - SELECT * FROM pos_info
       - SELECT * FROM customers WHERE store_id = auth.parameter('store_id')
       - SELECT * FROM vendors WHERE store_id = auth.parameter('store_id')
-      - SELECT * FROM tax_categories WHERE store_id IS NULL OR store_id = auth.parameter('store_id')
+      # Global tax category catalog shared by every store.
+      - SELECT * FROM tax_categories
       # Versioned statutory tax rules: global reference data synced to every device for offline calculations.
       - SELECT * FROM tax_rules
       - SELECT * FROM sales WHERE store_id = auth.parameter('store_id')

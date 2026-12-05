@@ -67,7 +67,7 @@ class CreateProductApiTests extends ProductApiTestBase {
         final StoreOwner owner = createStore();
         final UnitsOfMeasure unit = seedUnit(true);
         final TaxCategory gst = seedTaxCategory(18.0);
-        final TaxCategory fed = seedTaxCategory(5.0, true, owner.storeId());
+        final TaxCategory fed = seedTaxCategory(5.0);
         final String sku = uniqueSku();
 
         final ResponseEntity<String> response = postJson(PRODUCTS_URL, """
@@ -337,15 +337,13 @@ class CreateProductApiTests extends ProductApiTestBase {
     }
 
     @Test
-    void shouldReturnNotFoundForUnknownInactiveOrForeignTaxCategory() {
+    void shouldReturnNotFoundForUnknownOrInactiveTaxCategory() {
         final StoreOwner owner = createStore();
-        final StoreOwner other = createStore();
         final UnitsOfMeasure unit = seedUnit(true);
-        final TaxCategory inactive = seedTaxCategory(5.0, false, null);
-        final TaxCategory foreign = seedTaxCategory(5.0, true, other.storeId());
+        final TaxCategory inactive = seedTaxCategory(5.0, false);
         final TaxCategory valid = seedTaxCategory(5.0);
 
-        for (final UUID bad : List.of(UUID.randomUUID(), inactive.getId(), foreign.getId())) {
+        for (final UUID bad : List.of(UUID.randomUUID(), inactive.getId())) {
             final ResponseEntity<String> response = postJson(PRODUCTS_URL, productJson("n", null, null,
                     uniquePct(), "1", null, unit.getId(), "[\"%s\", \"%s\"]".formatted(valid.getId(), bad)),
                     owner.token());

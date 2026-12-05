@@ -4,7 +4,6 @@ import com.sastapos.sasta_pos.business_setting.BusinessSetting;
 import com.sastapos.sasta_pos.product.Product;
 import com.sastapos.sasta_pos.sale.Sale;
 import com.sastapos.sasta_pos.stock_movement.StockMovement;
-import com.sastapos.sasta_pos.tax_category.TaxCategory;
 import com.sastapos.sasta_pos.user.User;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -87,9 +86,6 @@ public class Store {
     @OneToOne(fetch = FetchType.EAGER, cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "store_settings_id", nullable = false, unique = true)
     private BusinessSetting storeSettings;
-
-    @OneToMany(mappedBy = "store")
-    private Set<TaxCategory> taxCategories = new HashSet<>();
 
     @OneToMany(mappedBy = "store")
     private Set<Product> products = new HashSet<>();

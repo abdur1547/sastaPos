@@ -50,10 +50,10 @@ public abstract class ProductApiTestBase extends StoreApiTestBase {
     }
 
     protected TaxCategory seedTaxCategory(final double rate) {
-        return seedTaxCategory(rate, true, null);
+        return seedTaxCategory(rate, true);
     }
 
-    protected TaxCategory seedTaxCategory(final double rate, final boolean active, final UUID storeId) {
+    protected TaxCategory seedTaxCategory(final double rate, final boolean active) {
         final TaxCategory category = new TaxCategory();
         category.setName("tax-" + UUID.randomUUID());
         category.setCode("t" + UUID.randomUUID());
@@ -61,9 +61,6 @@ public abstract class ProductApiTestBase extends StoreApiTestBase {
         category.setCalculationType("PERCENTAGE");
         category.setIsExempt(false);
         category.setIsActive(active);
-        if (storeId != null) {
-            category.setStore(storeRepository.getReferenceById(storeId));
-        }
         return taxCategoryRepository.save(category);
     }
 

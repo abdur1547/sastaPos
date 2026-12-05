@@ -8,8 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface TaxCategoryRepository extends JpaRepository<TaxCategory, UUID> {
 
-    TaxCategory findFirstByStoreId(UUID id);
-
     Optional<TaxCategory> findByCodeIgnoreCase(String code);
 
     boolean existsByCodeIgnoreCase(String code);

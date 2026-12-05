@@ -41,7 +41,7 @@ export class LocalDbSeeder {
       const id = existing?.id ?? globalThis.crypto.randomUUID();
       if (!existing) {
         await this.database.execute(
-          "INSERT INTO tax_categories (id, name, code, rate, calculation_type, is_exempt, is_active, store_id, date_created, last_updated) VALUES (?, ?, ?, ?, 'PERCENTAGE', ?, 1, NULL, ?, ?)",
+          "INSERT INTO tax_categories (id, name, code, rate, calculation_type, is_exempt, is_active, date_created, last_updated) VALUES (?, ?, ?, ?, 'PERCENTAGE', ?, 1, ?, ?)",
           [id, name, code, rate, isExempt ? 1 : 0, now, now],
         );
       }

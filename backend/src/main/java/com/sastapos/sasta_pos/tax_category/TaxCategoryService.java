@@ -1,6 +1,5 @@
 package com.sastapos.sasta_pos.tax_category;
 
-import com.sastapos.sasta_pos.events.BeforeDeleteStore;
 import com.sastapos.sasta_pos.tax_category.dto.CreateTaxCategoryRequest;
 import com.sastapos.sasta_pos.tax_category.dto.TaxCategoryDTO;
 import com.sastapos.sasta_pos.tax_category.dto.UpdateTaxCategoryRequest;
@@ -9,11 +8,9 @@ import com.sastapos.sasta_pos.user.UserRole;
 import com.sastapos.sasta_pos.util.ConflictException;
 import com.sastapos.sasta_pos.util.ForbiddenException;
 import com.sastapos.sasta_pos.util.NotFoundException;
-import com.sastapos.sasta_pos.util.ReferencedException;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -23,17 +20,6 @@ import org.springframework.util.StringUtils;
 public class TaxCategoryService {
 
     private final TaxCategoryRepository taxCategoryRepository;
-
-    @EventListener(BeforeDeleteStore.class)
-    public void on(final BeforeDeleteStore event) {
-        final ReferencedException referencedException = new ReferencedException();
-        final TaxCategory storeTaxCategory = taxCategoryRepository.findFirstByStoreId(event.getId());
-        if (storeTaxCategory != null) {
-            referencedException.setKey("store.taxCategory.store.referenced");
-            referencedException.addParam(storeTaxCategory.getId());
-            throw referencedException;
-        }
-    }
 
     @Transactional(readOnly = true)
     public List<TaxCategoryDTO> findAll(final Boolean isActive) {
@@ -157,9 +143,6 @@ public class TaxCategoryService {
         dto.setIsActive(category.getIsActive());
         dto.setEffectiveFrom(category.getEffectiveFrom());
         dto.setEffectiveTo(category.getEffectiveTo());
-        if (category.getStore() != null) {
-            dto.setStoreId(category.getStore().getId());
-        }
         dto.setDateCreated(category.getDateCreated());
         dto.setLastUpdated(category.getLastUpdated());
         return dto;

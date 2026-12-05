@@ -21,7 +21,6 @@ public class TaxCategoryDTO {
     private Boolean isActive;
     private LocalDate effectiveFrom;
     private LocalDate effectiveTo;
-    private UUID storeId;
     private OffsetDateTime dateCreated;
     private OffsetDateTime lastUpdated;
 

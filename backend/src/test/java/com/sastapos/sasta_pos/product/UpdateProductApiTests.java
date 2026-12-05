@@ -217,17 +217,15 @@ class UpdateProductApiTests extends ProductApiTestBase {
     }
 
     @Test
-    void shouldReturnNotFoundForUnknownInactiveOrForeignReferences() {
+    void shouldReturnNotFoundForUnknownOrInactiveReferences() {
         final StoreOwner owner = createStore();
-        final StoreOwner other = createStore();
         final UUID id = createProduct(owner.token(), seedUnit(true).getId());
 
         assertErrorMessage(patch(owner, id, "{\"unitOfMeasureId\": \"%s\"}".formatted(UUID.randomUUID())),
                 HttpStatus.NOT_FOUND, "Unit of measure not found");
         assertErrorMessage(patch(owner, id, "{\"unitOfMeasureId\": \"%s\"}".formatted(seedInactiveUnit().getId())),
                 HttpStatus.BAD_REQUEST, "Unit of measure is not active");
-        for (final UUID bad : List.of(UUID.randomUUID(), seedTaxCategory(1, false, null).getId(),
-                seedTaxCategory(1, true, other.storeId()).getId())) {
+        for (final UUID bad : List.of(UUID.randomUUID(), seedTaxCategory(1, false).getId())) {
             assertErrorMessage(patch(owner, id, "{\"taxCategoryIds\": [\"%s\"]}".formatted(bad)),
                     HttpStatus.NOT_FOUND, "Tax category not found");
         }
