@@ -144,29 +144,25 @@
       </mat-form-field>
       -->
 
-      <mat-form-field appearance="outline">
-        <mat-label>Unit of measure</mat-label>
-        <mat-select formControlName="unitsOfMeasureId" required>
-          @for (unit of unitsOfMeasure(); track unit.id) {
-            <mat-option [value]="unit.id"
-              >{{ unit.name }} ({{ unit.code }})</mat-option
-            >
-          }
-        </mat-select>
-        <mat-error>{{ fieldError(form.controls.unitsOfMeasureId) }}</mat-error>
-      </mat-form-field>
+      <app-search-select
+        label="Unit of measure"
+        icon="straighten"
+        searchPlaceholder="Search units..."
+        [control]="form.controls.unitsOfMeasureId"
+        [options]="unitOptions()"
+        [errorMessage]="fieldError(form.controls.unitsOfMeasureId)"
+      />
 
       @if (showTaxes()) {
-        <mat-form-field appearance="outline" class="span-3 md:col-span-3">
-          <mat-label>Tax categories</mat-label>
-          <mat-select formControlName="taxCategoryIds" multiple>
-            @for (tax of taxCategories(); track tax.id) {
-              <mat-option [value]="tax.id"
-                >{{ tax.name }} ({{ tax.rate }}%)</mat-option
-              >
-            }
-          </mat-select>
-        </mat-form-field>
+        <app-search-multi-select
+          class="md:col-span-3"
+          label="Tax categories"
+          icon="receipt_long"
+          searchPlaceholder="Search tax categories..."
+          [control]="form.controls.taxCategoryIds"
+          [options]="taxOptions()"
+          [errorMessage]="fieldError(form.controls.taxCategoryIds)"
+        />
       }
     </div>
   </section>

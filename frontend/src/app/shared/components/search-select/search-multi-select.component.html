@@ -1,0 +1,58 @@
+<mat-form-field
+  appearance="outline"
+  class="w-full"
+  [subscriptSizing]="subscriptSizing()"
+>
+  <mat-label>{{ label() }}</mat-label>
+  @if (icon()) {
+    <mat-icon matPrefix>{{ icon() }}</mat-icon>
+  }
+  <mat-chip-grid
+    #chips
+    [disabled]="disabled()"
+    [errorStateMatcher]="errorMatcher"
+    [attr.aria-label]="label()"
+  >
+    @for (option of selected(); track option.value) {
+      <mat-chip-row (removed)="remove(option.value)">
+        {{ option.label }}
+        <button matChipRemove [attr.aria-label]="'Remove ' + option.label">
+          <mat-icon>cancel</mat-icon>
+        </button>
+      </mat-chip-row>
+    }
+    <input
+      #field
+      type="text"
+      autocomplete="off"
+      [placeholder]="placeholder()"
+      [formControl]="text"
+      [matChipInputFor]="chips"
+      [matAutocomplete]="auto"
+      (blur)="onBlur(field)"
+    />
+  </mat-chip-grid>
+  @if (errorMessage()) {
+    <mat-error>{{ errorMessage() }}</mat-error>
+  }
+</mat-form-field>
+
+<mat-autocomplete
+  #auto="matAutocomplete"
+  [autoActiveFirstOption]="true"
+  (optionSelected)="onSelected($event, field)"
+  (closed)="onClosed(field)"
+>
+  @for (option of filtered(); track option.value) {
+    <mat-option [value]="option.value">{{ option.label }}</mat-option>
+  }
+  @if (!filtered().length) {
+    <mat-option disabled>
+      @if (text.value.trim()) {
+        No matches for "{{ text.value }}"
+      } @else {
+        All options selected
+      }
+    </mat-option>
+  }
+</mat-autocomplete>

@@ -1,0 +1,45 @@
+<mat-form-field
+  appearance="outline"
+  class="w-full"
+  [subscriptSizing]="subscriptSizing()"
+  [floatLabel]="emptyLabel() ? 'always' : 'auto'"
+>
+  <mat-label>{{ label() }}</mat-label>
+  @if (icon()) {
+    <mat-icon matPrefix>{{ icon() }}</mat-icon>
+  }
+  <input
+    #field
+    matInput
+    type="text"
+    autocomplete="off"
+    [required]="control().hasValidator(requiredValidator)"
+    [placeholder]="placeholder()"
+    [formControl]="text"
+    [errorStateMatcher]="errorMatcher"
+    [matAutocomplete]="auto"
+    (input)="onInput()"
+    (focus)="onFocus(field)"
+    (blur)="onBlur()"
+  />
+  @if (errorMessage()) {
+    <mat-error>{{ errorMessage() }}</mat-error>
+  }
+</mat-form-field>
+
+<mat-autocomplete
+  #auto="matAutocomplete"
+  [autoActiveFirstOption]="true"
+  (optionSelected)="onSelected($event)"
+  (closed)="onClosed()"
+>
+  @if (emptyLabel()) {
+    <mat-option value="">{{ emptyLabel() }}</mat-option>
+  }
+  @for (option of filtered(); track option.value) {
+    <mat-option [value]="option.value">{{ option.label }}</mat-option>
+  }
+  @if (!filtered().length) {
+    <mat-option disabled>No matches for "{{ text.value }}"</mat-option>
+  }
+</mat-autocomplete>

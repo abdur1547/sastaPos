@@ -1,11 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   input,
   output,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { SearchSelectComponent } from "../../../../shared/components/search-select/search-select.component";
+import { toUnitSelectOptions } from "../../../products/product-lookup.model";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
 import { MatButtonToggleModule } from "@angular/material/button-toggle";
@@ -34,6 +37,7 @@ import {
     MatButtonModule,
     MatButtonToggleModule,
     MatIconModule,
+    SearchSelectComponent,
   ],
   templateUrl: "./inventory-filters.component.html",
   host: { class: "block" },
@@ -43,6 +47,9 @@ export class InventoryFiltersComponent {
   readonly initialFilters = input<InventoryFilters>(DEFAULT_INVENTORY_FILTERS);
   readonly products = input<readonly ProductOption[]>([]);
   readonly units = input<readonly UnitOfMeasureOption[]>([]);
+  protected readonly unitOptions = computed(() =>
+    toUnitSelectOptions(this.units()),
+  );
   readonly filtersChange = output<InventoryFilters>();
 
   protected readonly presets: readonly [DatePreset, string][] = [

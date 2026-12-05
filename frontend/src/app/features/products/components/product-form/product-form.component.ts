@@ -26,7 +26,6 @@ import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
 import { MatInputModule } from "@angular/material/input";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
-import { MatSelectModule } from "@angular/material/select";
 import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 
 import { environment } from "../../../../../environments/environment";
@@ -39,10 +38,14 @@ import {
   ScannerSimulation,
 } from "../../../../core/hardware/scanner.gateway";
 import { FormAlertComponent } from "../../../../shared/components/form-alert/form-alert.component";
+import { SearchMultiSelectComponent } from "../../../../shared/components/search-select/search-multi-select.component";
+import { SearchSelectComponent } from "../../../../shared/components/search-select/search-select.component";
 import { Product } from "../../product.model";
 import {
   TaxCategoryOption,
   UnitOfMeasureOption,
+  toTaxCategorySelectOptions,
+  toUnitSelectOptions,
 } from "../../product-lookup.model";
 import { ProductFormValue } from "./product-form.model";
 
@@ -59,9 +62,10 @@ const DECIMAL_PATTERN = /^\d{1,16}(\.\d{1,2})?$/;
     MatIconModule,
     MatInputModule,
     MatProgressSpinnerModule,
-    MatSelectModule,
     MatSlideToggleModule,
     FormAlertComponent,
+    SearchSelectComponent,
+    SearchMultiSelectComponent,
   ],
   templateUrl: "./product-form.component.html",
   host: { class: "block" },
@@ -82,6 +86,12 @@ export class ProductFormComponent implements OnInit, OnDestroy {
   readonly cancelled = output<void>();
 
   protected readonly isEdit = computed(() => this.product() !== null);
+  protected readonly unitOptions = computed(() =>
+    toUnitSelectOptions(this.unitsOfMeasure()),
+  );
+  protected readonly taxOptions = computed(() =>
+    toTaxCategorySelectOptions(this.taxCategories()),
+  );
   protected readonly development = !environment.production;
   protected readonly simulatedBarcode = new FormControl("036000291452", {
     nonNullable: true,
