@@ -17,18 +17,33 @@ class UnitsOfMeasureSeederTests extends StoreApiTestBase {
     private UnitsOfMeasureSeeder seeder;
 
     @Test
-    void shouldRestoreMissingGlobalUnitsAndWirePackagingToBaseUnit() {
-        unitsOfMeasureRepository.findByCodeIgnoreCase("box-6").ifPresent(unitsOfMeasureRepository::delete);
-        assertThat(unitsOfMeasureRepository.findByCodeIgnoreCase("box-6")).isEmpty();
+    void shouldRestoreMissingFbrUnits() {
+        unitsOfMeasureRepository.findByCodeIgnoreCase("carat").ifPresent(unitsOfMeasureRepository::delete);
+        assertThat(unitsOfMeasureRepository.findByCodeIgnoreCase("carat")).isEmpty();
 
         seed();
 
-        final UnitsOfMeasure restored = unitsOfMeasureRepository.findByCodeIgnoreCase("box-6").orElseThrow();
+        final UnitsOfMeasure restored = unitsOfMeasureRepository.findByCodeIgnoreCase("carat").orElseThrow();
         assertThat(restored.getIsActive()).isTrue();
-        assertThat(restored.getIsFbrStandard()).isFalse();
-        final UnitsOfMeasure pack = unitsOfMeasureRepository.findByCodeIgnoreCase("pack").orElseThrow();
-        assertThat(restored.getBaseUnit()).isNotNull();
-        assertThat(restored.getBaseUnit().getId()).isEqualTo(pack.getId());
+        assertThat(restored.getFbrUomCode()).isEqualTo("U1000053");
+        assertThat(restored.getFbrUomDescription()).isEqualTo("Carat");
+    }
+
+    @Test
+    void shouldRemoveUnitsThatAreNotOnFbrsList() {
+        final UnitsOfMeasure box = new UnitsOfMeasure();
+        box.setName("Box");
+        box.setCode("box");
+        box.setAllowsFraction(false);
+        box.setIsActive(true);
+        box.setFbrUomCode("U1000069");
+        box.setFbrUomDescription("Pieces");
+        unitsOfMeasureRepository.saveAndFlush(box);
+
+        seed();
+
+        assertThat(unitsOfMeasureRepository.findByCodeIgnoreCase("box")).isEmpty();
+        assertThat(unitsOfMeasureRepository.count()).isEqualTo(29);
     }
 
     @Test

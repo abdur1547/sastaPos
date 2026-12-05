@@ -1,17 +1,23 @@
--- Global units of measure (reference data shared by every store).
--- Executed on every backend start by UnitsOfMeasureSeeder. Idempotent: existing rows
--- (matched by code or name) are never modified, so administrator edits are preserved.
+-- Global units of measure (reference data shared by every store): exactly FBR's Digital
+-- Invoicing UOM list (GET /pdi/v1/uom). fbr_uom_description is sent to FBR as "uoM" and is
+-- case-sensitive, so it must match FBR's spelling exactly.
+-- Executed on every backend start by UnitsOfMeasureSeeder. Idempotent: existing rows (matched by
+-- code or name) are never modified, so administrator edits are preserved.
 
--- Seed 30 Statutory FBR Base Units (PRAL Technical Specification Section 4.3)
-INSERT INTO units_of_measures (id, name, code, allows_fraction, is_active, fbr_uom_code, fbr_uom_description, is_fbr_standard, conversion_factor, date_created, last_updated)
-SELECT gen_random_uuid(), s.name, s.code, s.allows_fraction, true, s.fbr_code, s.fbr_desc, true, 1.000000, now(), now()
+-- Profiles that build the schema with Hibernate (dev/staging) never run Flyway's V24, so remove the
+-- packaging/alias unit model here too. All of these are no-ops once V24 has run.
+ALTER TABLE units_of_measures DROP COLUMN IF EXISTS base_unit_id;
+ALTER TABLE units_of_measures DROP COLUMN IF EXISTS conversion_factor;
+ALTER TABLE units_of_measures DROP COLUMN IF EXISTS is_fbr_standard;
+
+INSERT INTO units_of_measures (id, name, code, allows_fraction, is_active, fbr_uom_code, fbr_uom_description, date_created, last_updated)
+SELECT gen_random_uuid(), s.name, s.code, s.allows_fraction, true, s.fbr_code, s.fbr_desc, now(), now()
 FROM (VALUES
     ('Pieces',          'pcs',     false, 'U1000069', 'Pieces'),
     ('Kilogram',        'kg',      true,  'U1000013', 'KG'),
     ('Gram',            'g',       true,  'U1000059', 'Gram'),
     ('Liter',           'l',       true,  'U1000009', 'Liter'),
     ('Maund (40KG)',    '40kg',    true,  'U1000008', '40KG'),
-    ('Bag',             'bag',     true,  'U1000012', 'Bag'),
     ('Packs',           'pack',    false, 'U1000071', 'Packs'),
     ('Dozen',           'dz',      false, 'U1000057', 'Dozen'),
     ('Metric Ton',      'mt',      true,  'U1000003', 'MT'),
@@ -39,47 +45,19 @@ FROM (VALUES
 ) AS s (name, code, allows_fraction, fbr_code, fbr_desc)
 ON CONFLICT DO NOTHING;
 
--- Preserved legacy dev unit aliases (supporting existing migrations & seed products)
-INSERT INTO units_of_measures (id, name, code, allows_fraction, is_active, fbr_uom_code, fbr_uom_description, is_fbr_standard, conversion_factor, date_created, last_updated)
-SELECT gen_random_uuid(), s.name, s.code, s.allows_fraction, true, s.fbr_code, s.fbr_desc, false, s.conv, now(), now()
-FROM (VALUES
-    ('Milliliter',      'ml',     true,  'U1000009', 'Liter',   0.001000),
-    ('Centimeter',      'cm',     true,  'U1000048', 'Meter',   0.010000),
-    ('Box',             'box',    false, 'U1000069', 'Pieces',  1.000000),
-    ('Carton',          'ctn',    false, 'U1000069', 'Pieces',  12.000000),
-    ('Bottle',          'btl',    false, 'U1000069', 'Pieces',  1.000000),
-    ('Roll',            'roll',   false, 'U1000069', 'Pieces',  1.000000),
-    ('Sachet',          'sachet', false, 'U1000069', 'Pieces',  1.000000),
-    ('Can',             'can',    false, 'U1000069', 'Pieces',  1.000000),
-    ('Packet',          'pkt',    false, 'U1000071', 'Packs',   1.000000),
-    ('Ton',             'ton',    true,  'U1000003', 'MT',      1.000000)
-) AS s (name, code, allows_fraction, fbr_code, fbr_desc, conv)
-ON CONFLICT DO NOTHING;
+-- Remove every unit that is not on FBR's list. Products still on one move to Pieces first so the
+-- foreign key allows the delete.
+UPDATE products
+SET units_of_measure_id = (SELECT id FROM units_of_measures WHERE code = 'pcs')
+WHERE units_of_measure_id IN (
+    SELECT id FROM units_of_measures
+    WHERE code NOT IN (
+        'pcs', 'kg', 'g', 'l', '40kg', 'pack', 'dz', 'mt', 'm', 'pair', 'set', 'sq_yd', 'kwh',
+        'mmbtu', 'carat', 'm3', 'gal', 'alt_kg', 'lb', 'log', 'sq_ft', 'sq_m', 'k_unit', 'mw',
+        'ft', 'bbl', 'num', 'bl', 'other'));
 
--- Commercial Wholesale Packaging Units (convert automatically to FBR base units)
-INSERT INTO units_of_measures (id, name, code, allows_fraction, is_active, fbr_uom_code, fbr_uom_description, is_fbr_standard, conversion_factor, date_created, last_updated)
-SELECT gen_random_uuid(), s.name, s.code, false, true, s.fbr_code, s.fbr_desc, false, s.conv, now(), now()
-FROM (VALUES
-    ('Carton of 24',      'ctn-24',   'U1000069', 'Pieces',  24.000000),
-    ('Carton of 12',      'ctn-12',   'U1000069', 'Pieces',  12.000000),
-    ('Carton of 48',      'ctn-48',   'U1000069', 'Pieces',  48.000000),
-    ('Carton of 36',      'ctn-36',   'U1000069', 'Pieces',  36.000000),
-    ('Ghee/Oil Tin 16L',  'tin-16l',  'U1000009', 'Liter',   16.000000),
-    ('Cooking Oil Tin 5L','tin-5l',   'U1000009', 'Liter',   5.000000),
-    ('Sugar/Grain Bag 50KG','bag-50kg','U1000013','KG',      50.000000),
-    ('Atta Bag 20KG',     'bag-20kg', 'U1000013', 'KG',      20.000000),
-    ('Atta Bag 10KG',     'bag-10kg', 'U1000013', 'KG',      10.000000),
-    ('Crate of 24',       'crate-24', 'U1000069', 'Pieces',  24.000000),
-    ('Box of 6 Packs',    'box-6',    'U1000071', 'Packs',   6.000000)
-) AS s (name, code, fbr_code, fbr_desc, conv)
-ON CONFLICT DO NOTHING;
-
--- Wire base_unit_id FK for all packaging units
-UPDATE units_of_measures u
-SET base_unit_id = b.id
-FROM units_of_measures b
-WHERE u.base_unit_id IS NULL
-  AND u.is_fbr_standard = false
-  AND u.fbr_uom_code = b.fbr_uom_code
-  AND b.is_fbr_standard = true
-  AND u.id <> b.id;
+DELETE FROM units_of_measures
+WHERE code NOT IN (
+    'pcs', 'kg', 'g', 'l', '40kg', 'pack', 'dz', 'mt', 'm', 'pair', 'set', 'sq_yd', 'kwh',
+    'mmbtu', 'carat', 'm3', 'gal', 'alt_kg', 'lb', 'log', 'sq_ft', 'sq_m', 'k_unit', 'mw',
+    'ft', 'bbl', 'num', 'bl', 'other');

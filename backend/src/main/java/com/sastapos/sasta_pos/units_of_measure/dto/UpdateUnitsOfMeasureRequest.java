@@ -1,11 +1,9 @@
 package com.sastapos.sasta_pos.units_of_measure.dto;
 
-import jakarta.validation.constraints.Positive;
-import java.math.BigDecimal;
-import java.util.UUID;
 import lombok.Getter;
 import lombok.Setter;
 
+/** Units are FBR's fixed UOM list: only the display name and local usage flags can change. */
 @Getter
 @Setter
 public class UpdateUnitsOfMeasureRequest {
@@ -16,14 +14,4 @@ public class UpdateUnitsOfMeasureRequest {
 
     private Boolean isActive;
 
-    private String fbrUomCode;
-
-    private String fbrUomDescription;
-
-    private UUID baseUnitId;
-
-    @Positive(message = "Conversion factor must be greater than zero")
-    private BigDecimal conversionFactor;
-
 }
-

@@ -175,9 +175,6 @@ public class HsUomSchedule {
         if (StringUtils.hasText(unit.getFbrUomDescription())) {
             return unit.getFbrUomDescription().trim();
         }
-        if (unit.getBaseUnit() != null && StringUtils.hasText(unit.getBaseUnit().getFbrUomDescription())) {
-            return unit.getBaseUnit().getFbrUomDescription().trim();
-        }
         if (StringUtils.hasText(unit.getFbrUomCode())) {
             final String desc = PRAL_CODE_TO_DESC.get(unit.getFbrUomCode().trim());
             if (desc != null) {

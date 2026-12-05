@@ -36,7 +36,7 @@ class ListUnitsOfMeasureApiTests extends StoreApiTestBase {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat((Integer) JsonPath.read(response.getBody(), "$.page")).isZero();
         assertThat((Integer) JsonPath.read(response.getBody(), "$.size")).isEqualTo(20);
-        assertThat(((Number) JsonPath.read(response.getBody(), "$.totalElements")).longValue()).isGreaterThanOrEqualTo(30);
+        assertThat(((Number) JsonPath.read(response.getBody(), "$.totalElements")).longValue()).isGreaterThanOrEqualTo(29);
         assertThat((Integer) JsonPath.read(response.getBody(), "$.totalPages")).isGreaterThanOrEqualTo(2);
         assertThat(JsonPath.<String>read(response.getBody(), "$.content[0].id")).isNotBlank();
         assertThat(JsonPath.<String>read(response.getBody(), "$.content[0].name")).isNotBlank();
@@ -74,8 +74,6 @@ class ListUnitsOfMeasureApiTests extends StoreApiTestBase {
         assertThat(codes(list("isActive=true"))).isNotEmpty();
         assertThat(codes(list("allowsFraction=false&size=100"))).contains("pcs", "dz", "pack", "pair", "set");
         assertThat(codes(list("allowsFraction=true"))).contains("kg", "l", "m", "g");
-        assertThat(codes(list("isFbrStandard=true"))).hasSize(20); // first page of 30 items
-        assertThat(codes(list("isFbrStandard=false"))).isNotEmpty();
     }
 
     @Test

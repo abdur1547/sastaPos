@@ -170,14 +170,12 @@ public abstract class AuthApiTestBase {
             "WHT_SEC153_CO_NON_ATL", "WHT_SEC153_IND_ATL", "WHT_SEC153_IND_NON_ATL", "WHT_SEC153_FMCG_DIST"
     );
 
+    /** FBR's Digital Invoicing UOM list: the only units that exist (db/reference/units_of_measure.sql). */
     protected static final Set<String> STATUTORY_OR_PACKAGING_UOM_CODES = java.util.Set.of(
-            "pcs", "kg", "g", "l", "40kg", "bag", "pack", "dz", "mt", "m",
+            "pcs", "kg", "g", "l", "40kg", "pack", "dz", "mt", "m",
             "pair", "set", "sq_yd", "kwh", "mmbtu", "carat", "m3", "gal",
             "alt_kg", "lb", "log", "sq_ft", "sq_m", "k_unit", "mw", "ft",
-            "bbl", "num", "bl", "other",
-            "ml", "cm", "box", "ctn", "btl", "roll", "sachet", "can", "pkt", "ton",
-            "ctn-24", "ctn-12", "ctn-48", "ctn-36", "tin-16l", "tin-5l",
-            "bag-50kg", "bag-20kg", "bag-10kg", "crate-24", "box-6"
+            "bbl", "num", "bl", "other"
     );
 
     /**
@@ -211,11 +209,7 @@ public abstract class AuthApiTestBase {
                 .forEach(taxRuleRepository::delete);
         unitsOfMeasureRepository.findAll().stream()
                 .filter(u -> !STATUTORY_OR_PACKAGING_UOM_CODES.contains(u.getCode()))
-                .forEach(u -> {
-                    u.setBaseUnit(null);
-                    unitsOfMeasureRepository.saveAndFlush(u);
-                    unitsOfMeasureRepository.delete(u);
-                });
+                .forEach(unitsOfMeasureRepository::delete);
         saleRepository.deleteAll();
         customerRepository.deleteAll();
         vendorRepository.deleteAll();

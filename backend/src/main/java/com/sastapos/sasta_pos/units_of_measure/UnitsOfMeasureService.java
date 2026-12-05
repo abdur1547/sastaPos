@@ -1,8 +1,6 @@
 package com.sastapos.sasta_pos.units_of_measure;
 
-import com.sastapos.sasta_pos.product.ProductRepository;
 import com.sastapos.sasta_pos.product.dto.PageResponse;
-import com.sastapos.sasta_pos.units_of_measure.dto.CreateUnitsOfMeasureRequest;
 import com.sastapos.sasta_pos.units_of_measure.dto.UnitsOfMeasureDTO;
 import com.sastapos.sasta_pos.units_of_measure.dto.UpdateUnitsOfMeasureRequest;
 import com.sastapos.sasta_pos.user.User;
@@ -12,7 +10,6 @@ import com.sastapos.sasta_pos.util.ConflictException;
 import com.sastapos.sasta_pos.util.ForbiddenException;
 import com.sastapos.sasta_pos.util.NotFoundException;
 import jakarta.persistence.criteria.Predicate;
-import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,16 +34,13 @@ public class UnitsOfMeasureService {
             "code", "code",
             "allowsFraction", "allowsFraction",
             "isActive", "isActive",
-            "isFbrStandard", "isFbrStandard",
-            "conversionFactor", "conversionFactor",
             "dateCreated", "dateCreated",
             "lastUpdated", "lastUpdated");
 
     private final UnitsOfMeasureRepository unitsOfMeasureRepository;
-    private final ProductRepository productRepository;
 
     public record UnitsOfMeasureFilter(String search, String name, String code, Boolean isActive,
-            Boolean allowsFraction, Boolean isFbrStandard, String fbrUomCode,
+            Boolean allowsFraction, String fbrUomCode,
             OffsetDateTime createdFrom, OffsetDateTime createdTo,
             OffsetDateTime updatedFrom, OffsetDateTime updatedTo) {
     }
@@ -85,105 +79,13 @@ public class UnitsOfMeasureService {
         return mapToDTO(unit);
     }
 
-    @Transactional
-    public UnitsOfMeasureDTO create(final User user, final CreateUnitsOfMeasureRequest request) {
-        requireGlobalAdmin(user);
-
-        final String code = request.getCode().trim();
-        final String name = request.getName().trim();
-
-        if (unitsOfMeasureRepository.existsByCodeIgnoreCase(code)) {
-            throw new ConflictException("Unit with code '" + code + "' already exists");
-        }
-        if (unitsOfMeasureRepository.existsByNameIgnoreCase(name)) {
-            throw new ConflictException("Unit with name '" + name + "' already exists");
-        }
-
-        final UnitsOfMeasure unit = new UnitsOfMeasure();
-        unit.setCode(code);
-        unit.setName(name);
-        unit.setAllowsFraction(request.getAllowsFraction() != null ? request.getAllowsFraction() : true);
-        unit.setIsActive(request.getIsActive() != null ? request.getIsActive() : true);
-
-        final boolean isFbr = Boolean.TRUE.equals(request.getIsFbrStandard());
-        unit.setIsFbrStandard(isFbr);
-
-        if (isFbr) {
-            if (request.getBaseUnitId() != null) {
-                throw new BadRequestException("Statutory FBR base unit cannot have a base unit");
-            }
-            unit.setBaseUnit(null);
-            unit.setConversionFactor(BigDecimal.ONE.setScale(6));
-            unit.setFbrUomCode(request.getFbrUomCode());
-            unit.setFbrUomDescription(request.getFbrUomDescription());
-        } else {
-            // Packaging unit
-            if (request.getBaseUnitId() == null) {
-                throw new BadRequestException("Wholesale packaging unit must specify a baseUnitId");
-            }
-            final UnitsOfMeasure baseUnit = unitsOfMeasureRepository.findById(request.getBaseUnitId())
-                    .orElseThrow(() -> new BadRequestException("Base unit not found: " + request.getBaseUnitId()));
-            unit.setBaseUnit(baseUnit);
-
-            final BigDecimal factor = request.getConversionFactor() != null ? request.getConversionFactor() : BigDecimal.ONE;
-            if (factor.compareTo(BigDecimal.ZERO) <= 0) {
-                throw new BadRequestException("Conversion factor must be greater than zero");
-            }
-            unit.setConversionFactor(factor.setScale(6));
-
-            unit.setFbrUomCode(StringUtils.hasText(request.getFbrUomCode())
-                    ? request.getFbrUomCode().trim() : baseUnit.getFbrUomCode());
-            unit.setFbrUomDescription(StringUtils.hasText(request.getFbrUomDescription())
-                    ? request.getFbrUomDescription().trim() : baseUnit.getFbrUomDescription());
-        }
-
-        return mapToDTO(unitsOfMeasureRepository.save(unit));
-    }
-
+    /** Units are FBR's fixed UOM list (seeded); only the display name and local flags can change. */
     @Transactional
     public UnitsOfMeasureDTO update(final User user, final UUID id, final UpdateUnitsOfMeasureRequest request) {
         requireGlobalAdmin(user);
 
         final UnitsOfMeasure unit = unitsOfMeasureRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Unit of measure not found: " + id));
-
-        if (Boolean.TRUE.equals(unit.getIsFbrStandard())) {
-            // Statutory base units have locked immutable statutory properties
-            if (request.getBaseUnitId() != null) {
-                throw new BadRequestException("Cannot assign a baseUnit to statutory FBR base unit");
-            }
-            if (request.getConversionFactor() != null && request.getConversionFactor().compareTo(BigDecimal.ONE) != 0) {
-                throw new BadRequestException("Conversion factor of statutory FBR base unit must remain 1.0");
-            }
-            if (request.getFbrUomCode() != null && !request.getFbrUomCode().equals(unit.getFbrUomCode())) {
-                throw new BadRequestException("Cannot alter official FBR UoM code of statutory base unit");
-            }
-            if (request.getFbrUomDescription() != null && !request.getFbrUomDescription().equals(unit.getFbrUomDescription())) {
-                throw new BadRequestException("Cannot alter official FBR UoM description of statutory base unit");
-            }
-        } else {
-            // Commercial packaging unit
-            if (request.getBaseUnitId() != null) {
-                final UnitsOfMeasure baseUnit = unitsOfMeasureRepository.findById(request.getBaseUnitId())
-                        .orElseThrow(() -> new BadRequestException("Base unit not found: " + request.getBaseUnitId()));
-                if (baseUnit.getId().equals(unit.getId())) {
-                    throw new BadRequestException("Unit cannot be its own base unit");
-                }
-                unit.setBaseUnit(baseUnit);
-            }
-            if (request.getConversionFactor() != null) {
-                if (request.getConversionFactor().compareTo(BigDecimal.ZERO) <= 0) {
-                    throw new BadRequestException("Conversion factor must be greater than zero");
-                }
-                unit.setConversionFactor(request.getConversionFactor().setScale(6));
-            }
-            if (request.getFbrUomCode() != null) {
-                unit.setFbrUomCode(request.getFbrUomCode().trim());
-            }
-            if (request.getFbrUomDescription() != null) {
-                unit.setFbrUomDescription(request.getFbrUomDescription().trim());
-            }
-        }
 
         if (StringUtils.hasText(request.getName())) {
             final String newName = request.getName().trim();
@@ -200,28 +102,6 @@ public class UnitsOfMeasureService {
         }
 
         return mapToDTO(unitsOfMeasureRepository.save(unit));
-    }
-
-    @Transactional
-    public void delete(final User user, final UUID id) {
-        requireGlobalAdmin(user);
-
-        final UnitsOfMeasure unit = unitsOfMeasureRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Unit of measure not found: " + id));
-
-        if (Boolean.TRUE.equals(unit.getIsFbrStandard())) {
-            throw new BadRequestException("Statutory FBR base units cannot be deleted");
-        }
-
-        if (unitsOfMeasureRepository.existsByBaseUnitId(id)) {
-            throw new BadRequestException("Cannot delete unit referenced as a base unit by packaging units");
-        }
-
-        if (productRepository.existsByUnitsOfMeasureId(id)) {
-            throw new BadRequestException("Cannot delete unit referenced by products");
-        }
-
-        unitsOfMeasureRepository.delete(unit);
     }
 
     private void requireGlobalAdmin(final User user) {
@@ -259,9 +139,6 @@ public class UnitsOfMeasureService {
             if (filter.allowsFraction() != null) {
                 predicates.add(cb.equal(root.get("allowsFraction"), filter.allowsFraction()));
             }
-            if (filter.isFbrStandard() != null) {
-                predicates.add(cb.equal(root.get("isFbrStandard"), filter.isFbrStandard()));
-            }
             if (filter.createdFrom() != null) {
                 predicates.add(cb.greaterThanOrEqualTo(root.get("dateCreated"), filter.createdFrom()));
             }
@@ -298,12 +175,6 @@ public class UnitsOfMeasureService {
         dto.setIsActive(unit.getIsActive());
         dto.setFbrUomCode(unit.getFbrUomCode());
         dto.setFbrUomDescription(unit.getFbrUomDescription());
-        dto.setIsFbrStandard(unit.getIsFbrStandard());
-        if (unit.getBaseUnit() != null) {
-            dto.setBaseUnitId(unit.getBaseUnit().getId());
-            dto.setBaseUnitCode(unit.getBaseUnit().getCode());
-        }
-        dto.setConversionFactor(unit.getConversionFactor());
         dto.setDateCreated(unit.getDateCreated());
         dto.setLastUpdated(unit.getLastUpdated());
         return dto;

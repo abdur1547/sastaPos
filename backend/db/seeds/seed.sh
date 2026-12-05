@@ -14,7 +14,7 @@ fi
 echo "1/7 Seeding statutory tax categories..."
 psql -v ON_ERROR_STOP=1 -f 01_tax_categories.sql
 
-echo "2/7 Seeding statutory FBR units of measure & wholesale packaging..."
+echo "2/7 Seeding FBR units of measure..."
 psql -v ON_ERROR_STOP=1 -f 02_units_of_measure.sql
 
 echo "3/7 Seeding POS info singleton..."

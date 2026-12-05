@@ -19,6 +19,4 @@ public interface UnitsOfMeasureRepository
 
     boolean existsByNameIgnoreCaseAndIdNot(String name, UUID id);
 
-    boolean existsByBaseUnitId(UUID baseUnitId);
-
 }
