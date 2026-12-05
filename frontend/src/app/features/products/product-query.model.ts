@@ -3,7 +3,15 @@ import { Product } from "./product.model";
 export type ProductStatusFilter = "ACTIVE" | "INACTIVE" | "ALL";
 export type StockOperator = "ANY" | "LTE" | "GTE" | "EQ";
 export type ProductSortField =
-  "name" | "unitPrice" | "stockQuantity" | "lastUpdated";
+  | "name"
+  | "sku"
+  | "barcode"
+  | "pctCode"
+  | "unitsOfMeasureName"
+  | "unitPrice"
+  | "stockQuantity"
+  | "status"
+  | "lastUpdated";
 export type SortDirection = "asc" | "desc";
 
 export interface ProductFilters {
@@ -15,8 +23,11 @@ export interface ProductFilters {
   readonly minPrice: string;
   readonly maxPrice: string;
   readonly unitsOfMeasureId: string;
-  readonly sortField: ProductSortField;
-  readonly sortDirection: SortDirection;
+}
+
+export interface ProductSort {
+  readonly field: ProductSortField;
+  readonly direction: SortDirection;
 }
 
 export const DEFAULT_PRODUCT_FILTERS: ProductFilters = {
@@ -27,8 +38,11 @@ export const DEFAULT_PRODUCT_FILTERS: ProductFilters = {
   minPrice: "",
   maxPrice: "",
   unitsOfMeasureId: "",
-  sortField: "name",
-  sortDirection: "asc",
+};
+
+export const DEFAULT_PRODUCT_SORT: ProductSort = {
+  field: "name",
+  direction: "asc",
 };
 
 export const DEFAULT_PAGE_SIZE = 25;

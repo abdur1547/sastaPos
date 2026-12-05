@@ -11,6 +11,7 @@ import {
   ProductFilters,
   ProductPage,
   ProductPageRequest,
+  ProductSort,
 } from "./product-query.model";
 
 const UUID_PATTERN =
@@ -36,9 +37,15 @@ export class ProductService {
 
   watchPage(
     filters: ProductFilters,
+    sort: ProductSort,
     request: ProductPageRequest,
   ): Observable<ProductPage> {
-    return this.repository.watchPage(this.requireStoreId(), filters, request);
+    return this.repository.watchPage(
+      this.requireStoreId(),
+      filters,
+      sort,
+      request,
+    );
   }
 
   findById(id: string): Promise<Product | null> {

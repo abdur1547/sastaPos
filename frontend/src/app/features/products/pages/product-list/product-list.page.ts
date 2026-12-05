@@ -19,10 +19,12 @@ import { ProductLookupService } from "../../product-lookup.service";
 import {
   DEFAULT_PAGE_SIZE,
   DEFAULT_PRODUCT_FILTERS,
+  DEFAULT_PRODUCT_SORT,
   PAGE_SIZE_OPTIONS,
   ProductFilters,
   ProductListItem,
   ProductPage,
+  ProductSort,
 } from "../../product-query.model";
 import { ProductService } from "../../product.service";
 
@@ -56,6 +58,7 @@ export class ProductListPage {
 
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
   protected readonly filters = signal<ProductFilters>(DEFAULT_PRODUCT_FILTERS);
+  protected readonly sort = signal<ProductSort>(DEFAULT_PRODUCT_SORT);
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(DEFAULT_PAGE_SIZE);
 
@@ -68,12 +71,13 @@ export class ProductListPage {
     toObservable(
       computed(() => ({
         filters: this.filters(),
+        sort: this.sort(),
         pageIndex: this.pageIndex(),
         pageSize: this.pageSize(),
       })),
     ).pipe(
-      switchMap(({ filters, pageIndex, pageSize }) =>
-        this.products.watchPage(filters, { pageIndex, pageSize }).pipe(
+      switchMap(({ filters, sort, pageIndex, pageSize }) =>
+        this.products.watchPage(filters, sort, { pageIndex, pageSize }).pipe(
           map((page): PageState => ({ page, loading: false, error: "" })),
           catchError((error: unknown) =>
             of<PageState>({
@@ -113,6 +117,11 @@ export class ProductListPage {
 
   protected onFiltersChange(filters: ProductFilters): void {
     this.filters.set(filters);
+    this.pageIndex.set(0);
+  }
+
+  protected onSortChange(sort: ProductSort): void {
+    this.sort.set(sort);
     this.pageIndex.set(0);
   }
 

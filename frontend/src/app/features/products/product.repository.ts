@@ -17,6 +17,7 @@ import {
   ProductListItem,
   ProductPage,
   ProductPageRequest,
+  ProductSort,
   ProductSortField,
 } from "./product-query.model";
 
@@ -58,8 +59,13 @@ const PRODUCT_COLUMNS =
 
 const SORT_COLUMNS: Record<ProductSortField, string> = {
   name: "p.name COLLATE NOCASE",
+  sku: "p.sku COLLATE NOCASE",
+  barcode: "p.barcode",
+  pctCode: "p.pct_code",
+  unitsOfMeasureName: "u.name COLLATE NOCASE",
   unitPrice: "CAST(p.unit_price AS REAL)",
   stockQuantity: "CAST(p.stock_quantity AS REAL)",
+  status: "p.status",
   lastUpdated: "p.last_updated",
 };
 
@@ -147,12 +153,12 @@ export class ProductRepository {
   watchPage(
     storeId: string,
     filters: ProductFilters,
+    sort: ProductSort,
     request: ProductPageRequest,
   ): Observable<ProductPage> {
-    const { whereSql, parameters, orderSql } = this.filterQuery(
-      storeId,
-      filters,
-    );
+    const { whereSql, parameters } = this.filterQuery(storeId, filters);
+    const direction = sort.direction === "desc" ? "DESC" : "ASC";
+    const orderSql = `${SORT_COLUMNS[sort.field] ?? SORT_COLUMNS.name} ${direction}, p.id`;
     const from = `FROM products p LEFT JOIN units_of_measures u ON u.id = p.units_of_measure_id WHERE ${whereSql}`;
     const offset = request.pageIndex * request.pageSize;
     return this.database
@@ -275,7 +281,7 @@ export class ProductRepository {
   private filterQuery(
     storeId: string,
     filters: ProductFilters,
-  ): { whereSql: string; parameters: SqliteValue[]; orderSql: string } {
+  ): { whereSql: string; parameters: SqliteValue[] } {
     const parameters: SqliteValue[] = [storeId];
     const where = ["p.store_id = ?"];
     const search = filters.search.trim();
@@ -315,12 +321,7 @@ export class ProductRepository {
       parameters.push(filters.unitsOfMeasureId);
     }
 
-    const direction = filters.sortDirection === "desc" ? "DESC" : "ASC";
-    return {
-      whereSql: where.join(" AND "),
-      parameters,
-      orderSql: `${SORT_COLUMNS[filters.sortField] ?? SORT_COLUMNS.name} ${direction}, p.id`,
-    };
+    return { whereSql: where.join(" AND "), parameters };
   }
 
   private toPage(rows: readonly SqliteRecord[]): ProductPage {

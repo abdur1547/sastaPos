@@ -32,6 +32,8 @@
   class="table flex-1 min-h-[200px]"
   [products]="items()"
   [loading]="loading()"
+  [sort]="sort()"
+  (sortChange)="onSortChange($event)"
   (selectProduct)="open($event)"
 />
 

@@ -2,7 +2,10 @@ import { TestBed } from "@angular/core/testing";
 import { of } from "rxjs";
 
 import { DatabaseService } from "../../core/database/database.service";
-import { DEFAULT_PRODUCT_FILTERS } from "./product-query.model";
+import {
+  DEFAULT_PRODUCT_FILTERS,
+  DEFAULT_PRODUCT_SORT,
+} from "./product-query.model";
 import { ProductRepository } from "./product.repository";
 
 jest.mock("../../core/powersync/powersync.service", () => ({
@@ -23,7 +26,7 @@ describe("ProductRepository.watchPage", () => {
 
   it("only shows active products by default and binds every placeholder", () => {
     repository
-      .watchPage("store", DEFAULT_PRODUCT_FILTERS, {
+      .watchPage("store", DEFAULT_PRODUCT_FILTERS, DEFAULT_PRODUCT_SORT, {
         pageIndex: 2,
         pageSize: 10,
       })
@@ -49,6 +52,7 @@ describe("ProductRepository.watchPage", () => {
           maxPrice: "abc",
           unitsOfMeasureId: "unit",
         },
+        DEFAULT_PRODUCT_SORT,
         { pageIndex: 0, pageSize: 25 },
       )
       .subscribe();
@@ -60,5 +64,19 @@ describe("ProductRepository.watchPage", () => {
     expect(sql).not.toContain("CAST(p.unit_price AS REAL) <= ?");
     expect(sql.match(/\?/g)).toHaveLength(parameters.length);
     expect(parameters).toContain("%50\\%%");
+  });
+
+  it("orders by the requested sort column and direction", () => {
+    repository
+      .watchPage(
+        "store",
+        DEFAULT_PRODUCT_FILTERS,
+        { field: "unitsOfMeasureName", direction: "desc" },
+        { pageIndex: 0, pageSize: 25 },
+      )
+      .subscribe();
+
+    const [sql] = watch.mock.calls[0];
+    expect(sql).toContain("ORDER BY u.name COLLATE NOCASE DESC, p.id");
   });
 });

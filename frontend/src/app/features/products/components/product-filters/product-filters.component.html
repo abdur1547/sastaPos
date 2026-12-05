@@ -94,56 +94,18 @@
       </mat-form-field>
     </div>
 
-    <mat-form-field
-      appearance="outline"
-      class="unit-field w-[170px]"
+    <app-search-select
+      class="unit-field w-[200px]"
+      label="Unit"
+      icon="straighten"
+      emptyLabel="All units"
+      searchPlaceholder="Search units..."
       subscriptSizing="dynamic"
-    >
-      <mat-label>Unit</mat-label>
-      <mat-select formControlName="unitsOfMeasureId">
-        <mat-option value="">All units</mat-option>
-        @for (unit of unitsOfMeasure(); track unit.id) {
-          <mat-option [value]="unit.id">{{ unit.name }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
+      [control]="form.controls.unitsOfMeasureId"
+      [options]="unitOptions()"
+    />
 
-    <div class="field-group sort-group flex items-center gap-2">
-      <mat-form-field
-        appearance="outline"
-        class="sort-field w-[150px]"
-        subscriptSizing="dynamic"
-      >
-        <mat-label>Sort by</mat-label>
-        <mat-select formControlName="sortField">
-          <mat-option value="name">Name</mat-option>
-          <mat-option value="unitPrice">Price</mat-option>
-          <mat-option value="stockQuantity">Stock</mat-option>
-          <mat-option value="lastUpdated">Last updated</mat-option>
-        </mat-select>
-      </mat-form-field>
-      <button
-        mat-icon-button
-        type="button"
-        [attr.aria-label]="
-          form.controls.sortDirection.value === 'asc'
-            ? 'Sort ascending'
-            : 'Sort descending'
-        "
-        (click)="toggleSortDirection()"
-      >
-        <mat-icon>{{
-          form.controls.sortDirection.value === "asc"
-            ? "arrow_upward"
-            : "arrow_downward"
-        }}</mat-icon>
-      </button>
-    </div>
-  </div>
-
-  <div
-    class="filters-row quick-row flex flex-wrap items-center gap-3 pt-1 border-t border-border-subtle"
-  >
+    <!-- [DEFERRED_BETA_RETAIL] Stock quick filters deferred for beta retail
     <span
       class="quick-label text-ink-muted text-[11px] font-extrabold tracking-wider uppercase"
       >Quick filters</span
@@ -168,7 +130,7 @@
       <mat-icon>remove_shopping_cart</mat-icon>
       Out of stock
     </button>
-    <span class="spacer flex-1"></span>
+    -->
     @if (activeFilterCount() > 0) {
       <span class="active-count text-ink-muted text-[13px] font-bold"
         >{{ activeFilterCount() }} filter{{

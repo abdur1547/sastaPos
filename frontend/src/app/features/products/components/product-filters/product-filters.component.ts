@@ -14,10 +14,13 @@ import { MatButtonToggleModule } from "@angular/material/button-toggle";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
 import { MatInputModule } from "@angular/material/input";
-import { MatSelectModule } from "@angular/material/select";
 import { debounceTime, map, startWith } from "rxjs";
 
-import { UnitOfMeasureOption } from "../../product-lookup.model";
+import { SearchSelectComponent } from "../../../../shared/components/search-select/search-select.component";
+import {
+  UnitOfMeasureOption,
+  toUnitSelectOptions,
+} from "../../product-lookup.model";
 import {
   DEFAULT_PRODUCT_FILTERS,
   ProductFilters,
@@ -34,7 +37,7 @@ const LOW_STOCK_THRESHOLD = "5";
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatSelectModule,
+    SearchSelectComponent,
   ],
   templateUrl: "./product-filters.component.html",
   host: { class: "block" },
@@ -43,6 +46,9 @@ const LOW_STOCK_THRESHOLD = "5";
 export class ProductFiltersComponent {
   readonly unitsOfMeasure = input<readonly UnitOfMeasureOption[]>([]);
   readonly filtersChange = output<ProductFilters>();
+  protected readonly unitOptions = computed(() =>
+    toUnitSelectOptions(this.unitsOfMeasure()),
+  );
 
   private readonly formBuilder = inject(FormBuilder).nonNullable;
   protected readonly form = this.formBuilder.group({
@@ -93,13 +99,6 @@ export class ProductFiltersComponent {
         ? { stockOperator: "ANY", stockValue: "" }
         : { stockOperator: operator, stockValue: value },
     );
-  }
-
-  protected toggleSortDirection(): void {
-    this.form.patchValue({
-      sortDirection:
-        this.form.controls.sortDirection.value === "asc" ? "desc" : "asc",
-    });
   }
 
   protected reset(): void {
