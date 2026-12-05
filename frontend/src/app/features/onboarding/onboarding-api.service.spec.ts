@@ -42,42 +42,6 @@ describe("online onboarding API", () => {
     http.verify();
   });
 
-  it("loads all customer pages directly and maps decimal and timestamp fields", async () => {
-    const result = api.customers();
-    http.expectOne(`${base}/api/customers?page=0&size=100`).flush({
-      content: [
-        {
-          id: "c1",
-          name: "Customer",
-          accountBalance: 12.5,
-          createdAt: "2026-10-14",
-          lastUpdated: "2026-10-14",
-        },
-      ],
-      totalPages: 2,
-    });
-    await Promise.resolve();
-    http.expectOne(`${base}/api/customers?page=1&size=100`).flush({
-      content: [
-        {
-          id: "c2",
-          name: "Another",
-          accountBalance: 0,
-          createdAt: "2026-10-14",
-        },
-      ],
-      totalPages: 2,
-    });
-    expect(await result).toEqual([
-      expect.objectContaining({
-        id: "c1",
-        accountBalance: "12.5",
-        dateCreated: "2026-10-14",
-      }),
-      expect.objectContaining({ id: "c2", accountBalance: "0" }),
-    ]);
-  });
-
   it("posts one product using exact backend field names, without client status or tax assignments", async () => {
     const value: ProductFormValue = {
       name: " Tea ",
@@ -139,22 +103,76 @@ describe("online onboarding API", () => {
 
   it("does not make or queue requests offline", async () => {
     online.set(false);
-    await expect(api.createCustomer({ name: "Customer" })).rejects.toThrow(
-      "offline",
-    );
-    await expect(api.customers()).rejects.toThrow("offline");
+    await expect(
+      api.createProduct({
+        name: "Tea",
+        sku: "",
+        barcode: "",
+        pctCode: "0902",
+        description: "",
+        unitPrice: "1",
+        stockQuantity: "1",
+        unitsOfMeasureId: "unit-1",
+        taxCategoryIds: [],
+        status: "ACTIVE",
+      }),
+    ).rejects.toThrow("offline");
+    await expect(api.products()).rejects.toThrow("offline");
     await expect(api.units()).rejects.toThrow("offline");
     http.expectNone(() => true);
   });
 
+  it("loads all product pages directly", async () => {
+    const result = api.products();
+    http.expectOne(`${base}/api/products?page=0&size=100`).flush({
+      content: [
+        {
+          id: "p1",
+          name: "Tea",
+          unitOfMeasureId: "u1",
+          unitPrice: 1,
+          stockQuantity: 2,
+          createdAt: "2026-10-14",
+        },
+      ],
+      totalPages: 2,
+    });
+    await Promise.resolve();
+    http.expectOne(`${base}/api/products?page=1&size=100`).flush({
+      content: [
+        {
+          id: "p2",
+          name: "Milk",
+          unitOfMeasureId: "u1",
+          unitPrice: 3,
+          stockQuantity: 4,
+          createdAt: "2026-10-14",
+        },
+      ],
+      totalPages: 2,
+    });
+    expect((await result).map((product) => product.id)).toEqual(["p1", "p2"]);
+  });
+
   it("surfaces backend validation failures", async () => {
-    const result = api.createCustomer({ name: "Duplicate" });
+    const result = api.createProduct({
+      name: "Duplicate",
+      sku: "",
+      barcode: "",
+      pctCode: "0902",
+      description: "",
+      unitPrice: "1",
+      stockQuantity: "1",
+      unitsOfMeasureId: "unit-1",
+      taxCategoryIds: [],
+      status: "ACTIVE",
+    });
     http
-      .expectOne(`${base}/api/customers`)
+      .expectOne(`${base}/api/products`)
       .flush(
-        { message: "Customer already exists" },
+        { message: "Product already exists" },
         { status: 409, statusText: "Conflict" },
       );
-    await expect(result).rejects.toThrow("Customer already exists");
+    await expect(result).rejects.toThrow("Product already exists");
   });
 });

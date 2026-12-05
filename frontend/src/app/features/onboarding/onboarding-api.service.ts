@@ -3,8 +3,6 @@ import { firstValueFrom } from "rxjs";
 
 import { BaseApiService } from "../../core/http/base-api.service";
 import { OnlineService } from "../../core/network/online.service";
-import { CreateCustomerInput } from "../customers/customer-input.model";
-import { Customer } from "../customers/customer.model";
 import { UnitOfMeasureOption } from "../products/product-lookup.model";
 import { ProductFormValue } from "../products/components/product-form/product-form.model";
 import { ProductListItem } from "../products/product-query.model";
@@ -13,11 +11,6 @@ interface ApiPage<T> {
   readonly content: readonly T[];
   readonly totalPages: number;
 }
-
-type CustomerResponse = Omit<Customer, "accountBalance" | "dateCreated"> & {
-  readonly accountBalance: number;
-  readonly createdAt: string;
-};
 
 type ProductResponse = Omit<
   ProductListItem,
@@ -39,19 +32,6 @@ type ProductResponse = Omit<
 @Injectable({ providedIn: "root" })
 export class OnboardingApiService extends BaseApiService {
   private readonly network = inject(OnlineService);
-
-  async customers(): Promise<readonly Customer[]> {
-    return (await this.all<CustomerResponse>("/api/customers")).map(toCustomer);
-  }
-
-  async createCustomer(value: CreateCustomerInput): Promise<Customer> {
-    this.network.requireOnline();
-    return toCustomer(
-      await firstValueFrom(
-        this.post<CustomerResponse>("/api/customers", value),
-      ),
-    );
-  }
 
   async products(): Promise<readonly ProductListItem[]> {
     return (await this.all<ProductResponse>("/api/products")).map(toProduct);
@@ -99,15 +79,6 @@ export class OnboardingApiService extends BaseApiService {
     } while (page < totalPages);
     return rows;
   }
-}
-
-function toCustomer(row: CustomerResponse): Customer {
-  const { createdAt, accountBalance, ...rest } = row;
-  return {
-    ...rest,
-    accountBalance: String(accountBalance),
-    dateCreated: createdAt,
-  };
 }
 
 function toProduct(row: ProductResponse): ProductListItem {

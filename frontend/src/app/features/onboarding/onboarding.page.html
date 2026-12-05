@@ -6,8 +6,8 @@
       </p>
       <h1 class="mt-2 text-3xl font-extrabold">Set up your store</h1>
       <p class="mt-2 text-slate-600">
-        Step {{ step() + 1 }} of 5. Create your store, then make it ready for
-        your first sale.
+        Step {{ position() + 1 }} of {{ flow.length }}. Create your store, then
+        make it ready for your first sale.
       </p>
     </div>
     <span class="flex items-center gap-2 text-sm font-bold"
@@ -17,28 +17,29 @@
 
   <ol
     aria-label="Store setup progress"
-    class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5"
+    class="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
   >
-    @for (label of labels; track label; let index = $index) {
+    @for (entry of flow; track entry.id; let index = $index) {
     <li
       class="flex items-center gap-3 border-b-2 border-slate-200 pb-3 text-sm font-bold"
-      [class.border-teal-600]="step() >= index"
-      [class.text-teal-700]="step() >= index"
-      [attr.aria-current]="step() === index ? 'step' : null"
+      [class.border-teal-600]="position() >= index"
+      [class.text-teal-700]="position() >= index"
+      [attr.aria-current]="position() === index ? 'step' : null"
     >
       <span
         class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100"
-        [class.bg-teal-100]="step() >= index"
+        [class.bg-teal-100]="position() >= index"
       >
-        @if (step() > index) { <mat-icon aria-hidden="true">check</mat-icon> }
-        @else { {{ index + 1 }} }
+        @if (position() > index) {
+        <mat-icon aria-hidden="true">check</mat-icon> } @else { {{ index + 1 }}
+        }
       </span>
       <span
-        >{{ label }} @if (index >= 2) {
+        >{{ entry.label }} @if (index >= 2) {
         <span class="block text-xs font-normal text-slate-500">Optional</span>
         }</span
       >
-      @if (step() > index) { <span class="sr-only">Completed</span> }
+      @if (position() > index) { <span class="sr-only">Completed</span> }
     </li>
     }
   </ol>
@@ -88,7 +89,7 @@
         (click)="createStore()"
         [disabled]="busy()"
       >
-        Continue to store settings
+        Continue to invoice settings
       </button>
       } @else {
       <form [formGroup]="storeForm" (ngSubmit)="createStore()">
@@ -101,10 +102,6 @@
           <app-form-field
             [control]="storeForm.controls.name"
             label="Store name"
-          />
-          <app-form-field
-            [control]="storeForm.controls.ntn"
-            label="National tax number (NTN)"
           />
           <app-form-field
             [control]="storeForm.controls.address"
@@ -134,7 +131,11 @@
       }
     </section>
     } @case (1) {
-    <app-store-settings-page [onboarding]="true" (completed)="next()" />
+    <app-store-settings-page
+      [onboarding]="true"
+      section="invoices"
+      (completed)="next()"
+    />
     } @case (2) {
     <h2 class="mb-2 text-xl font-extrabold">Invite your team</h2>
     <p class="mb-4 text-slate-600">
@@ -151,23 +152,6 @@
     </div>
     <h3 class="my-4 font-extrabold">Store staff ({{ users().length }})</h3>
     <app-user-table [users]="users()" [selectable]="false" />
-    } @case (3) {
-    <h2 class="mb-2 text-xl font-extrabold">Add your customers</h2>
-    <p class="mb-4 text-slate-600">
-      Create one customer at a time, or skip and add customers later.
-    </p>
-    <div [attr.inert]="saving() ? '' : null">
-      <app-customer-form
-        [saving]="saving()"
-        [errorMessage]="error()"
-        (submitted)="createCustomer($event)"
-        (cancelled)="resetForm()"
-      />
-    </div>
-    <h3 class="my-4 font-extrabold">
-      Store customers ({{ customers().length }})
-    </h3>
-    <app-customer-table [customers]="customers()" [selectable]="false" />
     } @case (4) {
     <h2 class="mb-2 text-xl font-extrabold">Build your product catalog</h2>
     <p class="mb-4 text-slate-600">
@@ -176,8 +160,8 @@
     </p>
     @if (!units().length) {
     <app-form-alert tone="warning"
-      >No active units of measure are available from the server. Ask your
-      administrator to configure them, or skip this step.</app-form-alert
+      >Units of measure could not be loaded. Retry loading, or skip this step
+      and add products later.</app-form-alert
     >
     }
     <div [attr.inert]="saving() || !units().length ? '' : null">
@@ -212,7 +196,7 @@
         (click)="next()"
         [disabled]="busy() || !network.online()"
       >
-        {{ step() === 4 ? 'Skip & finish setup' : 'Skip this step' }}
+        {{ step() === lastStep ? 'Skip & finish setup' : 'Skip this step' }}
       </button>
       <button
         mat-flat-button
@@ -221,7 +205,7 @@
         (click)="next()"
         [disabled]="busy() || !network.online()"
       >
-        {{ step() === 4 ? 'Finish setup' : 'Next step' }}<mat-icon
+        {{ step() === lastStep ? 'Finish setup' : 'Next step' }}<mat-icon
           >arrow_forward</mat-icon
         >
       </button>

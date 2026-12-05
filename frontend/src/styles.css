@@ -852,6 +852,11 @@ tr.is-voided .amount {
   align-items: start;
 }
 
+/* No sub-navigation (e.g. the onboarding invoice step): content spans the row. */
+.settings-layout.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .settings-sidebar {
   position: sticky;
   top: 20px;
@@ -882,7 +887,10 @@ tr.is-voided .amount {
   font-weight: 700;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 
   &:hover {
     background: #f8fafc;
@@ -1352,7 +1360,9 @@ fieldset {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
   user-select: none;
 }
 
@@ -1398,7 +1408,9 @@ fieldset {
   font-size: 18px;
   line-height: 18px;
   color: #64748b;
-  transition: transform 0.2s ease, color 0.15s ease;
+  transition:
+    transform 0.2s ease,
+    color 0.15s ease;
 }
 
 .category-chevron.is-expanded {
@@ -1444,7 +1456,9 @@ fieldset {
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .navigation > a {

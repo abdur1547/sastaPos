@@ -3,6 +3,7 @@ import {
   Component,
   HostListener,
   OnInit,
+  computed,
   inject,
   input,
   output,
@@ -24,7 +25,8 @@ import { MatInputModule } from "@angular/material/input";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { MatSelectModule } from "@angular/material/select";
 import { MatSnackBar } from "@angular/material/snack-bar";
-import { firstValueFrom } from "rxjs";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { firstValueFrom, startWith } from "rxjs";
 
 import { AuthService } from "../../core/auth/auth.service";
 import { OnlineService } from "../../core/network/online.service";
@@ -136,7 +138,38 @@ export class StoreSettingsPage implements OnInit {
     }),
   });
 
+  private readonly settingsValue = toSignal(
+    this.settingsForm.valueChanges.pipe(
+      startWith(this.settingsForm.getRawValue()),
+    ),
+    { initialValue: this.settingsForm.getRawValue() },
+  );
+
+  /**
+   * The invoice number the next sale will receive, as printed: {prefix}{number}.
+   * Reflects unsaved edits; a changed starting number becomes the next number on save.
+   */
+  protected readonly nextInvoicePreview = computed(() => {
+    const value = this.settingsValue();
+    const saved = this.store()?.storeSettings;
+    const start = value.invoiceNumberStart;
+    const startEdited =
+      start !== null &&
+      start !== undefined &&
+      String(start) !== "" &&
+      start !== saved?.invoiceNumberStart;
+    const number = startEdited ? start : saved?.nextInvoiceNumber;
+    if (number === null || number === undefined) return "—";
+    return `${value.invoicePrefix ?? ""}${number}`;
+  });
+
   ngOnInit(): void {
+    if (this.onboarding()) {
+      // Store details were captured in the first setup step; only invoices are configured here.
+      this.activeSection.set("invoices");
+      void this.load();
+      return;
+    }
     const sectionParam =
       this.section() ??
       (this.route?.snapshot?.queryParamMap?.get(

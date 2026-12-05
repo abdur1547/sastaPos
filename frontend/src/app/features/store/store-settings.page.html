@@ -3,9 +3,11 @@
     <p class="section-label">
       {{ onboarding() ? 'Setup / Preferences' : 'Workspace / Administration' }}
     </p>
-    <h1>Store settings</h1>
+    <h1>{{ onboarding() ? 'Invoices & receipts' : 'Store settings' }}</h1>
     <p class="page-description">
-      Manage your store details, invoice numbering, and receipt message.
+      {{ onboarding() ? 'Set how invoices are numbered and the message printed
+      on receipts.' : 'Manage your store details, invoice numbering, and receipt
+      message.' }}
     </p>
   </div>
   <span class="online-label inline-flex items-center gap-2">
@@ -37,7 +39,8 @@
   </button>
 </section>
 } @else if (store(); as currentStore) {
-<div class="settings-layout">
+<div class="settings-layout" [class.is-single]="onboarding()">
+  @if (!onboarding()) {
   <aside class="settings-sidebar" aria-label="Store settings navigation">
     <nav
       class="settings-sub-menu"
@@ -89,7 +92,6 @@
         }
       </button>
 
-      @if (!onboarding()) {
       <button
         type="button"
         role="tab"
@@ -116,21 +118,24 @@
         [class.is-active]="activeSection() === 'updates'"
         (click)="setActiveSection('updates')"
       >
-        <mat-icon class="sub-menu-icon" aria-hidden="true">system_update</mat-icon>
+        <mat-icon class="sub-menu-icon" aria-hidden="true"
+          >system_update</mat-icon
+        >
         <span class="sub-menu-text">App updates</span>
         @if (updater.isUpdateAvailable()) {
-          <span
-            class="unsaved-badge !bg-amber-500"
-            aria-label="Update available"
-            title="Update available"
-          ></span>
+        <span
+          class="unsaved-badge !bg-amber-500"
+          aria-label="Update available"
+          title="Update available"
+        ></span>
         }
       </button>
-      }
     </nav>
   </aside>
+  }
 
   <div class="settings-content">
+    @if (!onboarding()) {
     <form
       [formGroup]="profileForm"
       (ngSubmit)="saveProfile()"
@@ -246,14 +251,15 @@
         </div>
       </div>
     </form>
+    }
 
     <form
       [formGroup]="settingsForm"
       (ngSubmit)="saveSettings()"
       class="settings-section"
       id="section-invoices-receipts"
-      role="tabpanel"
-      aria-labelledby="tab-invoices-receipts"
+      [attr.role]="onboarding() ? null : 'tabpanel'"
+      [attr.aria-labelledby]="onboarding() ? 'invoice-heading' : 'tab-invoices-receipts'"
       [hidden]="activeSection() !== 'invoices'"
     >
       <div
@@ -265,11 +271,9 @@
             Configure invoice numbering and the message printed on receipts.
           </p>
         </div>
-        <span class="next-invoice"
+        <span class="next-invoice" data-testid="next-invoice-preview"
           >Next invoice number:
-          <strong
-            >{{ currentStore.storeSettings?.nextInvoiceNumber }}</strong
-          ></span
+          <strong>{{ nextInvoicePreview() }}</strong></span
         >
       </div>
       @if (saving() === 'settings') {
@@ -323,10 +327,6 @@
             most 1,000 characters.' }}</mat-error
           >
         </mat-form-field>
-        <p class="field-note md:col-span-2">
-          The next invoice number is read-only and is reported by the server
-          after saving.
-        </p>
       </fieldset>
       @if (settingsError()) {
       <app-form-alert>{{ settingsError() }}</app-form-alert>
@@ -336,8 +336,7 @@
       >
         <span class="save-status" role="status">
           {{ saving() === 'settings' ? 'Saving invoice and receipt settings...'
-          : settingsForm.dirty ? 'Unsaved invoice and receipt settings' :
-          'Invoice and receipt settings up to date' }}
+          : settingsForm.dirty ? 'Unsaved invoice and receipt settings' : '' }}
         </span>
         <div class="flex items-center gap-2">
           <button
@@ -379,32 +378,39 @@
             live reporting.
           </p>
         </div>
-        @if (fbrSettings()?.onboardingStatus === 'ACTIVATED') {
-          @if (fbrSettings()?.reportingEnabled) {
-          <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-            <mat-icon class="w-4 h-4 text-base">check_circle</mat-icon>
-            Reporting Active
-          </span>
-          } @else {
-          <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
-            <mat-icon class="w-4 h-4 text-base">pause_circle</mat-icon>
-            Reporting Paused
-          </span>
-          }
-        }
+        @if (fbrSettings()?.onboardingStatus === 'ACTIVATED') { @if
+        (fbrSettings()?.reportingEnabled) {
+        <span
+          class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+        >
+          <mat-icon class="w-4 h-4 text-base">check_circle</mat-icon>
+          Reporting Active
+        </span>
+        } @else {
+        <span
+          class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200"
+        >
+          <mat-icon class="w-4 h-4 text-base">pause_circle</mat-icon>
+          Reporting Paused
+        </span>
+        } }
       </div>
 
       @if (fbrSettings()?.onboardingStatus === 'ACTIVATED') {
       <div class="section-body flex flex-col gap-4">
-        <div class="p-4 rounded-xl border border-border-subtle bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+        <div
+          class="p-4 rounded-xl border border-border-subtle bg-slate-50 flex flex-wrap items-center justify-between gap-3"
+        >
           <div>
             <strong class="text-sm text-slate-800 block">
-              {{ fbrSettings()?.reportingEnabled ? 'Live Reporting is Enabled' : 'Live Reporting is Paused' }}
+              {{ fbrSettings()?.reportingEnabled ? 'Live Reporting is Enabled' :
+              'Live Reporting is Paused' }}
             </strong>
             <p class="text-xs text-slate-500 m-0 mt-0.5">
-              {{ fbrSettings()?.reportingEnabled
-                ? 'Eligible sales are dispatched to FBR Digital Invoicing gateway with zero automatic retries.'
-                : 'Fiscal submissions are held. Register sales continue safely with commercial receipts.' }}
+              {{ fbrSettings()?.reportingEnabled ? 'Eligible sales are
+              dispatched to FBR Digital Invoicing gateway with zero automatic
+              retries.' : 'Fiscal submissions are held. Register sales continue
+              safely with commercial receipts.' }}
             </p>
           </div>
           <div>
@@ -436,23 +442,33 @@
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
           <div class="p-3 bg-white border border-slate-200 rounded-lg">
-            <span class="block text-xs text-slate-500 font-semibold uppercase">Seller NTN</span>
+            <span class="block text-xs text-slate-500 font-semibold uppercase"
+              >Seller NTN</span
+            >
             <strong class="text-slate-800">{{ store()?.ntn || '—' }}</strong>
           </div>
           <div class="p-3 bg-white border border-slate-200 rounded-lg">
-            <span class="block text-xs text-slate-500 font-semibold uppercase">STRN (Sales Tax)</span>
+            <span class="block text-xs text-slate-500 font-semibold uppercase"
+              >STRN (Sales Tax)</span
+            >
             <strong class="text-slate-800">{{ store()?.strn || '—' }}</strong>
           </div>
           <div class="p-3 bg-white border border-slate-200 rounded-lg">
-            <span class="block text-xs text-slate-500 font-semibold uppercase">Environment</span>
-            <span class="px-2 py-0.5 rounded text-xs font-bold bg-purple-100 text-purple-800">
+            <span class="block text-xs text-slate-500 font-semibold uppercase"
+              >Environment</span
+            >
+            <span
+              class="px-2 py-0.5 rounded text-xs font-bold bg-purple-100 text-purple-800"
+            >
               {{ fbrSettings()?.environment || 'SANDBOX' }}
             </span>
           </div>
         </div>
       </div>
 
-      <div class="section-actions flex flex-wrap items-center justify-end gap-3 mt-4">
+      <div
+        class="section-actions flex flex-wrap items-center justify-end gap-3 mt-4"
+      >
         <a
           mat-flat-button
           class="primary-button"
@@ -502,9 +518,14 @@
           <h2>App updates</h2>
           <p>Manage application version and check for software updates.</p>
         </div>
-        <span class="status-label inline-flex items-center gap-1.5 text-xs text-slate-500">
-          <mat-icon class="!h-4 !w-4 !text-[16px] text-slate-400">desktop_windows</mat-icon>
-          {{ updater.isTauriApp ? 'Desktop Application' : 'Web Browser Preview' }}
+        <span
+          class="status-label inline-flex items-center gap-1.5 text-xs text-slate-500"
+        >
+          <mat-icon class="!h-4 !w-4 !text-[16px] text-slate-400"
+            >desktop_windows</mat-icon
+          >
+          {{ updater.isTauriApp ? 'Desktop Application' : 'Web Browser Preview'
+          }}
         </span>
       </div>
 
@@ -513,12 +534,18 @@
         <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
           <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Current Installed Version</p>
-              <p class="text-xl font-bold font-mono text-slate-800">v{{ updater.currentVersion() }}</p>
+              <p
+                class="text-xs font-semibold uppercase tracking-wider text-slate-400"
+              >
+                Current Installed Version
+              </p>
+              <p class="text-xl font-bold font-mono text-slate-800">
+                v{{ updater.currentVersion() }}
+              </p>
               @if (updater.lastChecked()) {
-                <p class="text-xs text-slate-500 mt-1">
-                  Last checked: {{ updater.lastChecked() | date:'medium' }}
-                </p>
+              <p class="text-xs text-slate-500 mt-1">
+                Last checked: {{ updater.lastChecked() | date:'medium' }}
+              </p>
               }
             </div>
 
@@ -534,7 +561,8 @@
                   {{ updater.isChecking() ? 'sync' : 'refresh' }}
                 </mat-icon>
                 <span>
-                  {{ updater.isChecking() ? 'Checking for updates...' : 'Check for updates' }}
+                  {{ updater.isChecking() ? 'Checking for updates...' : 'Check
+                  for updates' }}
                 </span>
               </button>
             </div>
@@ -542,50 +570,67 @@
         </div>
 
         @if (updater.isUpdateAvailable()) {
-          <div class="rounded-lg border border-amber-200 bg-amber-50 p-4">
-            <div class="flex items-start gap-3">
-              <mat-icon class="text-amber-700 !h-6 !w-6 !text-[24px]">system_update</mat-icon>
-              <div class="flex-1">
-                <h3 class="font-bold text-amber-900 text-sm">Update Available: v{{ updater.availableUpdate()?.version }}</h3>
-                <p class="text-xs text-amber-800 mt-1">A newer release of Counter POS is available.</p>
-                <div class="mt-3 flex items-center gap-2">
-                  <button
-                    mat-flat-button
-                    type="button"
-                    class="bg-amber-700 !text-white text-xs"
-                    (click)="updater.openUpdateDialog()"
-                  >
-                    View &amp; Install Update
-                  </button>
-                </div>
+        <div class="rounded-lg border border-amber-200 bg-amber-50 p-4">
+          <div class="flex items-start gap-3">
+            <mat-icon class="text-amber-700 !h-6 !w-6 !text-[24px]"
+              >system_update</mat-icon
+            >
+            <div class="flex-1">
+              <h3 class="font-bold text-amber-900 text-sm">
+                Update Available: v{{ updater.availableUpdate()?.version }}
+              </h3>
+              <p class="text-xs text-amber-800 mt-1">
+                A newer release of Counter POS is available.
+              </p>
+              <div class="mt-3 flex items-center gap-2">
+                <button
+                  mat-flat-button
+                  type="button"
+                  class="bg-amber-700 !text-white text-xs"
+                  (click)="updater.openUpdateDialog()"
+                >
+                  View &amp; Install Update
+                </button>
               </div>
             </div>
           </div>
+        </div>
         } @else if (updater.isUpdateReady()) {
-          <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-            <div class="flex items-start gap-3">
-              <mat-icon class="text-emerald-700 !h-6 !w-6 !text-[24px]">published_with_changes</mat-icon>
-              <div class="flex-1">
-                <h3 class="font-bold text-emerald-900 text-sm">Update Ready to Apply</h3>
-                <p class="text-xs text-emerald-800 mt-1">The update has been downloaded. Restart the application to finish installing.</p>
-                <div class="mt-3">
-                  <button
-                    mat-flat-button
-                    type="button"
-                    class="bg-emerald-700 !text-white text-xs"
-                    (click)="updater.relaunchApp()"
-                  >
-                    Restart Now
-                  </button>
-                </div>
+        <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+          <div class="flex items-start gap-3">
+            <mat-icon class="text-emerald-700 !h-6 !w-6 !text-[24px]"
+              >published_with_changes</mat-icon
+            >
+            <div class="flex-1">
+              <h3 class="font-bold text-emerald-900 text-sm">
+                Update Ready to Apply
+              </h3>
+              <p class="text-xs text-emerald-800 mt-1">
+                The update has been downloaded. Restart the application to
+                finish installing.
+              </p>
+              <div class="mt-3">
+                <button
+                  mat-flat-button
+                  type="button"
+                  class="bg-emerald-700 !text-white text-xs"
+                  (click)="updater.relaunchApp()"
+                >
+                  Restart Now
+                </button>
               </div>
             </div>
           </div>
+        </div>
         } @else if (updater.status() === 'up-to-date') {
-          <div class="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-600 flex items-center gap-2">
-            <mat-icon class="text-emerald-600 !h-5 !w-5 !text-[20px]">check_circle</mat-icon>
-            <span>You are running the latest version of Counter POS.</span>
-          </div>
+        <div
+          class="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-600 flex items-center gap-2"
+        >
+          <mat-icon class="text-emerald-600 !h-5 !w-5 !text-[20px]"
+            >check_circle</mat-icon
+          >
+          <span>You are running the latest version of Counter POS.</span>
+        </div>
         }
       </div>
     </section>

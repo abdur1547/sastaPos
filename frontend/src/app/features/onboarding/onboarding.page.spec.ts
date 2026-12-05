@@ -46,7 +46,7 @@ class TestOnboardingPage extends OnboardingPage {
   readonly failure = this.error;
   readonly loadFailure = this.loadError;
   readonly staff = this.users;
-  readonly customerRows = this.customers;
+  readonly productRows = this.products;
   reload = () => this.load();
   saveStore = () => this.createStore();
   advance = () => this.next();
@@ -56,11 +56,17 @@ class TestOnboardingPage extends OnboardingPage {
       email: "cashier@example.com",
       password: "password123",
     });
-  saveCustomer = () =>
-    this.createCustomer({
-      name: "Customer",
-      phoneNumber: "",
-      ntn: "",
+  saveProduct = () =>
+    this.createProduct({
+      name: "Tea",
+      sku: "",
+      barcode: "",
+      pctCode: "0902.1000",
+      description: "",
+      unitPrice: "10",
+      stockQuantity: "1",
+      unitsOfMeasureId: "unit",
+      taxCategoryIds: [],
       status: "ACTIVE",
     });
 }
@@ -80,10 +86,8 @@ describe("OnboardingPage", () => {
     updateSettings: jest.fn(),
   };
   const api = {
-    customers: jest.fn(),
     products: jest.fn(),
     units: jest.fn(),
-    createCustomer: jest.fn(),
     createProduct: jest.fn(),
   };
   const staff = { list: jest.fn(), create: jest.fn() };
@@ -107,7 +111,6 @@ describe("OnboardingPage", () => {
       user.set({ ...OWNER, storeId: STORE.id });
     });
     progress.step.mockReturnValue(0);
-    api.customers.mockResolvedValue([]);
     api.products.mockResolvedValue([]);
     api.units.mockResolvedValue([{ id: "unit", name: "Each", code: "EA" }]);
     staff.list.mockResolvedValue([]);
@@ -137,14 +140,13 @@ describe("OnboardingPage", () => {
     page = TestBed.runInInjectionContext(() => new TestOnboardingPage());
     page.profile.setValue({
       name: "Store",
-      ntn: "123",
       address: "",
       currencyCode: "PKR",
       timezone: "Asia/Karachi",
     });
   });
 
-  it("renders five accessible steps, optional labels and prefilled regional defaults", async () => {
+  it("renders four accessible steps, optional labels and prefilled regional defaults without an NTN field", async () => {
     const fixture = TestBed.createComponent(OnboardingPage);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -152,13 +154,15 @@ describe("OnboardingPage", () => {
     const root: HTMLElement = fixture.nativeElement;
     expect(
       root.querySelectorAll('ol[aria-label="Store setup progress"] > li'),
-    ).toHaveLength(5);
+    ).toHaveLength(4);
     expect(root.querySelector('[aria-current="step"]')?.textContent).toContain(
       "Create store",
     );
-    expect(root.textContent).toContain("Step 1 of 5");
+    expect(root.textContent).toContain("Step 1 of 4");
     expect(root.textContent).toContain("Online only");
-    expect(root.querySelectorAll("ol .text-xs")).toHaveLength(3);
+    expect(root.querySelectorAll("ol .text-xs")).toHaveLength(2);
+    expect(root.textContent).not.toContain("Customers");
+    expect(root.textContent).not.toContain("NTN");
     const inputs = Array.from(root.querySelectorAll("input"));
     expect(inputs.some((input) => input.value === "PKR")).toBe(true);
     expect(inputs.some((input) => input.value === "Asia/Karachi")).toBe(true);
@@ -167,6 +171,7 @@ describe("OnboardingPage", () => {
   it("creates the store directly and persists the associated session before settings", async () => {
     await page.saveStore();
     expect(storeApi.createStore).toHaveBeenCalledTimes(1);
+    expect(storeApi.createStore.mock.calls[0][0]).not.toHaveProperty("ntn");
     expect(auth.updateUser).toHaveBeenCalledWith({
       ...OWNER,
       storeId: STORE.id,
@@ -238,9 +243,8 @@ describe("OnboardingPage", () => {
     page.currentStep.set(2);
     await page.advance();
     await page.advance();
-    await page.advance();
-    expect(progress.save.mock.calls.map(([step]) => step)).toEqual([3, 4, 5]);
-    expect(api.createCustomer).not.toHaveBeenCalled();
+    // Staff -> Products -> done: the retired customers step (3) is never visited.
+    expect(progress.save.mock.calls.map(([step]) => step)).toEqual([4, 5]);
     expect(api.createProduct).not.toHaveBeenCalled();
     expect(staff.create).not.toHaveBeenCalled();
     expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(["/sell"]);
@@ -299,17 +303,30 @@ describe("OnboardingPage", () => {
       "cashier@example.com",
     );
     expect(root.querySelector('app-user-table tr[role="link"]')).toBeNull();
-    expect(root.textContent).toContain("Step 3 of 5");
+    expect(root.textContent).toContain("Step 3 of 4");
     expect(progress.save).not.toHaveBeenCalled();
   });
 
   it("retains the step and displays failed record creation", async () => {
-    page.currentStep.set(3);
-    api.createCustomer.mockRejectedValue(new Error("Name already exists"));
-    await page.saveCustomer();
+    page.currentStep.set(4);
+    api.createProduct.mockRejectedValue(new Error("Name already exists"));
+    await page.saveProduct();
     expect(page.failure()).toBe("Name already exists");
-    expect(page.customerRows()).toHaveLength(0);
-    expect(page.currentStep()).toBe(3);
+    expect(page.productRows()).toHaveLength(0);
+    expect(page.currentStep()).toBe(4);
+  });
+
+  it("resumes a saved legacy customers checkpoint at the products step", async () => {
+    progress.step.mockReturnValue(3);
+    user.set({ ...OWNER, storeId: STORE.id });
+    const fixture = TestBed.createComponent(OnboardingPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.textContent).toContain("Step 4 of 4");
+    expect(root.textContent).toContain("Build your product catalog");
+    expect(api.units).toHaveBeenCalled();
   });
 
   it("blocks mutations and progression while offline", async () => {

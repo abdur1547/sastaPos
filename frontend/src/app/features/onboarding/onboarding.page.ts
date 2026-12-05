@@ -26,10 +26,6 @@ import {
 } from "../../core/onboarding/onboarding-progress.service";
 import { FormAlertComponent } from "../../shared/components/form-alert/form-alert.component";
 import { FormFieldComponent } from "../../shared/components/form-field/form-field.component";
-import { CustomerFormComponent } from "../customers/components/customer-form/customer-form.component";
-import { CustomerFormValue } from "../customers/components/customer-form/customer-form.model";
-import { CustomerTableComponent } from "../customers/components/customer-table/customer-table.component";
-import { Customer } from "../customers/customer.model";
 import { ProductFormComponent } from "../products/components/product-form/product-form.component";
 import { ProductFormValue } from "../products/components/product-form/product-form.model";
 import { ProductTableComponent } from "../products/components/product-table/product-table.component";
@@ -42,7 +38,25 @@ import { UserFormValue } from "../users/components/user-form/user-form.model";
 import { UserTableComponent } from "../users/components/user-table/user-table.component";
 import { User } from "../users/user.model";
 import { UserRepository } from "../users/user.repository";
-import { OnboardingApiService, optionalText } from "./onboarding-api.service";
+import { OnboardingApiService } from "./onboarding-api.service";
+
+/**
+ * Visible setup steps, in order. Ids are the persisted checkpoints; id 3 (customers)
+ * was retired from the flow but keeps its number so saved progress stays valid.
+ */
+const FLOW: readonly { readonly id: OnboardingStep; readonly label: string }[] =
+  [
+    { id: 0, label: "Create store" },
+    { id: 1, label: "Invoice settings" },
+    { id: 2, label: "Staff" },
+    { id: 4, label: "Products" },
+  ];
+const DONE: OnboardingStep = 5;
+
+/** Maps a saved checkpoint to the step to show (the retired customers step resumes at products). */
+function resumeStep(step: OnboardingStep): OnboardingStep {
+  return step === 3 ? 4 : step;
+}
 
 @Component({
   selector: "app-onboarding-page",
@@ -56,8 +70,6 @@ import { OnboardingApiService, optionalText } from "./onboarding-api.service";
     StoreSettingsPage,
     UserFormComponent,
     UserTableComponent,
-    CustomerFormComponent,
-    CustomerTableComponent,
     ProductFormComponent,
     ProductTableComponent,
   ],
@@ -75,14 +87,15 @@ export class OnboardingPage implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
   protected readonly network = inject(OnlineService);
 
-  protected readonly step = signal<OnboardingStep>(this.progress.step() ?? 0);
+  protected readonly step = signal<OnboardingStep>(
+    resumeStep(this.progress.step() ?? 0),
+  );
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal("");
   protected readonly loadError = signal("");
   protected readonly storeCreated = signal(false);
   protected readonly users = signal<readonly User[]>([]);
-  protected readonly customers = signal<readonly Customer[]>([]);
   protected readonly products = signal<readonly ProductListItem[]>([]);
   protected readonly units = signal<readonly UnitOfMeasureOption[]>([]);
   protected readonly productRows = computed(() =>
@@ -94,16 +107,14 @@ export class OnboardingPage implements OnInit {
     })),
   );
   protected readonly busy = computed(() => this.loading() || this.saving());
-  protected readonly labels = [
-    "Create store",
-    "Store settings",
-    "Staff",
-    "Customers",
-    "Products",
-  ];
+  protected readonly flow = FLOW;
+  /** Zero-based position of the current step within the visible flow. */
+  protected readonly position = computed(() =>
+    FLOW.findIndex((entry) => entry.id === this.step()),
+  );
+  protected readonly lastStep = FLOW[FLOW.length - 1].id;
 
   private readonly staffForm = viewChild(UserFormComponent);
-  private readonly customerForm = viewChild(CustomerFormComponent);
   private readonly productForm = viewChild(ProductFormComponent);
   private readonly settingsPage = viewChild(StoreSettingsPage);
   private pendingStoreUser: Parameters<AuthService["updateUser"]>[0] | null =
@@ -120,14 +131,6 @@ export class OnboardingPage implements OnInit {
         Validators.pattern(/\S/),
       ],
     ],
-    ntn: [
-      "",
-      [
-        Validators.required,
-        Validators.maxLength(255),
-        Validators.pattern(/\S/),
-      ],
-    ],
     address: ["", Validators.maxLength(1000)],
     currencyCode: ["PKR", [Validators.required, Validators.maxLength(10)]],
     timezone: [
@@ -137,7 +140,7 @@ export class OnboardingPage implements OnInit {
   });
 
   ngOnInit(): void {
-    if (this.step() === 5) {
+    if (this.step() === DONE) {
       void this.router.navigate(["/sell"]);
       return;
     }
@@ -153,8 +156,6 @@ export class OnboardingPage implements OnInit {
         if (await this.recoverStore()) await this.resumeAfterStore();
       } else if (this.step() === 2) {
         this.users.set(await this.userApi.list());
-      } else if (this.step() === 3) {
-        this.customers.set(await this.api.customers());
       } else if (this.step() === 4) {
         const [units, products] = await Promise.all([
           this.api.units(),
@@ -185,7 +186,6 @@ export class OnboardingPage implements OnInit {
           this.storeApi.createStore({
             ...value,
             name: value.name.trim(),
-            ntn: value.ntn.trim(),
             currencyCode: value.currencyCode.trim().toUpperCase(),
             timezone: value.timezone.trim(),
           }),
@@ -271,18 +271,6 @@ export class OnboardingPage implements OnInit {
     }, "Staff member created. Add another or continue.");
   }
 
-  protected async createCustomer(value: CustomerFormValue): Promise<void> {
-    await this.create(async () => {
-      const customer = await this.api.createCustomer({
-        name: value.name.trim(),
-        phoneNumber: optionalText(value.phoneNumber),
-        ntn: optionalText(value.ntn),
-      });
-      this.customers.update((customers) => [...customers, customer]);
-      this.customerForm()?.reset();
-    }, "Customer created. Add another or continue.");
-  }
-
   protected async createProduct(value: ProductFormValue): Promise<void> {
     await this.create(async () => {
       const product = await this.api.createProduct(value);
@@ -311,7 +299,6 @@ export class OnboardingPage implements OnInit {
 
   protected resetForm(): void {
     this.staffForm()?.reset();
-    this.customerForm()?.reset();
     this.productForm()?.reset();
     this.error.set("");
   }
@@ -323,10 +310,10 @@ export class OnboardingPage implements OnInit {
       this.network.requireOnline();
       if (!(await this.confirmDraft())) return;
       this.resetForm();
-      const next = (this.step() + 1) as OnboardingStep;
+      const next = FLOW[this.position() + 1]?.id ?? DONE;
       this.progress.save(next);
       this.step.set(next);
-      if (next === 5) {
+      if (next === DONE) {
         await this.router.navigate(["/sell"]);
       } else {
         await this.load();
@@ -361,7 +348,6 @@ export class OnboardingPage implements OnInit {
     const dirty =
       (this.storeForm.dirty && !this.storeCreated()) ||
       this.staffForm()?.hasDraft() ||
-      this.customerForm()?.hasDraft() ||
       this.productForm()?.hasDraft();
     return !!dirty;
   }

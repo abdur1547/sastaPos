@@ -67,7 +67,10 @@ describe("StoreSettingsPage", () => {
   };
   const snackBar = { open: jest.fn() };
   const dialog = { open: jest.fn() };
-  const auth = { isAuthenticated: jest.fn(), user: jest.fn().mockReturnValue(null) };
+  const auth = {
+    isAuthenticated: jest.fn(),
+    user: jest.fn().mockReturnValue(null),
+  };
   let page: TestStoreSettingsPage;
 
   beforeEach(async () => {
@@ -114,7 +117,12 @@ describe("StoreSettingsPage", () => {
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
     expect(element.textContent).toContain("Online only");
-    expect(element.textContent).toContain("Next invoice number: 42");
+    // Shown exactly as it will be printed: {prefix}{number}.
+    expect(element.textContent).toContain("Next invoice number: INV42");
+    expect(element.textContent).not.toContain("read-only");
+    expect(element.textContent).not.toContain(
+      "Invoice and receipt settings up to date",
+    );
     expect(element.textContent).toContain("FBR Digital Invoicing");
     expect(
       element.querySelector('a[routerLink="/fbr/onboarding"]'),
@@ -430,6 +438,27 @@ describe("StoreSettingsPage", () => {
     expect(page.invoices.dirty).toBe(true);
   });
 
+  it("previews the next invoice number from unsaved prefix and starting number edits", async () => {
+    const fixture = TestBed.createComponent(StoreSettingsPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const preview = () =>
+      root.querySelector('[data-testid="next-invoice-preview"]')?.textContent;
+    const type = (selector: string, value: string) => {
+      const input = root.querySelector<HTMLInputElement>(selector)!;
+      input.value = value;
+      input.dispatchEvent(new Event("input"));
+      fixture.detectChanges();
+    };
+    expect(preview()).toContain("INV42");
+    type('app-form-field[label="Invoice prefix"] input', "SALE-");
+    expect(preview()).toContain("SALE-42");
+    type('input[formControlName="invoiceNumberStart"]', "1000");
+    expect(preview()).toContain("SALE-1000");
+  });
+
   it("prefills onboarding suggestions, saves them, then emits completion", async () => {
     api.getStore.mockReturnValue(
       of({
@@ -459,6 +488,13 @@ describe("StoreSettingsPage", () => {
         'textarea[formControlName="receiptFooter"]',
       )?.value,
     ).toBe("Thank you for shopping with us!");
+    // Only invoices & receipts: no store details form or settings sub-navigation.
+    expect(root.querySelector(".settings-sidebar")).toBeNull();
+    expect(root.querySelector("#section-store-details")).toBeNull();
+    expect(root.querySelectorAll("form")).toHaveLength(1);
+    expect(
+      root.querySelector('[data-testid="next-invoice-preview"]')?.textContent,
+    ).toContain("INV-42");
     const button = Array.from(
       root.querySelectorAll<HTMLButtonElement>("button"),
     ).find((element) => element.textContent?.includes("continue"))!;

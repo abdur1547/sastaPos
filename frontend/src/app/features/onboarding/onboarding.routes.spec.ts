@@ -152,7 +152,7 @@ describe("signup-to-store onboarding routing", () => {
     expect(harness.routeDebugElement!.componentInstance).toBeInstanceOf(
       OnboardingPage,
     );
-    expect(harness.routeNativeElement!.textContent).toContain("Step 1 of 5");
+    expect(harness.routeNativeElement!.textContent).toContain("Step 1 of 4");
     expect(TestBed.inject(AuthService).user()?.role).toBe("CASHIER");
     expect(SellRouteTestPage.activations).toBe(0);
     expect(
@@ -170,12 +170,11 @@ describe("signup-to-store onboarding routing", () => {
       )!,
       "Store",
     );
-    fill(
-      harness.routeNativeElement!.querySelector<HTMLInputElement>(
-        'app-form-field[label="National tax number (NTN)"] input',
-      )!,
-      "123",
-    );
+    expect(
+      harness.routeNativeElement!.querySelector(
+        'app-form-field[label="National tax number (NTN)"]',
+      ),
+    ).toBeNull();
     harness.detectChanges();
     expect(
       harness
@@ -191,9 +190,16 @@ describe("signup-to-store onboarding routing", () => {
     expect(TestBed.inject(AuthService).user()).toEqual(OWNER);
     expect(TestBed.inject(OnboardingProgressService).step()).toBe(1);
     expect(router.url).toBe("/onboarding");
-    expect(harness.routeNativeElement!.textContent).toContain("Step 2 of 5");
+    expect(harness.routeNativeElement!.textContent).toContain("Step 2 of 4");
+    const settings = harness.routeNativeElement!.querySelector(
+      "app-store-settings-page",
+    );
+    expect(settings).not.toBeNull();
+    // Store details were captured in step 1: only invoices & receipts are shown.
+    expect(settings!.querySelector(".settings-sidebar")).toBeNull();
+    expect(settings!.querySelector("#section-store-details")).toBeNull();
     expect(
-      harness.routeNativeElement!.querySelector("app-store-settings-page"),
+      settings!.querySelector("#section-invoices-receipts"),
     ).not.toBeNull();
     expect(SellRouteTestPage.activations).toBe(0);
 
