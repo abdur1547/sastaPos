@@ -11,6 +11,13 @@ const stores = new Table({
   is_withholding_agent: column.integer,
   /** 1 once the store completed FBR activation; pausing reporting keeps it 1. */
   fbr_registered: column.integer,
+  /**
+   * Read-only mirror of store_fbr_settings.reporting_enabled: 1 while new sales are reported to
+   * FBR, 0 while the owner has paused reporting. Snapshotted onto every fbr_reporting_intents row.
+   */
+  fbr_reporting_enabled: column.integer,
+  /** Read-only mirror of store_fbr_settings.environment: SANDBOX or PRODUCTION. */
+  fbr_environment: column.text,
   address: column.text,
   currency_code: column.text,
   timezone: column.text,
@@ -52,6 +59,9 @@ const products = new Table(
     cost_status: column.text,
     status: column.text,
     units_of_measure_id: column.text,
+    tax_classification: column.text,
+    retail_price: column.text,
+    sro_schedule_no: column.text,
     store_id: column.text,
     date_created: column.text,
     last_updated: column.text,
@@ -71,6 +81,8 @@ const unitsOfMeasures = new Table({
   code: column.text,
   allows_fraction: column.integer,
   is_active: column.integer,
+  fbr_uom_code: column.text,
+  fbr_uom_description: column.text,
   date_created: column.text,
   last_updated: column.text,
 });
@@ -432,6 +444,8 @@ const fbrReportingIntents = new Table(
     eligibility_reason: column.text,
     environment: column.text,
     taxpayer_identity: column.text,
+    /** 1 when the sale was made with FBR live reporting on; only those are sent to FBR. */
+    reporting_enabled: column.integer,
     created_at: column.text,
   },
   {

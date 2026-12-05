@@ -243,6 +243,9 @@ class FbrBackendIntegrationEngineTests extends StoreApiTestBase {
             final String taxpayerNtn,
             final FbrDocumentState initialState) {
         final Store store = storeRepository.findById(storeId).orElseThrow();
+        store.setFbrRegistered(true);
+        store.setFbrReportingEnabled(true);
+        storeRepository.save(store);
         final User user = userRepository.findAll().stream()
                 .filter(u -> u.getStore() != null && u.getStore().getId().equals(storeId))
                 .findFirst()
@@ -284,6 +287,7 @@ class FbrBackendIntegrationEngineTests extends StoreApiTestBase {
         intent.setSourceHash("test-hash-" + UUID.randomUUID());
         intent.setSnapshotSchemaVersion(1);
         intent.setPostingConfigJson("{\"reportingEnabled\":true,\"environment\":\"SANDBOX\"}");
+        intent.setReportingEnabled(true);
         intent.setTaxpayerIdentity(taxpayerNtn);
         intent.setEnvironment("SANDBOX");
         intent.setEligibilityProposal("REPORTABLE");
@@ -466,6 +470,59 @@ class FbrBackendIntegrationEngineTests extends StoreApiTestBase {
         final List<FbrSubmissionJob> claimed = jobRepository.claimPendingJobsForUpdate(1);
         assertThat(claimed).hasSize(1);
         assertThat(claimed.get(0).getDocument().getId()).isEqualTo(doc.getId());
+    }
+
+    @Test
+    @DisplayName("Phase 1 Pause: a sale saved with reporting ON is still sent after the owner pauses")
+    void workerSendsSaleSavedWithReportingOnEvenAfterPause() {
+        mockTransport.reset();
+        final StoreOwner owner = createStore();
+        final String taxpayerNtn = "9988776-1";
+        credentialVault.bindCredential(owner.storeId(), taxpayerNtn, "SANDBOX", "token-pause", OffsetDateTime.now().plusMonths(6));
+        final FbrDocument doc = createTestDocumentAndJob(owner.storeId(), taxpayerNtn, FbrDocumentState.READY);
+
+        // Sale was made (offline) with reporting ON; the owner paused before it uploaded/dispatched.
+        final Store store = storeRepository.findById(owner.storeId()).orElseThrow();
+        store.setFbrReportingEnabled(false);
+        storeRepository.save(store);
+
+        assertThat(outboxWorker.processPendingJobs(10)).isEqualTo(1);
+        assertThat(mockTransport.getCallCount()).isEqualTo(1);
+        assertThat(documentRepository.findById(doc.getId()).orElseThrow().getState()).isEqualTo(FbrDocumentState.ACCEPTED);
+    }
+
+    @Test
+    @DisplayName("Phase 1 Snapshot: a record saved with reporting_enabled=false is never sent, even with reporting on now")
+    void workerNeverSendsRecordsPostedWithReportingOff() {
+        mockTransport.reset();
+        final StoreOwner owner = createStore();
+        final String taxpayerNtn = "9988776-2";
+        credentialVault.bindCredential(owner.storeId(), taxpayerNtn, "SANDBOX", "token-off", OffsetDateTime.now().plusMonths(6));
+        final FbrDocument doc = createTestDocumentAndJob(owner.storeId(), taxpayerNtn, FbrDocumentState.READY);
+        final FbrReportingIntent intent = intentRepository.findById(doc.getId()).orElseThrow();
+        intent.setReportingEnabled(false);
+        intentRepository.save(intent);
+
+        assertThat(outboxWorker.processPendingJobs(10)).isZero();
+        assertThat(mockTransport.getCallCount()).isZero();
+
+        final FbrSubmissionJob job = jobRepository.findByStoreIdAndStatus(owner.storeId(), FbrJobStatus.PAUSED).get(0);
+        assertThat(job.getBlockedReason()).contains("recorded while FBR reporting was off");
+    }
+
+    @Test
+    @DisplayName("Phase 1 Mapping: worker sends the real sales tax amount and a Pakistan-time invoice date")
+    void workerSendsSalesTaxAmountAndPakistanDate() {
+        mockTransport.reset();
+        final StoreOwner owner = createStore();
+        final String taxpayerNtn = "9988776-3";
+        credentialVault.bindCredential(owner.storeId(), taxpayerNtn, "SANDBOX", "token-map", OffsetDateTime.now().plusMonths(6));
+        createTestDocumentAndJob(owner.storeId(), taxpayerNtn, FbrDocumentState.READY);
+
+        assertThat(outboxWorker.processPendingJobs(10)).isEqualTo(1);
+        assertThat(mockTransport.getLastCapturedBody())
+                .contains("\"salesTaxApplicable\":18.00")
+                .contains("\"invoiceDate\":\"2026-11-02\"");
     }
 
 }

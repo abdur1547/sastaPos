@@ -66,6 +66,9 @@ class FbrLifecycleAndReversalGateTests extends StoreApiTestBase {
     private Fixture createFixture() {
         final StoreOwner so = createStore();
         final Store store = requireStoreById(so.storeId());
+        store.setFbrRegistered(true);
+        store.setFbrReportingEnabled(true);
+        storeRepository.save(store);
         final User owner = userRepository.findAll().stream()
                 .filter(u -> u.getStore() != null && u.getStore().getId().equals(store.getId()) && u.getRole() == UserRole.OWNER)
                 .findFirst()
@@ -97,6 +100,7 @@ class FbrLifecycleAndReversalGateTests extends StoreApiTestBase {
                 """.formatted(sale.getInvoiceNumber()));
         intent.setSourceHash("hash-" + UUID.randomUUID());
         intent.setPostingConfigJson("{\"reportingEnabled\":true}");
+        intent.setReportingEnabled(true);
         intent.setTaxpayerIdentity("1234567");
         intent.setEligibilityProposal("REPORTABLE");
         intent.setCreatedAt(OffsetDateTime.now());

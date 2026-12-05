@@ -132,6 +132,8 @@ public class FbrDocumentService {
         intent.setEligibilityReason("Reversal Credit/Debit Note for accepted FBR invoice: " + originalDoc.getFbrInvoiceId());
         intent.setEnvironment(originalDoc.getEnvironment());
         intent.setTaxpayerIdentity(originalDoc.getTaxpayerIdentity());
+        // Reversing an FBR-accepted invoice is itself a reporting obligation.
+        intent.setReportingEnabled(true);
         intent.setCreatedAt(OffsetDateTime.now());
         final FbrReportingIntent savedIntent = intentRepository.save(intent);
 

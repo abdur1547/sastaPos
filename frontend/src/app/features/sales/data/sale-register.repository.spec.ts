@@ -94,6 +94,17 @@ describe("SaleRegisterRepository", () => {
     );
   });
 
+  it("only looks up FBR status for sales recorded while reporting was on", () => {
+    repository
+      .watchPage(BASE_QUERY, DEFAULT_SALE_SORT, { pageIndex: 0, pageSize: 25 })
+      .subscribe();
+
+    const [sql] = watch.mock.calls[0];
+    expect(sql).toContain(
+      "LEFT JOIN fbr_reporting_intents fi ON fi.sale_id = s.id AND fi.source_kind = 'SALE' AND fi.reporting_enabled = 1",
+    );
+  });
+
   it("maps rows into list items", async () => {
     watch.mockReturnValue(
       of([

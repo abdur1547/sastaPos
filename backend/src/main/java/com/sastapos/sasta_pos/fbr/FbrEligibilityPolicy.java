@@ -3,9 +3,7 @@ package com.sastapos.sasta_pos.fbr;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sastapos.sasta_pos.store.Store;
-import com.sastapos.sasta_pos.vendor.TaxRegistrationStatus;
 import java.util.Map;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -26,33 +24,30 @@ public class FbrEligibilityPolicy {
     }
 
     public EvaluationResult evaluate(final Store store, final Map<String, Object> intentValues) {
-        // 1. Store Tax Registration Check
-        if (store.getSalesTaxRegistrationStatus() == TaxRegistrationStatus.UNREGISTERED) {
+        // 1. Only stores that completed FBR activation report at all. Registration is permanent,
+        //    so the server's current value is authoritative even for late offline uploads.
+        if (!Boolean.TRUE.equals(store.getFbrRegistered())) {
             return new EvaluationResult(
                     FbrEligibility.NOT_REGISTERED,
                     FbrDocumentState.NOT_REGISTERED,
-                    "Store is not registered for sales tax (UNREGISTERED)");
+                    "Store is not registered with FBR");
         }
 
-        // 2. Parse posting configuration
-        final String postingConfigJson = (String) intentValues.get("posting_config_json");
-        boolean reportingEnabled = true;
-        if (postingConfigJson != null && !postingConfigJson.isBlank()) {
-            try {
-                final JsonNode configNode = objectMapper.readTree(postingConfigJson);
-                if (configNode.has("reportingEnabled") && !configNode.get("reportingEnabled").asBoolean()) {
-                    reportingEnabled = false;
-                }
-            } catch (final Exception e) {
-                log.warn("Failed to parse posting_config_json, defaulting reporting to enabled", e);
-            }
-        }
-
-        if (!reportingEnabled) {
+        // 2. Live reporting as snapshotted at checkout. A sale made while reporting was paused is
+        //    recorded but never sent.
+        if (!isTrue(intentValues.get("reporting_enabled"))) {
             return new EvaluationResult(
                     FbrEligibility.REPORTING_OFF,
                     FbrDocumentState.REPORTING_OFF,
-                    "FBR reporting is disabled in store configuration");
+                    "FBR reporting was paused when this sale was made");
+        }
+
+        final Object taxpayer = intentValues.get("taxpayer_identity");
+        if (taxpayer == null || taxpayer.toString().isBlank()) {
+            return new EvaluationResult(
+                    FbrEligibility.REPORTABLE,
+                    FbrDocumentState.NEEDS_ATTENTION,
+                    "Store NTN/CNIC is missing");
         }
 
         // 3. Inspect source snapshot for missing essential fiscal metadata
@@ -66,6 +61,8 @@ public class FbrEligibilityPolicy {
 
         try {
             final JsonNode root = objectMapper.readTree(snapshotJson);
+            final Object rawVersion = intentValues.get("snapshot_schema_version");
+            final int schemaVersion = rawVersion instanceof Number n ? n.intValue() : 1;
 
             // Buyer validation: if buyer is registered, NTN/CNIC and address are required
             final JsonNode buyer = root.get("buyer");
@@ -93,12 +90,27 @@ public class FbrEligibilityPolicy {
             for (final JsonNode item : items) {
                 final String pctCode = item.has("pctCode") && !item.get("pctCode").isNull()
                         ? item.get("pctCode").asText() : null;
+                final String productName = item.has("productName") ? item.get("productName").asText() : "unknown";
                 if (pctCode == null || pctCode.isBlank()) {
                     return new EvaluationResult(
                             FbrEligibility.REPORTABLE,
                             FbrDocumentState.NEEDS_ATTENTION,
-                            "Item '" + (item.has("productName") ? item.get("productName").asText() : "unknown")
-                                    + "' is missing statutory HS/PCT classification code");
+                            "Item '" + productName + "' is missing statutory HS/PCT classification code");
+                }
+                if (schemaVersion >= 2) {
+                    final String uom = item.has("uoM") && !item.get("uoM").isNull() ? item.get("uoM").asText() : null;
+                    if (uom == null || uom.isBlank()) {
+                        return new EvaluationResult(
+                                FbrEligibility.REPORTABLE,
+                                FbrDocumentState.NEEDS_ATTENTION,
+                                "Item '" + productName + "' has a unit of measure with no FBR unit mapping");
+                    }
+                    if (!item.has("salesTaxAmount") || item.get("salesTaxAmount").isNull()) {
+                        return new EvaluationResult(
+                                FbrEligibility.REPORTABLE,
+                                FbrDocumentState.NEEDS_ATTENTION,
+                                "Item '" + productName + "' is missing its sales tax amount");
+                    }
                 }
             }
 
@@ -115,6 +127,17 @@ public class FbrEligibilityPolicy {
                 FbrEligibility.REPORTABLE,
                 FbrDocumentState.READY,
                 "Ready for fiscal submission");
+    }
+
+    private static boolean isTrue(final Object raw) {
+        if (raw instanceof Boolean bool) {
+            return bool;
+        }
+        if (raw == null) {
+            return false;
+        }
+        final String text = raw.toString().trim();
+        return "1".equals(text) || "true".equalsIgnoreCase(text);
     }
 
 }

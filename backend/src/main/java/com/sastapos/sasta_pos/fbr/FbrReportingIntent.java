@@ -17,6 +17,7 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
@@ -86,8 +87,17 @@ public class FbrReportingIntent {
     @Column(nullable = false, length = 50)
     private String environment = "SANDBOX";
 
-    @Column(nullable = false)
+    /** Seller NTN/CNIC at posting time; null for stores that are not registered with FBR. */
+    @Column
     private String taxpayerIdentity;
+
+    /**
+     * Snapshot taken at checkout: true only when the store was registered with FBR and live
+     * reporting was not paused. Only intents posted with this true are ever sent to FBR.
+     */
+    @ColumnDefault("false")
+    @Column(nullable = false)
+    private Boolean reportingEnabled = false;
 
     @CreatedDate
     @Column(nullable = false, updatable = false)

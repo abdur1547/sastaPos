@@ -52,10 +52,14 @@ class SyncFbrUploadApiTests extends ProductApiTestBase {
         }
     }
 
+    /** Sales-tax profile; a REGISTERED store is also activated with FBR and reporting on. */
     private void updateStoreTaxProfile(final UUID storeId, final String status, final String strn) {
+        final boolean registered = "REGISTERED".equals(status);
         jdbc.update(
-                "UPDATE stores SET sales_tax_registration_status = ?, strn = ?, seller_province_code = 'PB' WHERE id = ?",
-                status, strn, storeId);
+                """
+                UPDATE stores SET sales_tax_registration_status = ?, strn = ?, seller_province_code = 'PB',
+                    fbr_registered = ?, fbr_reporting_enabled = ? WHERE id = ?""",
+                status, strn, registered, registered, storeId);
     }
 
     @Test
@@ -110,7 +114,7 @@ class SyncFbrUploadApiTests extends ProductApiTestBase {
                         {"source_kind":"SALE","sale_id":"%s","origin_terminal_id":"POS-01","original_actor_id":"%s",
                         "business_operation_id":"%s","source_snapshot_json":%s,"source_hash":"%s",
                         "posting_config_json":%s,"taxpayer_identity":"1234567-8","environment":"SANDBOX",
-                        "eligibility_proposal":"REPORTABLE"}"""
+                        "eligibility_proposal":"REPORTABLE","reporting_enabled":true}"""
                         .formatted(saleId, user, businessOpId, quoteJson(sourceSnapshot), hash, quoteJson(postingConfig)))));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -176,7 +180,8 @@ class SyncFbrUploadApiTests extends ProductApiTestBase {
                 op("fbr_reporting_intents", "PUT", intentId, """
                         {"source_kind":"SALE","sale_id":"%s","origin_terminal_id":"POS-01","original_actor_id":"%s",
                         "business_operation_id":"%s","source_snapshot_json":%s,"source_hash":"%s",
-                        "posting_config_json":%s,"taxpayer_identity":"1234567-8","environment":"SANDBOX"}"""
+                        "posting_config_json":%s,"taxpayer_identity":"1234567-8","environment":"SANDBOX",
+                        "reporting_enabled":1}"""
                         .formatted(saleId, user, businessOpId, quoteJson(sourceSnapshot), hash, quoteJson(postingConfig))));
 
         // First upload
@@ -284,7 +289,7 @@ class SyncFbrUploadApiTests extends ProductApiTestBase {
                         {"source_kind":"SALE","sale_id":"%s","origin_terminal_id":"POS-01","original_actor_id":"%s",
                         "business_operation_id":"%s","source_snapshot_json":%s,"source_hash":"%s",
                         "posting_config_json":%s,"taxpayer_identity":"1234567-8","environment":"SANDBOX",
-                        "eligibility_proposal":"REPORTABLE"}"""
+                        "eligibility_proposal":"REPORTABLE","reporting_enabled":true}"""
                         .formatted(saleId, user, businessOpId, quoteJson(sourceSnapshot), hash, quoteJson(postingConfig)))));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -344,6 +349,145 @@ class SyncFbrUploadApiTests extends ProductApiTestBase {
         // Second upload with conflicting payload must be rejected
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         final List<String> rejected = JsonPath.read(response.getBody(), "$.rejected[*].reason");
+        assertThat(rejected).isNotEmpty();
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Phase 1: reporting_enabled snapshot decides what is ever sent to FBR
+    // ---------------------------------------------------------------------------------------------
+
+    private record UploadedIntent(UUID saleId, UUID intentId, ResponseEntity<String> response) {
+    }
+
+    private UploadedIntent uploadSaleWithIntent(final StoreOwner owner, final String invoiceNumber,
+            final String intentExtras) {
+        final UUID user = jdbc.queryForObject("SELECT id FROM users WHERE store_id = ?", UUID.class, owner.storeId());
+        final UUID saleId = UUID.randomUUID();
+        final UUID intentId = UUID.randomUUID();
+        final String sourceSnapshot = """
+                {"invoiceNumber":"%s","invoiceDate":"2026-11-02","soldAt":"2026-11-02T10:00:00Z","currency":"PKR",
+                "seller":{"name":"Store","ntn":"1234567-8","province":"PB"},
+                "buyer":{"name":"Walk-in Customer","registrationType":"UNREGISTERED","province":"PB"},
+                "items":[{"productName":"Item","pctCode":"1234.56.78","quantity":"1.00","uoM":"Pieces",
+                "salesTaxRate":"0.1800","taxableAmount":"100.00","salesTaxAmount":"18.00","lineTotal":"118.00"}]}"""
+                .formatted(invoiceNumber);
+        final ResponseEntity<String> response = upload(owner.token(), List.of(
+                op("sales", "PUT", saleId, """
+                        {"invoice_number":"%s","sale_type":"DEBIT","subtotal":"100.00","discount_amount":"0.00",
+                        "taxable_amount":"100.00","tax_amount":"18.00","total_amount":"118.00","currency_code":"PKR",
+                        "sold_at":"2026-11-02T10:00:00Z","status":"COMPLETED","total_paid":"118.00","remaining":"0.00",
+                        "user_id":"%s","store_id":"%s"}"""
+                        .formatted(invoiceNumber, user, owner.storeId())),
+                op("fbr_reporting_intents", "PUT", intentId, """
+                        {"source_kind":"SALE","sale_id":"%s","origin_terminal_id":"POS-01","original_actor_id":"%s",
+                        "business_operation_id":"%s","source_snapshot_json":%s,"source_hash":"%s",
+                        "snapshot_schema_version":2,"posting_config_json":"{}"%s}"""
+                        .formatted(saleId, user, UUID.randomUUID(), quoteJson(sourceSnapshot), sha256(sourceSnapshot),
+                                intentExtras))));
+        return new UploadedIntent(saleId, intentId, response);
+    }
+
+    private int jobsFor(final UUID intentId) {
+        return jdbc.queryForObject(
+                "SELECT count(*) FROM fbr_submission_jobs WHERE initial_intent_id = ?", Integer.class, intentId);
+    }
+
+    @Test
+    @DisplayName("Phase 1: a sale made while reporting was paused is stored with reporting_enabled=false, never queued")
+    void pausedSaleIsRecordedButNeverQueued() {
+        final StoreOwner owner = createStore();
+        updateStoreTaxProfile(owner.storeId(), "REGISTERED", "1234567890123");
+
+        final UploadedIntent uploaded = uploadSaleWithIntent(owner, "INV-P1-001",
+                ",\"taxpayer_identity\":\"1234567-8\",\"environment\":\"SANDBOX\",\"reporting_enabled\":0");
+        assertAccepted(uploaded.response(), 2);
+
+        assertThat(jdbc.queryForObject("SELECT reporting_enabled FROM fbr_reporting_intents WHERE id = ?",
+                Boolean.class, uploaded.intentId())).isFalse();
+        final Map<String, Object> doc = jdbc.queryForMap(
+                "SELECT eligibility, state FROM fbr_documents WHERE intent_id = ?", uploaded.intentId());
+        assertThat(doc.get("eligibility")).isEqualTo(FbrEligibility.REPORTING_OFF.name());
+        assertThat(doc.get("state")).isEqualTo(FbrDocumentState.REPORTING_OFF.name());
+        assertThat(jobsFor(uploaded.intentId())).isZero();
+    }
+
+    @Test
+    @DisplayName("Phase 1: a sale with reporting_enabled=true on an FBR-registered store gets exactly one job")
+    void reportedSaleIsQueuedOnce() {
+        final StoreOwner owner = createStore();
+        updateStoreTaxProfile(owner.storeId(), "REGISTERED", "1234567890123");
+
+        final UploadedIntent uploaded = uploadSaleWithIntent(owner, "INV-P1-002",
+                ",\"taxpayer_identity\":\"1234567-8\",\"environment\":\"PRODUCTION\",\"reporting_enabled\":1");
+        assertAccepted(uploaded.response(), 2);
+
+        final Map<String, Object> doc = jdbc.queryForMap(
+                "SELECT state, environment FROM fbr_documents WHERE intent_id = ?", uploaded.intentId());
+        assertThat(doc.get("state")).isEqualTo(FbrDocumentState.READY.name());
+        assertThat(doc.get("environment")).isEqualTo("PRODUCTION");
+        assertThat(jobsFor(uploaded.intentId())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Phase 1: sales-tax REGISTERED alone is not FBR registration; a device claim of reporting is ignored")
+    void salesTaxRegisteredButNotActivatedIsNotReported() {
+        final StoreOwner owner = createStore();
+        jdbc.update("UPDATE stores SET sales_tax_registration_status = 'REGISTERED', strn = '1234567890123', "
+                + "fbr_registered = false, fbr_reporting_enabled = false WHERE id = ?", owner.storeId());
+
+        final UploadedIntent uploaded = uploadSaleWithIntent(owner, "INV-P1-003",
+                ",\"taxpayer_identity\":\"1234567-8\",\"environment\":\"SANDBOX\",\"reporting_enabled\":1");
+        assertAccepted(uploaded.response(), 2);
+
+        assertThat(jdbc.queryForObject("SELECT state FROM fbr_documents WHERE intent_id = ?", String.class,
+                uploaded.intentId())).isEqualTo(FbrDocumentState.NOT_REGISTERED.name());
+        assertThat(jobsFor(uploaded.intentId())).isZero();
+    }
+
+    @Test
+    @DisplayName("Phase 1: a store without NTN uploads its records with no taxpayer identity")
+    void storeWithoutNtnUploadsWithoutTaxpayerIdentity() {
+        final StoreOwner owner = createStore();
+        jdbc.update("UPDATE stores SET ntn = NULL WHERE id = ?", owner.storeId());
+
+        final UploadedIntent uploaded = uploadSaleWithIntent(owner, "INV-P1-004",
+                ",\"taxpayer_identity\":null,\"reporting_enabled\":0");
+        assertAccepted(uploaded.response(), 2);
+
+        final Map<String, Object> intent = jdbc.queryForMap(
+                "SELECT taxpayer_identity, reporting_enabled FROM fbr_reporting_intents WHERE id = ?",
+                uploaded.intentId());
+        assertThat(intent.get("taxpayer_identity")).isNull();
+        assertThat(intent.get("reporting_enabled")).isEqualTo(false);
+        assertThat(jobsFor(uploaded.intentId())).isZero();
+    }
+
+    @Test
+    @DisplayName("Phase 1: reporting is on but the store NTN is missing -> NEEDS_ATTENTION, no job")
+    void reportingWithoutTaxpayerIdentityNeedsAttention() {
+        final StoreOwner owner = createStore();
+        updateStoreTaxProfile(owner.storeId(), "REGISTERED", "1234567890123");
+
+        final UploadedIntent uploaded = uploadSaleWithIntent(owner, "INV-P1-005", ",\"reporting_enabled\":true");
+        assertAccepted(uploaded.response(), 2);
+
+        final Map<String, Object> doc = jdbc.queryForMap(
+                "SELECT state FROM fbr_documents WHERE intent_id = ?", uploaded.intentId());
+        assertThat(doc.get("state")).isEqualTo(FbrDocumentState.NEEDS_ATTENTION.name());
+        assertThat(jobsFor(uploaded.intentId())).isZero();
+    }
+
+    @Test
+    @DisplayName("Phase 1: an unknown FBR environment is rejected")
+    void unknownEnvironmentIsRejected() {
+        final StoreOwner owner = createStore();
+        updateStoreTaxProfile(owner.storeId(), "REGISTERED", "1234567890123");
+
+        final UploadedIntent uploaded = uploadSaleWithIntent(owner, "INV-P1-006",
+                ",\"taxpayer_identity\":\"1234567-8\",\"environment\":\"STAGING\",\"reporting_enabled\":1");
+
+        assertThat(uploaded.response().getStatusCode()).isEqualTo(HttpStatus.OK);
+        final List<String> rejected = JsonPath.read(uploaded.response().getBody(), "$.rejected[*].reason");
         assertThat(rejected).isNotEmpty();
     }
 

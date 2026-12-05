@@ -523,16 +523,21 @@ export class SaleRepository {
     const store = await tx.getOptional<{
       id: string;
       name?: string;
-      ntn?: string;
+      ntn?: string | null;
       strn?: string | null;
       sales_tax_registration_status?: string | null;
       taxpayer_category?: string | null;
       seller_province_code?: string | null;
       currency_code?: string;
       address?: string | null;
+      timezone?: string | null;
+      fbr_registered?: number | null;
+      fbr_reporting_enabled?: number | null;
+      fbr_environment?: string | null;
     }>(
       `SELECT id, name, ntn, strn, sales_tax_registration_status, taxpayer_category,
-              seller_province_code, currency_code, address
+              seller_province_code, currency_code, address, timezone,
+              fbr_registered, fbr_reporting_enabled, fbr_environment
        FROM stores WHERE id = ?`,
       [context.storeId],
     );
@@ -561,19 +566,24 @@ export class SaleRepository {
       );
     }
 
-    const isStoreRegistered =
-      store?.sales_tax_registration_status === "REGISTERED";
+    const gate = fiscalReportingGate(store);
+    const sellerProvince = store?.seller_province_code ?? "PB";
+    const fiscal = await loadProductFiscalDetails(
+      tx,
+      lines.map((line) => line.product.id),
+    );
+    const discounts = allocateDiscount(lines, totals.discount);
 
     const sourceSnapshot = {
       invoiceNumber,
-      invoiceDate: now.slice(0, 10),
+      invoiceDate: localInvoiceDate(now, store?.timezone),
       soldAt: now,
       currency: store?.currency_code ?? DEFAULT_CURRENCY,
       seller: {
-        name: store?.name ?? "Store",
-        ntn: store?.ntn ?? "0000000-0",
+        name: store?.name ?? null,
+        ntn: store?.ntn || null,
         strn: store?.strn ?? null,
-        province: store?.seller_province_code ?? "PB",
+        province: sellerProvince,
         address: store?.address ?? null,
       },
       buyer: {
@@ -582,20 +592,40 @@ export class SaleRepository {
         strn: fullCustomer?.strn ?? null,
         registrationType:
           fullCustomer?.sales_tax_registration_status ?? "UNREGISTERED",
-        province: fullCustomer?.province_code ?? "PB",
+        // A walk-in buyer is at the counter, i.e. in the store's own province.
+        province: fullCustomer?.province_code ?? sellerProvince,
         address: fullCustomer?.address ?? null,
       },
-      items: lines.map((line) => ({
-        productId: line.product.id,
-        productName: line.product.name,
-        sku: line.product.sku,
-        pctCode: line.product.pctCode ?? null,
-        quantity: line.quantity,
-        unitPrice: line.unitPrice,
-        taxRate: line.taxRate,
-        taxableAmount: line.taxable,
-        lineTotal: line.lineTotal,
-      })),
+      items: lines.map((line, index) => {
+        const details = fiscal.get(line.product.id);
+        const taxClassification =
+          details?.tax_classification ?? "STANDARD_RATED";
+        return {
+          productId: line.product.id,
+          productName: line.product.name,
+          sku: line.product.sku,
+          pctCode: line.product.pctCode ?? null,
+          quantity: line.quantity,
+          uom: line.product.unitName || null,
+          uoM: details?.fbr_uom_description || null,
+          unitPrice: line.unitPrice,
+          taxRate: line.taxRate,
+          salesTaxRate: line.taxRate,
+          taxableAmount: line.taxable,
+          salesTaxAmount: line.tax,
+          furtherTaxAmount: "0.00",
+          extraTaxAmount: "0.00",
+          discountAmount: discounts[index],
+          taxClassification,
+          sroScheduleNo: details?.sro_schedule_no || null,
+          // Printed retail price only matters for 3rd Schedule goods, taxed on that price.
+          retailPrice:
+            taxClassification === "THIRD_SCHEDULE" && details?.retail_price
+              ? multiplyMoney(details.retail_price, line.quantity)
+              : null,
+          lineTotal: line.lineTotal,
+        };
+      }),
       totals: {
         subtotal: totals.subtotal,
         discount: totals.discount,
@@ -613,21 +643,15 @@ export class SaleRepository {
     const postingConfig = {
       storeRegistrationStatus:
         store?.sales_tax_registration_status ?? "UNREGISTERED",
+      fbrRegistered: gate.registered,
       strn: store?.strn ?? null,
-      sellerProvince: store?.seller_province_code ?? "PB",
+      sellerProvince,
       taxpayerCategory: store?.taxpayer_category ?? "INDIVIDUAL",
       taxPricingMode: "TAX_INCLUSIVE",
-      environment: "SANDBOX",
-      reportingEnabled: isStoreRegistered,
+      environment: gate.environment,
+      reportingEnabled: gate.reportingEnabled,
     };
     const postingConfigJson = JSON.stringify(postingConfig);
-
-    const eligibilityProposal = isStoreRegistered
-      ? "REPORTABLE"
-      : "NOT_REGISTERED";
-    const eligibilityReason = isStoreRegistered
-      ? "Store is registered for sales tax"
-      : "Store is not registered for sales tax (UNREGISTERED)";
 
     const intentId = globalThis.crypto.randomUUID();
     const businessOperationId = globalThis.crypto.randomUUID();
@@ -639,8 +663,8 @@ export class SaleRepository {
          source_snapshot_json, source_hash, snapshot_schema_version,
          posting_config_json, posting_config_version, posting_dispatch_generation,
          eligibility_proposal, eligibility_reason, environment, taxpayer_identity,
-         created_at
-       ) VALUES (?, ?, 'SALE', ?, NULL, NULL, ?, ?, ?, ?, ?, 1, ?, 1, 1, ?, ?, 'SANDBOX', ?, ?)`,
+         created_at, reporting_enabled
+       ) VALUES (?, ?, 'SALE', ?, NULL, NULL, ?, ?, ?, ?, ?, ${FISCAL_SNAPSHOT_SCHEMA_VERSION}, ?, 1, 1, ?, ?, ?, ?, ?, ?)`,
       [
         intentId,
         context.storeId,
@@ -651,13 +675,154 @@ export class SaleRepository {
         sourceSnapshotJson,
         sourceHash,
         postingConfigJson,
-        eligibilityProposal,
-        eligibilityReason,
-        store?.ntn ?? "0000000-0",
+        gate.eligibilityProposal,
+        gate.eligibilityReason,
+        gate.environment,
+        store?.ntn || null,
         now,
+        gate.reportingEnabled ? 1 : 0,
       ],
     );
   }
+}
+
+/** Version 2 adds per-line tax amount, FBR unit, discount share and tax treatment. */
+const FISCAL_SNAPSHOT_SCHEMA_VERSION = 2;
+
+const PAKISTAN_TIMEZONE = "Asia/Karachi";
+
+export interface FiscalReportingGate {
+  readonly registered: boolean;
+  readonly reportingEnabled: boolean;
+  readonly environment: "SANDBOX" | "PRODUCTION";
+  readonly eligibilityProposal: "REPORTABLE" | "REPORTING_OFF" | "NOT_REGISTERED";
+  readonly eligibilityReason: string;
+}
+
+/**
+ * Whether this sale is reported to FBR, frozen at checkout: the store must be registered with FBR
+ * (activation completed) and the owner must not have paused live reporting. Every completed sale
+ * still gets a reporting record; only those with reportingEnabled are ever sent.
+ */
+export function fiscalReportingGate(
+  store: {
+    fbr_registered?: number | null;
+    fbr_reporting_enabled?: number | null;
+    fbr_environment?: string | null;
+  } | null,
+): FiscalReportingGate {
+  const registered = Number(store?.fbr_registered ?? 0) === 1;
+  const reportingEnabled =
+    registered && Number(store?.fbr_reporting_enabled ?? 0) === 1;
+  const environment =
+    store?.fbr_environment === "PRODUCTION" ? "PRODUCTION" : "SANDBOX";
+  if (!registered) {
+    return {
+      registered,
+      reportingEnabled,
+      environment,
+      eligibilityProposal: "NOT_REGISTERED",
+      eligibilityReason: "Store is not registered with FBR",
+    };
+  }
+  if (!reportingEnabled) {
+    return {
+      registered,
+      reportingEnabled,
+      environment,
+      eligibilityProposal: "REPORTING_OFF",
+      eligibilityReason: "FBR reporting was paused when this sale was made",
+    };
+  }
+  return {
+    registered,
+    reportingEnabled,
+    environment,
+    eligibilityProposal: "REPORTABLE",
+    eligibilityReason: "Store is registered with FBR and reporting is on",
+  };
+}
+
+/** Invoice date (YYYY-MM-DD) of a UTC instant in the store's timezone, Pakistan by default. */
+export function localInvoiceDate(
+  isoInstant: string,
+  timezone?: string | null,
+): string {
+  const instant = new Date(isoInstant);
+  const format = (timeZone: string) =>
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(instant);
+  try {
+    return format(timezone || PAKISTAN_TIMEZONE);
+  } catch {
+    return format(PAKISTAN_TIMEZONE);
+  }
+}
+
+/**
+ * Splits the invoice-level discount across lines in proportion to their taxable value, so FBR
+ * line values add up to the invoice. Rounding remainder goes to the last line.
+ */
+export function allocateDiscount(
+  lines: readonly { readonly taxable: string }[],
+  discount: string,
+): string[] {
+  const total = toScaled(discount, 2);
+  if (lines.length === 0) {
+    return [];
+  }
+  const bases = lines.map((line) => toScaled(line.taxable, 2));
+  const baseSum = bases.reduce((sum, base) => sum + base, 0n);
+  if (total <= 0n || baseSum <= 0n) {
+    return lines.map(() => "0.00");
+  }
+  let allocated = 0n;
+  return bases.map((base, index) => {
+    const share =
+      index === bases.length - 1 ? total - allocated : (total * base) / baseSum;
+    allocated += share;
+    return fromScaled(share, 2);
+  });
+}
+
+function multiplyMoney(price: string, quantity: string): string {
+  return fromScaled(
+    (toScaled(price, 2) * toScaled(quantity, 2) + 50n) / 100n,
+    2,
+  );
+}
+
+interface ProductFiscalDetails {
+  readonly id: string;
+  readonly tax_classification: string | null;
+  readonly retail_price: string | null;
+  readonly sro_schedule_no: string | null;
+  readonly fbr_uom_description: string | null;
+  [key: string]: string | null;
+}
+
+async function loadProductFiscalDetails(
+  tx: DatabaseExecutor,
+  productIds: readonly string[],
+): Promise<Map<string, ProductFiscalDetails>> {
+  const ids = [...new Set(productIds)];
+  if (ids.length === 0) {
+    return new Map();
+  }
+  const rows =
+    (await tx.getAll<ProductFiscalDetails>(
+      `SELECT p.id, p.tax_classification, p.retail_price, p.sro_schedule_no,
+              u.fbr_uom_description
+       FROM products p
+       LEFT JOIN units_of_measures u ON u.id = p.units_of_measure_id
+       WHERE p.id IN (${ids.map(() => "?").join(", ")})`,
+      ids,
+    )) ?? [];
+  return new Map(rows.map((row) => [row.id, row]));
 }
 
 async function computeSha256Hex(content: string): Promise<string> {

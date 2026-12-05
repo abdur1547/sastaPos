@@ -90,6 +90,20 @@ public class Store {
     @Column(nullable = false)
     private Boolean fbrRegistered = false;
 
+    /**
+     * Read-only mirror of {@code store_fbr_settings.reporting_enabled} (whether new sales are sent
+     * to FBR). Kept here because stores sync to every device, so checkout can snapshot it offline.
+     * Only {@code StoreFbrSettingsService} writes it.
+     */
+    @ColumnDefault("false")
+    @Column(nullable = false)
+    private Boolean fbrReportingEnabled = false;
+
+    /** Read-only mirror of {@code store_fbr_settings.environment} (SANDBOX or PRODUCTION). */
+    @ColumnDefault("'SANDBOX'")
+    @Column(nullable = false, length = 50)
+    private String fbrEnvironment = "SANDBOX";
+
     @OneToMany(mappedBy = "store")
     private Set<User> users = new HashSet<>();
 

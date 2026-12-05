@@ -105,6 +105,63 @@ class FbrMapperTest {
     }
 
     @Test
+    @DisplayName("Phase 1: maps a checkout snapshot (v2) with tax amount, FBR unit, discount and treatment")
+    void testRequestMapperCheckoutSnapshotV2() {
+        final FbrDocument doc = new FbrDocument();
+        doc.setId(UUID.randomUUID());
+        doc.setSourceKind(FbrSourceKind.SALE);
+        doc.setTaxpayerIdentity("1234567-8");
+        doc.setEnvironment("PRODUCTION");
+        // Shape written by the desktop checkout (sale.repository.ts, snapshot schema 2).
+        doc.setSourceSnapshotJson("""
+                {
+                    "invoiceNumber": "INV-123",
+                    "soldAt": "2026-10-13T20:30:00.000Z",
+                    "seller": {"name": "Al-Madina Traders", "ntn": "1234567-8", "province": "SD", "address": "Saddar, Karachi"},
+                    "buyer": {"name": "Walk-in Customer", "registrationType": "UNREGISTERED", "province": "SD"},
+                    "items": [{
+                        "productName": "Cooking Oil 1L", "pctCode": "15171090", "quantity": "2.00",
+                        "uom": "pcs", "uoM": "Liter", "salesTaxRate": "0.1750",
+                        "taxableAmount": "200.00", "salesTaxAmount": "35.00", "discountAmount": "10.00",
+                        "furtherTaxAmount": "0.00", "extraTaxAmount": "0.00",
+                        "taxClassification": "THIRD_SCHEDULE", "sroScheduleNo": "THIRD SCHEDULE",
+                        "retailPrice": "250.00", "lineTotal": "235.00"
+                    }]
+                }
+                """);
+
+        final FbrDiV112Request req = requestMapper.mapToWireFormat(doc).requestObject();
+
+        // 01:30 on 14 Oct in Karachi is 20:30 on 13 Oct UTC: FBR must see the local date.
+        assertThat(req.invoiceDate()).isEqualTo("2026-10-14");
+        assertThat(req.sellerNTNCNIC()).isEqualTo("12345678");
+        assertThat(req.sellerProvince()).isEqualTo("Sindh");
+        assertThat(req.buyerProvince()).isEqualTo("Sindh");
+
+        final FbrDiV112Item item = req.items().get(0);
+        assertThat(item.hsCode()).isEqualTo("1517.10.90");
+        assertThat(item.uoM()).isEqualTo("Liter");
+        assertThat(item.rate()).isEqualTo("17.5%");
+        assertThat(item.valueSalesExcludingST()).isEqualByComparingTo("200.00");
+        assertThat(item.salesTaxApplicable()).isEqualByComparingTo("35.00");
+        assertThat(item.discount()).isEqualByComparingTo("10.00");
+        assertThat(item.fixedNotifiedValueOrRetailPrice()).isEqualByComparingTo("250.00");
+        assertThat(item.sroScheduleNo()).isEqualTo("THIRD SCHEDULE");
+        assertThat(item.totalValues()).isEqualByComparingTo("235.00");
+    }
+
+    @Test
+    @DisplayName("Phase 1: invoice dates use Pakistan time for UTC and offset timestamps")
+    void testPakistanInvoiceDate() {
+        assertThat(FbrRequestMapper.pakistanDate("2026-10-13T20:30:00Z")).isEqualTo("2026-10-14");
+        assertThat(FbrRequestMapper.pakistanDate("2026-10-13T18:59:59Z")).isEqualTo("2026-10-13");
+        assertThat(FbrRequestMapper.pakistanDate("2026-10-14T01:30:00+05:00")).isEqualTo("2026-10-14");
+        // A local timestamp without an offset is already in store time.
+        assertThat(FbrRequestMapper.pakistanDate("2026-10-13T23:30:00")).isEqualTo("2026-10-13");
+        assertThat(FbrRequestMapper.pakistanDate(null)).isNull();
+    }
+
+    @Test
     @DisplayName("Maps sale return/void to Debit Note wire invoiceType")
     void testRequestMapperReturnMapsToDebitNote() {
         final FbrDocument orig = new FbrDocument();

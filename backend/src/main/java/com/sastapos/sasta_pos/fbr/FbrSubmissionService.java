@@ -58,6 +58,17 @@ public class FbrSubmissionService {
             return Optional.empty();
         }
 
+        // Gate check: the reporting_enabled flag saved with the sale at checkout is the only switch.
+        // Pausing later does not hold back sales made while reporting was on.
+        final String reportingBlock = reportingBlockReason(document);
+        if (reportingBlock != null) {
+            log.info("Not dispatching document {}: {}. Pausing job {}", document.getId(), reportingBlock, jobId);
+            job.setStatus(FbrJobStatus.PAUSED);
+            job.setBlockedReason(reportingBlock);
+            jobRepository.save(job);
+            return Optional.empty();
+        }
+
         // Determine destination target URL
         final boolean isSandbox = "SANDBOX".equalsIgnoreCase(document.getEnvironment());
         final String path = isSandbox
@@ -208,5 +219,13 @@ public class FbrSubmissionService {
                 documentId, mappedResponse.outcome(), mappedResponse.fbrInvoiceId());
     }
 
-}
+    /** Why a document must never be sent, or {@code null} when it may be sent. */
+    private static String reportingBlockReason(final FbrDocument document) {
+        final FbrReportingIntent intent = document.getIntent();
+        if (intent == null || !Boolean.TRUE.equals(intent.getReportingEnabled())) {
+            return "Sale was recorded while FBR reporting was off; it is never sent to FBR";
+        }
+        return null;
+    }
 
+}

@@ -88,7 +88,7 @@ public class FbrDocument {
     @Column(nullable = false, length = 50)
     private String environment = "SANDBOX";
 
-    @Column(nullable = false)
+    @Column
     private String taxpayerIdentity;
 
     @Enumerated(EnumType.STRING)

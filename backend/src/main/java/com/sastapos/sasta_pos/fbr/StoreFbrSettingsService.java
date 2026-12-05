@@ -7,6 +7,8 @@ import com.sastapos.sasta_pos.store.RowStatus;
 import com.sastapos.sasta_pos.store.Store;
 import com.sastapos.sasta_pos.store.StoreRepository;
 import com.sastapos.sasta_pos.user.User;
+import com.sastapos.sasta_pos.user.UserRole;
+import com.sastapos.sasta_pos.util.BadRequestException;
 import com.sastapos.sasta_pos.util.ConflictException;
 import com.sastapos.sasta_pos.util.ForbiddenException;
 import com.sastapos.sasta_pos.util.NotFoundException;
@@ -30,7 +32,6 @@ public class StoreFbrSettingsService {
     private final CustomerRepository customerRepository;
     private final ProductRepository productRepository;
     private final FbrCredentialVault credentialVault;
-    private final FbrSubmissionJobRepository jobRepository;
 
     @Transactional
     public StoreFbrSettings getOrCreateSettings(final UUID storeId) {
@@ -55,9 +56,7 @@ public class StoreFbrSettingsService {
 
     @Transactional
     public StoreFbrSettingsDTO updateSettings(final User user, final UpdateStoreFbrSettingsRequest request) {
-        if (user.getStore() == null) {
-            throw new ForbiddenException("Authenticated user has no associated store");
-        }
+        requireOwner(user);
         final UUID storeId = user.getStore().getId();
         final StoreFbrSettings settings = getOrCreateSettings(storeId);
 
@@ -67,20 +66,13 @@ public class StoreFbrSettingsService {
                     + request.expectedVersion() + ", Current: " + settings.getConfigVersion());
         }
 
-        // Check reporting toggle disable transition
+        // Pause/resume only changes what new sales snapshot at checkout; sales already recorded keep
+        // their own reporting_enabled flag, so queued jobs are left alone.
         if (request.reportingEnabled() != null) {
             if (Boolean.TRUE.equals(settings.getReportingEnabled()) && Boolean.FALSE.equals(request.reportingEnabled())) {
-                log.info("Store {} disabled FBR reporting. Advancing dispatch generation and pausing pending jobs.", storeId);
+                log.info("Store {} paused FBR reporting for new sales", storeId);
                 settings.setDispatchGeneration(settings.getDispatchGeneration() + 1);
                 settings.setLastDisableConfigVersion(settings.getConfigVersion());
-
-                // Pause pending outbox jobs
-                final List<FbrSubmissionJob> pendingJobs = jobRepository.findByStoreIdAndStatus(storeId, FbrJobStatus.PENDING);
-                for (final FbrSubmissionJob job : pendingJobs) {
-                    job.setStatus(FbrJobStatus.PAUSED);
-                    job.setBlockedReason("Reporting disabled by store owner (dispatch generation " + settings.getDispatchGeneration() + ")");
-                    jobRepository.save(job);
-                }
             }
             settings.setReportingEnabled(request.reportingEnabled());
         }
@@ -90,7 +82,7 @@ public class StoreFbrSettingsService {
         }
 
         if (request.environment() != null && !request.environment().isBlank()) {
-            settings.setEnvironment(request.environment().trim().toUpperCase());
+            settings.setEnvironment(normalizeEnvironment(request.environment()));
         }
 
         if (request.businessActivity() != null) {
@@ -140,22 +132,23 @@ public class StoreFbrSettingsService {
         settings.setUpdatedAt(OffsetDateTime.now());
 
         final StoreFbrSettings saved = settingsRepository.save(settings);
+        mirrorOntoStore(saved);
         return StoreFbrSettingsDTO.from(saved);
     }
 
     @Transactional
     public FbrCredentialBindingDTO bindCredential(final User user, final BindFbrCredentialRequest request) {
-        if (user.getStore() == null) {
-            throw new ForbiddenException("Authenticated user has no associated store");
-        }
-        final Store store = user.getStore();
+        requireOwner(user);
+        final Store store = storeRepository.findById(user.getStore().getId())
+                .orElseThrow(() -> new NotFoundException("Store not found: " + user.getStore().getId()));
         final UUID storeId = store.getId();
         final String env = (request.environment() != null && !request.environment().isBlank())
-                ? request.environment().trim().toUpperCase()
+                ? normalizeEnvironment(request.environment())
                 : "SANDBOX";
-        final String taxpayer = (store.getNtn() != null && !store.getNtn().isBlank())
-                ? store.getNtn()
-                : "1000000-0";
+        if (store.getNtn() == null || store.getNtn().isBlank()) {
+            throw new BadRequestException("Store NTN/CNIC is required before binding an FBR credential");
+        }
+        final String taxpayer = store.getNtn();
         final OffsetDateTime expiresAt = request.expiresAt() != null
                 ? request.expiresAt()
                 : OffsetDateTime.now().plusYears(1);
@@ -168,7 +161,7 @@ public class StoreFbrSettingsService {
         if (!env.equalsIgnoreCase(settings.getEnvironment())) {
             settings.setEnvironment(env);
             settings.setUpdatedAt(OffsetDateTime.now());
-            settingsRepository.save(settings);
+            mirrorOntoStore(settingsRepository.save(settings));
         }
 
         return FbrCredentialBindingDTO.from(binding);
@@ -223,13 +216,8 @@ public class StoreFbrSettingsService {
         // 4. Buyer Capture
         final boolean buyerCaptureReady = true;
 
-        // 5. Credential Binding in Vault
+        // 5. Credential Binding in Vault (read-only: the owner binds a real token explicitly)
         final String env = settings != null ? settings.getEnvironment() : "SANDBOX";
-        if ("SANDBOX".equalsIgnoreCase(env) && !credentialVault.hasActiveCredential(storeId, "SANDBOX")) {
-            final String taxpayer = (store.getNtn() != null && !store.getNtn().isBlank()) ? store.getNtn() : "1000000-0";
-            credentialVault.bindCredential(storeId, taxpayer, "SANDBOX", "mock-sandbox-bearer-token", OffsetDateTime.now().plusYears(1));
-            log.info("Auto-provisioned default SANDBOX credential binding for store {}", storeId);
-        }
 
         final boolean credentialBound = credentialVault.hasActiveCredential(storeId, env);
         if (!credentialBound) {
@@ -248,6 +236,38 @@ public class StoreFbrSettingsService {
                 overallReady,
                 actionableItems
         );
+    }
+
+    private static void requireOwner(final User user) {
+        if (user.getStore() == null) {
+            throw new ForbiddenException("Authenticated user has no associated store");
+        }
+        if (user.getRole() != UserRole.OWNER && user.getRole() != UserRole.GLOBAL_ADMIN) {
+            throw new ForbiddenException("Only the store OWNER may change FBR settings or credentials");
+        }
+    }
+
+    private static String normalizeEnvironment(final String raw) {
+        final String env = raw.trim().toUpperCase();
+        if (!"SANDBOX".equals(env) && !"PRODUCTION".equals(env)) {
+            throw new BadRequestException("environment must be SANDBOX or PRODUCTION");
+        }
+        return env;
+    }
+
+    /**
+     * Copies the live-reporting switch and environment onto the store row, which syncs to every
+     * device so offline checkout can snapshot them. store_fbr_settings remains the source of truth.
+     */
+    private void mirrorOntoStore(final StoreFbrSettings settings) {
+        final Store store = settings.getStore();
+        final boolean reporting = Boolean.TRUE.equals(settings.getReportingEnabled());
+        if (!Boolean.valueOf(reporting).equals(store.getFbrReportingEnabled())
+                || !settings.getEnvironment().equals(store.getFbrEnvironment())) {
+            store.setFbrReportingEnabled(reporting);
+            store.setFbrEnvironment(settings.getEnvironment());
+            storeRepository.save(store);
+        }
     }
 
 }

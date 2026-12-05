@@ -21,6 +21,8 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class FbrRequestMapper {
 
+    private static final java.time.ZoneId PAKISTAN = java.time.ZoneId.of("Asia/Karachi");
+
     private final ObjectMapper objectMapper;
 
     private static final Map<String, String> PROVINCE_MAP = Map.of(
@@ -79,13 +81,10 @@ public class FbrRequestMapper {
             if (root.has("invoiceDate") && !root.get("invoiceDate").isNull()) {
                 invoiceDate = root.get("invoiceDate").asText();
             } else if (root.has("soldAt") && !root.get("soldAt").isNull()) {
-                final String soldAt = root.get("soldAt").asText();
-                if (soldAt.length() >= 10) {
-                    invoiceDate = soldAt.substring(0, 10);
-                }
+                invoiceDate = pakistanDate(root.get("soldAt").asText());
             }
             if (invoiceDate == null || invoiceDate.isBlank()) {
-                invoiceDate = java.time.LocalDate.now().toString();
+                invoiceDate = java.time.LocalDate.now(PAKISTAN).toString();
             }
 
             // 3. Seller Details
@@ -310,12 +309,26 @@ public class FbrRequestMapper {
     }
 
     private String formatPercent(final BigDecimal rate) {
-        // e.g. 0.1800 -> 18% or 18.0000 -> 18%
-        if (rate.compareTo(BigDecimal.ONE) <= 0 && rate.compareTo(BigDecimal.ZERO) > 0) {
-            final BigDecimal pct = rate.multiply(new BigDecimal("100")).setScale(0, RoundingMode.HALF_UP);
-            return pct + "%";
+        // Fractions (0.1800 -> 18%, 0.1750 -> 17.5%) or percentages (18.0000 -> 18%).
+        final BigDecimal pct = rate.compareTo(BigDecimal.ONE) <= 0 && rate.compareTo(BigDecimal.ZERO) > 0
+                ? rate.multiply(new BigDecimal("100"))
+                : rate;
+        return pct.setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() + "%";
+    }
+
+    /**
+     * Invoice date of a sale timestamp in Pakistan time: a sale at 01:00 PKT is dated that day,
+     * not the previous UTC day. Timestamps without an offset are already local.
+     */
+    static String pakistanDate(final String soldAt) {
+        if (soldAt == null || soldAt.isBlank()) {
+            return null;
         }
-        return rate.setScale(0, RoundingMode.HALF_UP) + "%";
+        try {
+            return java.time.OffsetDateTime.parse(soldAt).atZoneSameInstant(PAKISTAN).toLocalDate().toString();
+        } catch (final java.time.format.DateTimeParseException e) {
+            return soldAt.length() >= 10 ? soldAt.substring(0, 10) : null;
+        }
     }
 
     private BigDecimal getDecimal(final JsonNode node, final String fieldName, final BigDecimal defaultValue) {

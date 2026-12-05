@@ -43,7 +43,7 @@ export class SaleDetailRepository {
          LEFT JOIN users u ON u.id = s.user_id
          LEFT JOIN users vb ON vb.id = s.voided_by
          LEFT JOIN fbr_documents fd ON fd.sale_id = s.id AND fd.source_kind = 'SALE'
-         LEFT JOIN fbr_reporting_intents fi ON fi.sale_id = s.id AND fi.source_kind = 'SALE'
+         LEFT JOIN fbr_reporting_intents fi ON fi.sale_id = s.id AND fi.source_kind = 'SALE' AND fi.reporting_enabled = 1
          WHERE s.id = ? AND s.store_id = ?`,
         [id, storeId],
       ),

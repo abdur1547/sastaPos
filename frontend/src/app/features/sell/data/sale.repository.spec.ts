@@ -9,7 +9,12 @@ import { StoreRepository } from "../../store/store.repository";
 import { SaleRequest } from "../models/sale.model";
 import { SellProduct } from "../models/sell.model";
 import { SaleConflictError } from "../sell.errors";
-import { SaleRepository } from "./sale.repository";
+import {
+  SaleRepository,
+  allocateDiscount,
+  fiscalReportingGate,
+  localInvoiceDate,
+} from "./sale.repository";
 import { SellCatalogRepository } from "./sell-catalog.repository";
 
 jest.mock("../../../core/powersync/powersync.service", () => ({
@@ -324,42 +329,57 @@ describe("SaleRepository invoice allocation", () => {
     );
   });
 
-  describe("Phase 5: Local Fiscal Snapshot & Reporting Intent", () => {
-    it("writes an immutable fbr_reporting_intent in the same transaction on completing a sale", async () => {
+  describe("FBR reporting record (fbr_reporting_intents)", () => {
+    const registeredStore = {
+      id: context.storeId,
+      name: "Al-Madina Traders",
+      ntn: "1234567-8",
+      strn: "1234567890123",
+      sales_tax_registration_status: "REGISTERED",
+      taxpayer_category: "INDIVIDUAL",
+      seller_province_code: "SD",
+      currency_code: "PKR",
+      address: "Shop 7, Saddar, Karachi",
+      timezone: "Asia/Karachi",
+      fbr_registered: 1,
+      fbr_reporting_enabled: 1,
+      fbr_environment: "PRODUCTION",
+    };
+    const taxedProduct: SellProduct = {
+      ...product,
+      id: "product-taxed",
+      name: "Cooking Oil 1L",
+      pctCode: "1517.10.90",
+      taxRate: 0.18,
+    };
+    const taxedRequest: SaleRequest = {
+      ...request,
+      saleItems: [
+        { productId: taxedProduct.id, quantity: "2.00", itemTotal: "200.00" },
+      ],
+      discount: "10.00",
+      payments: [{ ...request.payments[0], amount: "226.00" }],
+      totalPrice: "226.00",
+      totalPaidPrice: "226.00",
+    };
+
+    function storeReturns(store: Record<string, unknown> | null) {
       getOptional.mockImplementation(async (sql: string) => {
         if (sql.includes("FROM stores")) {
-          return {
-            id: context.storeId,
-            name: "Al-Madina Wholesale",
-            ntn: "1234567-8",
-            strn: "1234567890123",
-            sales_tax_registration_status: "REGISTERED",
-            taxpayer_category: "COMPANY",
-            seller_province_code: "PB",
-            currency_code: "PKR",
-            address: "Plot 42 Wholesale Market, Lahore",
-          };
+          return store;
         }
         if (sql.includes("FROM pos_info")) {
           return { pos_id: "POS-TERMINAL-01" };
         }
         return null;
       });
+    }
 
-      await repository.submit(request, context);
-
-      const intentCall = execute.mock.calls.find((call) =>
-        call[0].includes("INSERT INTO fbr_reporting_intents"),
+    function intentWrite() {
+      const call = execute.mock.calls.find(([sql]) =>
+        sql.includes("INSERT INTO fbr_reporting_intents"),
       );
-      expect(intentCall).toBeDefined();
-
-      const [sql, params] = intentCall;
-      expect(sql).toContain("source_kind");
-      expect(sql).toContain("source_snapshot_json");
-      expect(sql).toContain("source_hash");
-      expect(sql).toContain("posting_config_json");
-
-      // Verify parameters
+      expect(call).toBeDefined();
       const [
         intentId,
         storeId,
@@ -370,83 +390,201 @@ describe("SaleRepository invoice allocation", () => {
         snapshotJson,
         hash,
         postingConfigJson,
-        eligibility, // skip reason
-        ,
+        eligibilityProposal,
+        eligibilityReason,
+        environment,
         taxpayerIdentity,
-      ] = params;
+        createdAt,
+        reportingEnabled,
+      ] = call![1];
+      return {
+        sql: call![0] as string,
+        intentId,
+        storeId,
+        saleId,
+        terminalId,
+        actorId,
+        businessOperationId,
+        snapshot: JSON.parse(snapshotJson),
+        hash,
+        postingConfig: JSON.parse(postingConfigJson),
+        eligibilityProposal,
+        eligibilityReason,
+        environment,
+        taxpayerIdentity,
+        createdAt,
+        reportingEnabled,
+      };
+    }
 
-      expect(intentId).toBeDefined();
-      expect(storeId).toBe(context.storeId);
-      expect(saleId).toBeDefined();
-      expect(terminalId).toBe("POS-TERMINAL-01");
-      expect(actorId).toBe(context.userId);
-      expect(businessOperationId).toBeDefined();
-      expect(eligibility).toBe("REPORTABLE");
-      expect(taxpayerIdentity).toBe("1234567-8");
-      expect(hash).toMatch(/^[a-f0-9]{64}$/);
+    function sellTaxedProduct() {
+      TestBed.inject(SellCatalogRepository).findProductsByIds = jest
+        .fn()
+        .mockResolvedValue([taxedProduct]);
+      (transaction.getAll as jest.Mock).mockResolvedValue([
+        {
+          id: taxedProduct.id,
+          tax_classification: "STANDARD_RATED",
+          retail_price: null,
+          sro_schedule_no: null,
+          fbr_uom_description: "Liter",
+        },
+      ]);
+    }
 
-      // Verify posting config snapshot
-      const parsedConfig = JSON.parse(postingConfigJson);
-      expect(parsedConfig).toMatchObject({
-        storeRegistrationStatus: "REGISTERED",
-        strn: "1234567890123",
-        sellerProvince: "PB",
-        taxpayerCategory: "COMPANY",
-        environment: "SANDBOX",
+    it("snapshots reporting ON and the store's environment when registered and not paused", async () => {
+      storeReturns(registeredStore);
+
+      await repository.submit(request, context);
+
+      const intent = intentWrite();
+      expect(intent.sql).toContain("reporting_enabled");
+      expect(intent.storeId).toBe(context.storeId);
+      expect(intent.terminalId).toBe("POS-TERMINAL-01");
+      expect(intent.actorId).toBe(context.userId);
+      expect(intent.hash).toMatch(/^[a-f0-9]{64}$/);
+      expect(intent.reportingEnabled).toBe(1);
+      expect(intent.eligibilityProposal).toBe("REPORTABLE");
+      expect(intent.environment).toBe("PRODUCTION");
+      expect(intent.taxpayerIdentity).toBe("1234567-8");
+      expect(intent.postingConfig).toMatchObject({
+        fbrRegistered: true,
         reportingEnabled: true,
+        environment: "PRODUCTION",
+        sellerProvince: "SD",
       });
-
-      // Verify source snapshot contents
-      const parsedSnapshot = JSON.parse(snapshotJson);
-      expect(parsedSnapshot).toMatchObject({
+      expect(intent.snapshot).toMatchObject({
         invoiceNumber: "INV-123",
-        currency: "PKR",
-        seller: {
-          name: "Al-Madina Wholesale",
-          ntn: "1234567-8",
-          strn: "1234567890123",
-          province: "PB",
-        },
-        buyer: {
-          name: "Walk-in Customer",
-          registrationType: "UNREGISTERED",
-          province: "PB",
-        },
-        totals: {
-          total: "100.00",
-          paid: "100.00",
-        },
+        seller: { name: "Al-Madina Traders", ntn: "1234567-8", province: "SD" },
+        totals: { total: "100.00", paid: "100.00" },
       });
-      expect(parsedSnapshot.items).toHaveLength(1);
     });
 
-    it("proposes NOT_REGISTERED eligibility when store is not registered for sales tax", async () => {
-      getOptional.mockImplementation(async (sql: string) => {
-        if (sql.includes("FROM stores")) {
-          return {
-            id: context.storeId,
-            name: "Small Retailer",
-            ntn: "7654321-0",
-            strn: null,
-            sales_tax_registration_status: "UNREGISTERED",
-            seller_province_code: "SD",
-          };
-        }
-        return null;
+    it("still writes the record but snapshots reporting OFF while the owner has paused reporting", async () => {
+      storeReturns({ ...registeredStore, fbr_reporting_enabled: 0 });
+
+      await repository.submit(request, context);
+
+      const intent = intentWrite();
+      expect(intent.reportingEnabled).toBe(0);
+      expect(intent.eligibilityProposal).toBe("REPORTING_OFF");
+      expect(intent.postingConfig.reportingEnabled).toBe(false);
+      // Registration is permanent: pausing does not unregister the store.
+      expect(intent.postingConfig.fbrRegistered).toBe(true);
+    });
+
+    it("snapshots reporting OFF for a store not registered with FBR, even if sales-tax REGISTERED", async () => {
+      storeReturns({
+        ...registeredStore,
+        fbr_registered: 0,
+        fbr_reporting_enabled: 1,
       });
 
       await repository.submit(request, context);
 
-      const intentCall = execute.mock.calls.find((call) =>
-        call[0].includes("INSERT INTO fbr_reporting_intents"),
-      );
-      expect(intentCall).toBeDefined();
-      const params = intentCall[1];
-      const eligibility = params[9]; // index of eligibility_proposal
-      expect(eligibility).toBe("NOT_REGISTERED");
+      const intent = intentWrite();
+      expect(intent.reportingEnabled).toBe(0);
+      expect(intent.eligibilityProposal).toBe("NOT_REGISTERED");
     });
 
-    it("does not write fbr_reporting_intent when saving a draft", async () => {
+    it("never invents a taxpayer identity for a store without an NTN", async () => {
+      storeReturns({
+        id: context.storeId,
+        name: "Corner Shop",
+        ntn: null,
+        seller_province_code: "KP",
+        fbr_registered: 0,
+      });
+
+      await repository.submit(request, context);
+
+      const intent = intentWrite();
+      expect(intent.taxpayerIdentity).toBeNull();
+      expect(intent.snapshot.seller.ntn).toBeNull();
+      expect(intent.environment).toBe("SANDBOX");
+      expect(intent.reportingEnabled).toBe(0);
+    });
+
+    it("writes per-line sales tax, FBR unit, discount share and tax treatment for FBR", async () => {
+      storeReturns(registeredStore);
+      sellTaxedProduct();
+
+      await repository.submit(taxedRequest, context);
+
+      const { snapshot } = intentWrite();
+      expect(snapshot.items).toEqual([
+        expect.objectContaining({
+          productName: "Cooking Oil 1L",
+          pctCode: "1517.10.90",
+          quantity: "2.00",
+          uoM: "Liter",
+          salesTaxRate: "0.1800",
+          taxableAmount: "200.00",
+          salesTaxAmount: "36.00",
+          discountAmount: "10.00",
+          furtherTaxAmount: "0.00",
+          extraTaxAmount: "0.00",
+          taxClassification: "STANDARD_RATED",
+          retailPrice: null,
+        }),
+      ]);
+      expect(transaction.getAll).toHaveBeenCalledWith(
+        expect.stringContaining("fbr_uom_description"),
+        [taxedProduct.id],
+      );
+    });
+
+    it("sends the printed retail price only for 3rd Schedule goods", async () => {
+      storeReturns(registeredStore);
+      sellTaxedProduct();
+      (transaction.getAll as jest.Mock).mockResolvedValue([
+        {
+          id: taxedProduct.id,
+          tax_classification: "THIRD_SCHEDULE",
+          retail_price: "125.00",
+          sro_schedule_no: "THIRD SCHEDULE",
+          fbr_uom_description: "Liter",
+        },
+      ]);
+
+      await repository.submit(taxedRequest, context);
+
+      const [item] = intentWrite().snapshot.items;
+      expect(item.retailPrice).toBe("250.00");
+      expect(item.sroScheduleNo).toBe("THIRD SCHEDULE");
+    });
+
+    it("defaults a walk-in buyer to the store's province", async () => {
+      storeReturns(registeredStore);
+
+      await repository.submit(request, context);
+
+      expect(intentWrite().snapshot.buyer).toMatchObject({
+        name: "Walk-in Customer",
+        registrationType: "UNREGISTERED",
+        province: "SD",
+      });
+    });
+
+    it("dates an after-midnight sale by Pakistan time, not UTC", async () => {
+      storeReturns(registeredStore);
+      // 01:30 on 14 Oct in Karachi is still 13 Oct in UTC.
+      jest
+        .useFakeTimers()
+        .setSystemTime(new Date("2026-10-14T01:30:00+05:00"));
+      try {
+        await repository.submit(request, context);
+      } finally {
+        jest.useRealTimers();
+      }
+
+      const intent = intentWrite();
+      expect(intent.createdAt).toBe("2026-10-13T20:30:00.000Z");
+      expect(intent.snapshot.invoiceDate).toBe("2026-10-14");
+    });
+
+    it("does not write a reporting record when saving a draft", async () => {
+      storeReturns(registeredStore);
       await repository.submit(
         {
           ...request,
@@ -457,10 +595,55 @@ describe("SaleRepository invoice allocation", () => {
         context,
       );
 
-      const intentCall = execute.mock.calls.find((call) =>
-        call[0].includes("INSERT INTO fbr_reporting_intents"),
+      const intentCall = execute.mock.calls.find(([sql]) =>
+        sql.includes("INSERT INTO fbr_reporting_intents"),
       );
       expect(intentCall).toBeUndefined();
     });
+  });
+});
+
+describe("FBR reporting helpers", () => {
+  it.each([
+    [null, "NOT_REGISTERED", false],
+    [{ fbr_registered: 0, fbr_reporting_enabled: 1 }, "NOT_REGISTERED", false],
+    [{ fbr_registered: 1, fbr_reporting_enabled: 0 }, "REPORTING_OFF", false],
+    [{ fbr_registered: 1, fbr_reporting_enabled: 1 }, "REPORTABLE", true],
+  ] as const)(
+    "fiscalReportingGate(%j) proposes %s",
+    (store, proposal, reporting) => {
+      const gate = fiscalReportingGate(store);
+      expect(gate.eligibilityProposal).toBe(proposal);
+      expect(gate.reportingEnabled).toBe(reporting);
+    },
+  );
+
+  it("only targets PRODUCTION when the store says so", () => {
+    expect(fiscalReportingGate({ fbr_environment: "PRODUCTION" }).environment).toBe(
+      "PRODUCTION",
+    );
+    expect(fiscalReportingGate({ fbr_environment: "bogus" }).environment).toBe(
+      "SANDBOX",
+    );
+  });
+
+  it("splits the invoice discount by line value and keeps the exact total", () => {
+    const shares = allocateDiscount(
+      [{ taxable: "100.00" }, { taxable: "50.00" }, { taxable: "50.00" }],
+      "10.01",
+    );
+    expect(shares).toEqual(["5.00", "2.50", "2.51"]);
+    expect(allocateDiscount([{ taxable: "100.00" }], "0.00")).toEqual(["0.00"]);
+    expect(allocateDiscount([], "5.00")).toEqual([]);
+  });
+
+  it("dates by the store timezone and falls back to Pakistan for an unknown zone", () => {
+    expect(localInvoiceDate("2026-10-13T20:30:00.000Z", "Asia/Karachi")).toBe(
+      "2026-10-14",
+    );
+    expect(localInvoiceDate("2026-10-13T20:30:00.000Z", "Not/AZone")).toBe(
+      "2026-10-14",
+    );
+    expect(localInvoiceDate("2026-10-13T20:30:00.000Z", null)).toBe("2026-10-14");
   });
 });

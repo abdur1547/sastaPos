@@ -8,6 +8,7 @@ import com.sastapos.sasta_pos.bulk.BulkValidationException;
 import com.sastapos.sasta_pos.bulk.BulkWriter;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -35,8 +36,9 @@ public class FbrReportingIntentBulkService extends AbstractBulkEntityService {
             BulkColumn.integer("posting_dispatch_generation").defaultTo(1),
             BulkColumn.text("eligibility_proposal").defaultTo("REPORTABLE"),
             BulkColumn.text("eligibility_reason"),
-            BulkColumn.text("environment").defaultTo("SANDBOX"),
-            BulkColumn.text("taxpayer_identity").required(),
+            BulkColumn.text("environment").defaultTo("SANDBOX").oneOf(Set.of("SANDBOX", "PRODUCTION")),
+            BulkColumn.text("taxpayer_identity"),
+            BulkColumn.bool("reporting_enabled").defaultTo(false),
             BulkColumn.timestamp("created_at").defaultToNow());
 
     private final FbrDocumentService fbrDocumentService;

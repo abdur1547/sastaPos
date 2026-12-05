@@ -184,6 +184,7 @@ class FbrVerificationChecklistDrillTests extends StoreApiTestBase {
         store.setStrn("1234567890123");
         store.setAddress("Shop 42, Wholesale Market, Lahore");
         store.setSellerProvinceCode("PB");
+        store.setFbrReportingEnabled(true);
         storeRepository.save(store);
 
         final User owner = userRepository.findAll().stream()
@@ -237,6 +238,7 @@ class FbrVerificationChecklistDrillTests extends StoreApiTestBase {
                 """.formatted(sale.getInvoiceNumber(), store.getNtn()));
         intent.setSourceHash("hash-" + UUID.randomUUID());
         intent.setPostingConfigJson("{\"reportingEnabled\":true}");
+        intent.setReportingEnabled(true);
         intent.setTaxpayerIdentity(store.getNtn());
         intent.setEligibilityProposal("REPORTABLE");
         final FbrReportingIntent savedIntent = intentRepository.save(intent);
@@ -500,9 +502,9 @@ class FbrVerificationChecklistDrillTests extends StoreApiTestBase {
         assertThat(disabled.reportingEnabled()).isFalse();
         assertThat(disabled.dispatchGeneration()).isGreaterThan(genBefore);
 
-        // Pending job was paused
-        final FbrSubmissionJob pausedJob = jobRepository.findByStoreIdAndStatus(fixture.store().getId(), FbrJobStatus.PAUSED).get(0);
-        assertThat(pausedJob.getBlockedReason()).contains("Reporting disabled by store owner");
+        // A sale already recorded with reporting ON keeps its job: only its saved flag decides.
+        assertThat(jobRepository.findByStoreIdAndStatus(fixture.store().getId(), FbrJobStatus.PAUSED)).isEmpty();
+        assertThat(jobRepository.findByStoreIdAndStatus(fixture.store().getId(), FbrJobStatus.PENDING)).hasSize(1);
 
         // 5. Readiness checklist evaluation
         // Add an active product with PCT code
@@ -572,6 +574,86 @@ class FbrVerificationChecklistDrillTests extends StoreApiTestBase {
         assertThat(credRes.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(credRes.getBody()).contains("\"environment\":\"SANDBOX\"");
         assertThat(credRes.getBody()).contains("\"active\":true");
+    }
+
+    // =========================================================================
+    // 7. PHASE 1: PAUSE/RESUME MIRROR, OWNER-ONLY, NO INVENTED CREDENTIALS
+    // =========================================================================
+
+    @Test
+    @DisplayName("Phase 1: pausing/resuming and switching environment is mirrored onto stores for devices")
+    void reportingSwitchAndEnvironmentAreMirroredOntoStore() {
+        final TestFixture fixture = createFixture();
+        final UUID storeId = fixture.store().getId();
+        final StoreFbrSettings initial = settingsService.getOrCreateSettings(storeId);
+
+        final StoreFbrSettingsDTO on = settingsService.updateSettings(fixture.owner(),
+                new UpdateStoreFbrSettingsRequest(initial.getConfigVersion(), true, null,
+                        "production", null, null, null, null, null, null, null, null));
+        Store store = storeRepository.findById(storeId).orElseThrow();
+        assertThat(store.getFbrReportingEnabled()).isTrue();
+        assertThat(store.getFbrEnvironment()).isEqualTo("PRODUCTION");
+
+        settingsService.updateSettings(fixture.owner(),
+                new UpdateStoreFbrSettingsRequest(on.configVersion(), false, null,
+                        null, null, null, null, null, null, null, null, null));
+        store = storeRepository.findById(storeId).orElseThrow();
+        assertThat(store.getFbrReportingEnabled()).isFalse();
+        assertThat(store.getFbrEnvironment()).isEqualTo("PRODUCTION");
+    }
+
+    @Test
+    @DisplayName("Phase 1: an unknown environment is rejected with 400")
+    void unknownEnvironmentIsRejected() {
+        final TestFixture fixture = createFixture();
+        final ResponseEntity<String> res = patchJson("/api/store/fbr-settings",
+                "{\"environment\": \"STAGING\"}", fixture.token());
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    @DisplayName("Phase 1: a cashier cannot pause/resume reporting or bind FBR credentials")
+    void cashierCannotChangeFbrSettingsOrCredentials() {
+        final TestFixture fixture = createFixture();
+        final String cashierToken = signupCashierAttachedToStore(fixture.store().getId());
+
+        final ResponseEntity<String> patch = patchJson("/api/store/fbr-settings",
+                "{\"reportingEnabled\": false}", cashierToken);
+        assertThat(patch.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+
+        final ResponseEntity<String> cred = postJson("/api/store/fbr-credentials",
+                "{\"bearerToken\": \"stolen\", \"environment\": \"SANDBOX\"}", cashierToken);
+        assertThat(cred.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+
+        // Reading settings stays open to staff.
+        assertThat(getJson("/api/store/fbr-settings", cashierToken).getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
+    @DisplayName("Phase 1: readiness never auto-binds a fake sandbox credential")
+    void readinessDoesNotInventCredential() {
+        final StoreOwner so = createStore();
+
+        final FbrReadinessDTO readiness = settingsService.getReadiness(so.storeId());
+
+        assertThat(readiness.credentialBound()).isFalse();
+        assertThat(credentialVault.hasActiveCredential(so.storeId(), "SANDBOX")).isFalse();
+        assertThat(readiness.actionableItems()).anyMatch(item -> item.contains("credential"));
+    }
+
+    @Test
+    @DisplayName("Phase 1: binding a credential requires the store NTN (no placeholder taxpayer)")
+    void bindingCredentialRequiresStoreNtn() {
+        final TestFixture fixture = createFixture();
+        final Store store = storeRepository.findById(fixture.store().getId()).orElseThrow();
+        store.setNtn(null);
+        storeRepository.save(store);
+
+        final ResponseEntity<String> res = postJson("/api/store/fbr-credentials",
+                "{\"bearerToken\": \"real-token\", \"environment\": \"SANDBOX\"}", fixture.token());
+
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(res.getBody()).contains("NTN");
     }
 
 }
