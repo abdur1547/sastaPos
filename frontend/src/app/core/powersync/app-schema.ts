@@ -9,6 +9,8 @@ const stores = new Table({
   taxpayer_category: column.text,
   seller_province_code: column.text,
   is_withholding_agent: column.integer,
+  /** 1 once the store completed FBR activation; pausing reporting keeps it 1. */
+  fbr_registered: column.integer,
   address: column.text,
   currency_code: column.text,
   timezone: column.text,

@@ -35,6 +35,8 @@ public class StoreDTO {
 
     private Boolean isWithholdingAgent;
 
+    private Boolean fbrRegistered;
+
     private StoreSettingsDTO storeSettings;
 
 }

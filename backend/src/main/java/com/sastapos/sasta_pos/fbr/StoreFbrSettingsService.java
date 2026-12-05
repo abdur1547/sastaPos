@@ -103,6 +103,15 @@ public class StoreFbrSettingsService {
 
         if (request.onboardingStatus() != null && !request.onboardingStatus().isBlank()) {
             settings.setOnboardingStatus(request.onboardingStatus().trim().toUpperCase());
+            // Completing activation registers the store with FBR for good; later reporting
+            // toggles pause/resume submissions but never unregister it.
+            if ("ACTIVATED".equals(settings.getOnboardingStatus())) {
+                final Store store = settings.getStore();
+                if (!Boolean.TRUE.equals(store.getFbrRegistered())) {
+                    store.setFbrRegistered(true);
+                    storeRepository.save(store);
+                }
+            }
         }
 
         if (request.onboardingStep() != null && request.onboardingStep() > 0) {

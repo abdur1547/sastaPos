@@ -103,6 +103,28 @@ class CreateProductApiTests extends ProductApiTestBase {
     }
 
     @Test
+    void shouldRequireTaxCategoryForFbrRegisteredStore() {
+        final StoreOwner owner = createStore();
+        markFbrRegistered(owner.storeId());
+        final UnitsOfMeasure unit = seedUnit(true);
+        final TaxCategory gst = seedTaxCategory(18.0);
+
+        final ResponseEntity<String> missing = postJson(PRODUCTS_URL, productJson(productName(), null, null,
+                uniquePct(), "1.00", "0", unit.getId(), null), owner.token());
+        assertThat(missing.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(missing.getBody()).contains("taxCategoryIds");
+
+        final ResponseEntity<String> empty = postJson(PRODUCTS_URL, productJson(productName(), null, null,
+                uniquePct(), "1.00", "0", unit.getId(), "[]"), owner.token());
+        assertThat(empty.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+        final ResponseEntity<String> withTax = postJson(PRODUCTS_URL, productJson(productName(), null, null,
+                uniquePct(), "1.00", "0", unit.getId(), "[\"%s\"]".formatted(gst.getId())), owner.token());
+        assertThat(withTax.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat(productRepository.count()).isEqualTo(1);
+    }
+
+    @Test
     void shouldNotRecordStockMovementWhenStockQuantityIsZero() {
         final StoreOwner owner = createStore();
         final UnitsOfMeasure unit = seedUnit(true);

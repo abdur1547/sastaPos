@@ -94,6 +94,12 @@ public abstract class ProductApiTestBase extends StoreApiTestBase {
 
     // ---------- Request builders ----------
 
+    protected void markFbrRegistered(final UUID storeId) {
+        final var store = storeRepository.findById(storeId).orElseThrow();
+        store.setFbrRegistered(true);
+        storeRepository.save(store);
+    }
+
     protected static String uniqueSku() {
         return "SKU-" + UUID.randomUUID();
     }

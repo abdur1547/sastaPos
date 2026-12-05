@@ -229,6 +229,7 @@ public class StoreService {
         dto.setTaxpayerCategory(store.getTaxpayerCategory());
         dto.setSellerProvinceCode(store.getSellerProvinceCode());
         dto.setIsWithholdingAgent(store.getIsWithholdingAgent());
+        dto.setFbrRegistered(store.getFbrRegistered());
         dto.setStoreSettings(mapSettingsToDTO(store.getStoreSettings()));
         return dto;
     }

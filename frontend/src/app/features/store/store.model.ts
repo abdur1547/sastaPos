@@ -36,6 +36,8 @@ export interface Store {
   readonly salesTaxRegistrationStatus?: string | null;
   readonly strn?: string | null;
   readonly sellerProvinceCode?: string | null;
+  /** True once the store completed FBR activation, even while reporting is paused. */
+  readonly fbrRegistered?: boolean;
   readonly storeSettings?: StoreSettings;
   readonly storeSettingsId?: string;
   readonly dateCreated?: string;

@@ -21,6 +21,7 @@ import { ProductFormComponent } from "../../components/product-form/product-form
 import { Product } from "../../product.model";
 import { ProductLookupService } from "../../product-lookup.service";
 import { ProductService } from "../../product.service";
+import { FbrRegistrationService } from "../../../store/fbr-registration.service";
 
 type LoadState =
   | { readonly status: "loading" }
@@ -41,6 +42,7 @@ export class ProductEditorPage {
   private readonly snackBar = inject(MatSnackBar);
   private readonly products = inject(ProductService);
   private readonly lookup = inject(ProductLookupService);
+  protected readonly fbrRegistered = inject(FbrRegistrationService).registered;
 
   protected readonly unitsOfMeasure = toSignal(
     this.lookup.watchUnitsOfMeasure(),

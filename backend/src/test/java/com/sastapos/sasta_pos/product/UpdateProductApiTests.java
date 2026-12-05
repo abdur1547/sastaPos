@@ -107,6 +107,25 @@ class UpdateProductApiTests extends ProductApiTestBase {
     }
 
     @Test
+    void shouldNotAllowClearingTaxCategoriesForFbrRegisteredStore() {
+        final StoreOwner owner = createStore();
+        final UnitsOfMeasure unit = seedUnit(true);
+        final TaxCategory a = seedTaxCategory(1.0);
+        final UUID id = createProduct(owner.token(), productJson("n", null, null, uniquePct(), "1", null,
+                unit.getId(), "[\"%s\"]".formatted(a.getId())));
+        markFbrRegistered(owner.storeId());
+
+        final ResponseEntity<String> cleared = patch(owner, id, "{\"taxCategoryIds\": []}");
+        assertThat(cleared.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+        // Updates that leave tax categories untouched are still allowed.
+        final ResponseEntity<String> renamed = patch(owner, id, "{\"name\": \"renamed\"}");
+        assertThat(renamed.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat((List<String>) JsonPath.read(renamed.getBody(), "$.taxCategoryIds"))
+                .containsExactly(a.getId().toString());
+    }
+
+    @Test
     void shouldDeactivateAndReactivateProduct() {
         final StoreOwner owner = createStore();
         final UUID id = createProduct(owner.token(), seedUnit(true).getId());

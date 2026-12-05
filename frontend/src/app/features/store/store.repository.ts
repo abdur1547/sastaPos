@@ -41,6 +41,7 @@ export class StoreRepository {
       currencyCode: row.currency_code,
       timezone: row.timezone,
       status: row.status,
+      fbrRegistered: row.fbr_registered === 1,
       storeSettingsId: row.store_settings_id,
       dateCreated: row.date_created,
       lastUpdated: row.last_updated,

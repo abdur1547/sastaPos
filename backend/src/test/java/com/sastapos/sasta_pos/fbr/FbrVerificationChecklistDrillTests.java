@@ -409,6 +409,31 @@ class FbrVerificationChecklistDrillTests extends StoreApiTestBase {
     // =========================================================================
 
     @Test
+    @DisplayName("Activation registers the store with FBR; pausing reporting keeps it registered")
+    void activationMarksStoreFbrRegisteredPermanently() {
+        final TestFixture fixture = createFixture();
+        final UUID storeId = fixture.store().getId();
+        assertThat(storeRepository.findById(storeId).orElseThrow().getFbrRegistered()).isFalse();
+
+        // An in-progress wizard does not register the store yet.
+        final StoreFbrSettings initial = settingsService.getOrCreateSettings(storeId);
+        final StoreFbrSettingsDTO inProgress = settingsService.updateSettings(fixture.owner(),
+                new UpdateStoreFbrSettingsRequest(initial.getConfigVersion(), null, "REGISTERED",
+                        null, null, null, "IN_PROGRESS", 2, null, null, null, null));
+        assertThat(storeRepository.findById(storeId).orElseThrow().getFbrRegistered()).isFalse();
+
+        final StoreFbrSettingsDTO activated = settingsService.updateSettings(fixture.owner(),
+                new UpdateStoreFbrSettingsRequest(inProgress.configVersion(), true, null,
+                        null, null, null, "ACTIVATED", null, null, null, null, null));
+        assertThat(storeRepository.findById(storeId).orElseThrow().getFbrRegistered()).isTrue();
+
+        settingsService.updateSettings(fixture.owner(),
+                new UpdateStoreFbrSettingsRequest(activated.configVersion(), false, null,
+                        null, null, null, null, null, null, null, null, null));
+        assertThat(storeRepository.findById(storeId).orElseThrow().getFbrRegistered()).isTrue();
+    }
+
+    @Test
     @DisplayName("UC 14a: Resumable OWNER onboarding wizard persists steps, optimistic locking, and readiness evaluation")
     void testResumableOwnerOnboardingFlow() {
         final TestFixture fixture = createFixture();

@@ -174,6 +174,7 @@ public class ProductService {
         product.setFedRate(fedRate);
         product.setFedCalculationType(fedCalculationType);
         product.setUnitsOfMeasure(unit);
+        requireTaxCategoriesIfFbrRegistered(storeId, request.getTaxCategoryIds());
         product.setTaxCategories(resolveTaxCategories(request.getTaxCategoryIds()));
         product.setStore(storeRepository.getReferenceById(storeId));
         productRepository.saveAndFlush(product);
@@ -279,6 +280,7 @@ public class ProductService {
             product.setFedCalculationType(request.getFedCalculationType());
         }
         if (request.getTaxCategoryIds() != null) {
+            requireTaxCategoriesIfFbrRegistered(storeId, request.getTaxCategoryIds());
             product.setTaxCategories(resolveTaxCategories(request.getTaxCategoryIds()));
         }
         if (request.getStatus() != null) {
@@ -438,6 +440,19 @@ public class ProductService {
             throw new BadRequestException("Unit of measure is not active");
         }
         return unit;
+    }
+
+    /** FBR-registered stores must classify every product with at least one tax category. */
+    private void requireTaxCategoriesIfFbrRegistered(final UUID storeId, final Set<UUID> ids) {
+        if (ids != null && !ids.isEmpty()) {
+            return;
+        }
+        final boolean registered = storeRepository.findById(storeId)
+                .map(store -> Boolean.TRUE.equals(store.getFbrRegistered()))
+                .orElse(false);
+        if (registered) {
+            throw new BadRequestException("taxCategoryIds is required for FBR-registered stores");
+        }
     }
 
     private Set<TaxCategory> resolveTaxCategories(final Set<UUID> ids) {

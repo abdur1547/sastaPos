@@ -135,6 +135,24 @@ describe("ProductFormComponent scanner", () => {
     expect(form().controls["barcode"].value).toBe("001");
   });
 
+  it("requires tax categories only for FBR-registered stores", async () => {
+    await render();
+    const taxes = form().controls["taxCategoryIds"];
+    expect(taxes.valid).toBe(true);
+
+    fixture.componentRef.setInput("requireTaxes", true);
+    await render();
+    expect(taxes.hasError("required")).toBe(true);
+
+    taxes.setValue(["36a10d1c-eeb3-48e8-8c44-0ce74be0c969"]);
+    expect(taxes.valid).toBe(true);
+
+    fixture.componentRef.setInput("requireTaxes", false);
+    taxes.setValue([]);
+    await render();
+    expect(taxes.valid).toBe(true);
+  });
+
   it("does not overwrite a disabled control", async () => {
     await render();
     barcodeInput().focus();

@@ -37,6 +37,7 @@ import {
 } from "../../../reports/domain/sales-report-utils";
 import { SalesReportRepository } from "../../../reports/data/sales-report.repository";
 import { SalesReportApiService } from "../../../reports/services/sales-report-api.service";
+import { FbrRegistrationService } from "../../../store/fbr-registration.service";
 
 interface ReportState {
   readonly data: SalesReportData;
@@ -72,6 +73,8 @@ export class SaleRegisterPage {
   private readonly repository = inject(SalesReportRepository);
   private readonly apiService = inject(SalesReportApiService);
   private readonly fileExport = inject(FileExportService);
+  /** Tax collected is an FBR concept, shown only to FBR-registered stores. */
+  protected readonly fbrRegistered = inject(FbrRegistrationService).registered;
 
   protected readonly isOnline = this.onlineService.online;
   protected readonly filters = signal<SalesReportFilters>(

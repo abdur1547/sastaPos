@@ -72,6 +72,8 @@ export class ProductFormComponent implements OnInit, OnDestroy {
   readonly unitsOfMeasure = input<readonly UnitOfMeasureOption[]>([]);
   readonly taxCategories = input<readonly TaxCategoryOption[]>([]);
   readonly showTaxes = input(true);
+  /** FBR-registered stores must pick at least one tax category; otherwise it is optional. */
+  readonly requireTaxes = input(false);
   readonly saving = input(false);
   readonly errorMessage = input("");
 
@@ -116,6 +118,15 @@ export class ProductFormComponent implements OnInit, OnDestroy {
   });
 
   constructor() {
+    effect(() => {
+      const taxes = this.form.controls.taxCategoryIds;
+      if (this.requireTaxes() && this.showTaxes()) {
+        taxes.setValidators(Validators.required);
+      } else {
+        taxes.clearValidators();
+      }
+      taxes.updateValueAndValidity();
+    });
     effect(() => {
       if (this.barcodeFocused() && !this.saving()) {
         this.activateBarcodeConsumer();
@@ -272,7 +283,9 @@ export class ProductFormComponent implements OnInit, OnDestroy {
     }
 
     if (errors["required"]) {
-      return "This field is required.";
+      return control === this.form.controls.taxCategoryIds
+        ? "Select at least one tax category (required for FBR-registered stores)."
+        : "This field is required.";
     }
     if (errors["maxlength"]) {
       return `Must be at most ${errors["maxlength"].requiredLength} characters.`;

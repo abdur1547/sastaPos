@@ -7,9 +7,11 @@ import { AuthenticatedUser } from "./core/auth/auth.model";
 import { OnboardingProgressService } from "./core/onboarding/onboarding-progress.service";
 import { UpdaterService } from "./core/updater/updater.service";
 import { environment } from "../environments/environment";
+import { FbrRegistrationService } from "./features/store/fbr-registration.service";
 
 describe("AppComponent", () => {
   const logout = jest.fn();
+  const fbrRegistered = signal(true);
   const user = signal<AuthenticatedUser>({
     id: "cashier",
     name: "Cashier",
@@ -21,6 +23,7 @@ describe("AppComponent", () => {
 
   beforeEach(async () => {
     logout.mockReset().mockResolvedValue(undefined);
+    fbrRegistered.set(true);
     localStorage.clear();
     user.set({
       id: "cashier",
@@ -34,6 +37,10 @@ describe("AppComponent", () => {
       imports: [AppComponent],
       providers: [
         provideRouter([]),
+        {
+          provide: FbrRegistrationService,
+          useValue: { registered: fbrRegistered },
+        },
         {
           provide: AuthService,
           useValue: {
@@ -125,6 +132,18 @@ describe("AppComponent", () => {
     expect(
       storeCategory.querySelector('a[href="/users"]')?.textContent,
     ).toContain("Staff");
+  });
+
+  it("shows FBR Tax & Reports only to FBR-registered stores", () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector("#category-reports")).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain("FBR Tax & Reports");
+
+    fbrRegistered.set(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector("#category-reports")).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain("FBR Tax & Reports");
   });
 
   it("has categories closed by default and toggles them on header click", () => {

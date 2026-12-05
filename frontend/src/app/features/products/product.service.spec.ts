@@ -1,6 +1,7 @@
 import { TestBed } from "@angular/core/testing";
 
 import { AuthService } from "../../core/auth/auth.service";
+import { FbrRegistrationService } from "../store/fbr-registration.service";
 import { ProductRepository } from "./product.repository";
 import { ProductService } from "./product.service";
 
@@ -22,15 +23,21 @@ describe("ProductService", () => {
     watch: jest.fn(),
   };
   let storeId: string | null;
+  let fbrRegistered: boolean;
   let service: ProductService;
 
   beforeEach(() => {
     jest.resetAllMocks();
     storeId = STORE_ID;
+    fbrRegistered = false;
     TestBed.configureTestingModule({
       providers: [
         { provide: AuthService, useValue: { user: () => ({ storeId }) } },
         { provide: ProductRepository, useValue: repository },
+        {
+          provide: FbrRegistrationService,
+          useValue: { registered: () => fbrRegistered },
+        },
       ],
     });
     service = TestBed.inject(ProductService);
@@ -63,6 +70,40 @@ describe("ProductService", () => {
     expect(product.id).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
     );
+  });
+
+  it("keeps tax categories optional for stores not registered with FBR", async () => {
+    repository.create.mockImplementation(async (product) => product);
+
+    await service.create({
+      name: "Tea",
+      pctCode: "PCT-1",
+      unitPrice: "12",
+      unitsOfMeasureId: UNIT_ID,
+    });
+
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ taxCategoryIds: [] }),
+    );
+  });
+
+  it("requires a tax category for FBR-registered stores", async () => {
+    fbrRegistered = true;
+
+    await expect(
+      service.create({
+        name: "Tea",
+        pctCode: "PCT-1",
+        unitPrice: "12",
+        unitsOfMeasureId: UNIT_ID,
+        taxCategoryIds: [],
+      }),
+    ).rejects.toThrow("required for FBR-registered stores");
+    expect(() =>
+      service.update(UNIT_ID, { taxCategoryIds: [] }),
+    ).toThrow("required for FBR-registered stores");
+    expect(repository.create).not.toHaveBeenCalled();
+    expect(repository.update).not.toHaveBeenCalled();
   });
 
   it("rejects decimal values outside the backend precision and scale", async () => {

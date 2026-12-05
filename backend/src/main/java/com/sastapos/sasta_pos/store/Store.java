@@ -24,6 +24,7 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.UuidGenerator;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
@@ -79,6 +80,15 @@ public class Store {
 
     @Column(nullable = false)
     private Boolean isWithholdingAgent = false;
+
+    /**
+     * True once the store has completed FBR activation. Permanent: pausing live reporting to FBR
+     * does not unregister the store.
+     */
+    // DB default lets `ddl-auto: update` (dev profile, Flyway off) add the column to existing rows.
+    @ColumnDefault("false")
+    @Column(nullable = false)
+    private Boolean fbrRegistered = false;
 
     @OneToMany(mappedBy = "store")
     private Set<User> users = new HashSet<>();

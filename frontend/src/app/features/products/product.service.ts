@@ -2,6 +2,7 @@ import { Injectable, inject } from "@angular/core";
 import { Observable } from "rxjs";
 
 import { AuthService } from "../../core/auth/auth.service";
+import { FbrRegistrationService } from "../store/fbr-registration.service";
 import { CreateProductInput, UpdateProductInput } from "./product-input.model";
 import { ProductValidationError } from "./product.errors";
 import { ProductRepository, ProductChanges } from "./product.repository";
@@ -20,6 +21,7 @@ const ROW_STATUSES = new Set<ProductStatus>(["ACTIVE", "INACTIVE"]);
 export class ProductService {
   private readonly auth = inject(AuthService);
   private readonly repository = inject(ProductRepository);
+  private readonly fbrRegistration = inject(FbrRegistrationService);
 
   list(search = ""): Promise<readonly Product[]> {
     return this.repository.list(this.requireStoreId(), normalizeSearch(search));
@@ -64,7 +66,9 @@ export class ProductService {
           : normalizeDecimal(input.stockQuantity, "stockQuantity"),
       status: "ACTIVE",
       unitsOfMeasureId: requireUuid(input.unitsOfMeasureId, "unitsOfMeasureId"),
-      taxCategoryIds: normalizeTaxCategoryIds(input.taxCategoryIds ?? []),
+      taxCategoryIds: this.requireTaxCategoriesIfFbrRegistered(
+        normalizeTaxCategoryIds(input.taxCategoryIds ?? []),
+      ),
       storeId,
       dateCreated: now,
       lastUpdated: now,
@@ -119,7 +123,9 @@ export class ProductService {
     }
     if (input.taxCategoryIds !== undefined) {
       Object.assign(changes, {
-        taxCategoryIds: normalizeTaxCategoryIds(input.taxCategoryIds),
+        taxCategoryIds: this.requireTaxCategoriesIfFbrRegistered(
+          normalizeTaxCategoryIds(input.taxCategoryIds),
+        ),
       });
     }
     if (Object.keys(changes).length === 0) {
@@ -133,6 +139,18 @@ export class ProductService {
 
   delete(id: string): Promise<void> {
     return this.repository.delete(requireUuid(id, "id"), this.requireStoreId());
+  }
+
+  /** FBR-registered stores must classify every product with at least one tax category. */
+  private requireTaxCategoriesIfFbrRegistered(
+    ids: readonly string[],
+  ): readonly string[] {
+    if (ids.length === 0 && this.fbrRegistration.registered()) {
+      throw new ProductValidationError(
+        "Select at least one tax category. It is required for FBR-registered stores.",
+      );
+    }
+    return ids;
   }
 
   private requireStoreId(): string {

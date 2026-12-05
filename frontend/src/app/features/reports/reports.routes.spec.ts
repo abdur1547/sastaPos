@@ -12,16 +12,27 @@ import { TaxReportsApiService } from "./services/tax-reports-api.service";
 import { InventoryService } from "../inventory/inventory.service";
 import { InventoryApiService } from "../inventory/services/inventory-api.service";
 import { EMPTY_INVENTORY_SUMMARY } from "../inventory/models/inventory.model";
+import { FbrRegistrationService } from "../store/fbr-registration.service";
 
 jest.mock("../../core/powersync/powersync.service", () => ({
   PowerSyncService: class PowerSyncService {},
 }));
 
 describe("REPORT_ROUTES", () => {
+  let fbrRegistered: boolean;
+
   beforeEach(() => {
+    fbrRegistered = true;
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: "reports", children: REPORT_ROUTES }]),
+        provideRouter([
+          { path: "reports", children: REPORT_ROUTES },
+          { path: "sell", children: [] },
+        ]),
+        {
+          provide: FbrRegistrationService,
+          useValue: { whenKnown: () => of(fbrRegistered) },
+        },
         {
           provide: AuthService,
           useValue: {
@@ -181,5 +192,14 @@ describe("REPORT_ROUTES", () => {
     await harness.navigateByUrl("/reports/annexure-a");
     expect(TestBed.inject(Router).url).toBe("/reports/annexure-a");
   });
-});
 
+  it.each(["annexure-c", "tax-summary", "withholding-statement", "annexure-a"])(
+    "redirects %s to sell when the store is not FBR registered",
+    async (path) => {
+      fbrRegistered = false;
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl(`/reports/${path}`);
+      expect(TestBed.inject(Router).url).toBe("/sell");
+    },
+  );
+});

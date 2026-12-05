@@ -14,6 +14,7 @@ import { AuthService } from "./core/auth/auth.service";
 import { OnboardingProgressService } from "./core/onboarding/onboarding-progress.service";
 import { UpdaterService } from "./core/updater/updater.service";
 import { environment } from "../environments/environment";
+import { FbrRegistrationService } from "./features/store/fbr-registration.service";
 import { OnlineIndicatorComponent } from "./shared/components/online-indicator/online-indicator.component";
 
 @Component({
@@ -35,6 +36,7 @@ export class AppComponent implements OnInit {
   protected readonly auth = inject(AuthService);
   protected readonly onboarding = inject(OnboardingProgressService);
   protected readonly updater = inject(UpdaterService);
+  protected readonly fbrRegistration = inject(FbrRegistrationService);
   protected readonly initial = computed(
     () => this.auth.user()?.name.trim().charAt(0).toUpperCase() ?? "",
   );

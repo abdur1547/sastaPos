@@ -1,3 +1,4 @@
+import { signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { of } from "rxjs";
@@ -8,6 +9,7 @@ import { OnlineService } from "../../../../core/network/online.service";
 import { SalesReportRepository } from "../../../reports/data/sales-report.repository";
 import { SalesReportApiService } from "../../../reports/services/sales-report-api.service";
 import { SalesReportData } from "../../../reports/models/sales-report.model";
+import { FbrRegistrationService } from "../../../store/fbr-registration.service";
 import { SaleRegisterPage } from "./sale-register.page";
 
 jest.mock("../../../../core/powersync/powersync.service", () => ({
@@ -78,8 +80,11 @@ describe("SaleRegisterPage (Unified Sales & Reports)", () => {
     saveAndNotify: jest.fn().mockResolvedValue("/home/user/Downloads/report.csv"),
   };
 
+  const fbrRegistered = signal(true);
+
   beforeEach(async () => {
     jest.clearAllMocks();
+    fbrRegistered.set(true);
     await TestBed.configureTestingModule({
       imports: [SaleRegisterPage],
       providers: [
@@ -89,6 +94,10 @@ describe("SaleRegisterPage (Unified Sales & Reports)", () => {
         { provide: OnlineService, useValue: mockOnline },
         { provide: SalesReportApiService, useValue: mockApi },
         { provide: FileExportService, useValue: mockFileExport },
+        {
+          provide: FbrRegistrationService,
+          useValue: { registered: fbrRegistered },
+        },
       ],
     }).compileComponents();
   });
@@ -107,6 +116,17 @@ describe("SaleRegisterPage (Unified Sales & Reports)", () => {
     expect(element.textContent).toContain("Rashid Store");
     expect(element.textContent).toContain("Cashier Bilal");
     expect(element.textContent).toContain("Fiscal Accepted");
+  });
+
+  it("shows Tax Collected only for FBR-registered stores", () => {
+    const fixture = TestBed.createComponent(SaleRegisterPage);
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.textContent).toContain("Tax Collected");
+
+    fbrRegistered.set(false);
+    fixture.detectChanges();
+    expect(element.textContent).not.toContain("Tax Collected");
   });
 
   it("expands row on click to show line items breakdown", () => {
