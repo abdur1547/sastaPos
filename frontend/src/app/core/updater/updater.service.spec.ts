@@ -129,7 +129,7 @@ describe("UpdaterService", () => {
 
   describe("downloadAndInstall", () => {
     it("reports progress and transitions to ready state upon completion", async () => {
-      let progressCallback: (event: any) => void = () => {};
+      let progressCallback: (event: unknown) => void = () => {};
       const mockUpdate = {
         version: "0.2.0",
         currentVersion: "0.1.0",
