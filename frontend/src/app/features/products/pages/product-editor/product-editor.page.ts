@@ -21,7 +21,6 @@ import { ProductFormComponent } from "../../components/product-form/product-form
 import { Product } from "../../product.model";
 import { ProductLookupService } from "../../product-lookup.service";
 import { ProductService } from "../../product.service";
-import { FbrRegistrationService } from "../../../store/fbr-registration.service";
 
 type LoadState =
   | { readonly status: "loading" }
@@ -42,14 +41,9 @@ export class ProductEditorPage {
   private readonly snackBar = inject(MatSnackBar);
   private readonly products = inject(ProductService);
   private readonly lookup = inject(ProductLookupService);
-  protected readonly fbrRegistered = inject(FbrRegistrationService).registered;
 
   protected readonly unitsOfMeasure = toSignal(
     this.lookup.watchUnitsOfMeasure(),
-    { initialValue: [] },
-  );
-  protected readonly taxCategories = toSignal(
-    this.lookup.watchTaxCategories(),
     { initialValue: [] },
   );
 
@@ -101,7 +95,7 @@ export class ProductEditorPage {
           description: emptyToNull(value.description),
           unitPrice: value.unitPrice,
           unitsOfMeasureId: value.unitsOfMeasureId,
-          taxCategoryIds: value.taxCategoryIds,
+          ...taxFields(value),
           status: value.status,
         });
       } else {
@@ -114,7 +108,7 @@ export class ProductEditorPage {
           unitPrice: value.unitPrice,
           stockQuantity: value.stockQuantity,
           unitsOfMeasureId: value.unitsOfMeasureId,
-          taxCategoryIds: value.taxCategoryIds,
+          ...taxFields(value),
         });
       }
       this.snackBar.open(
@@ -160,6 +154,17 @@ export class ProductEditorPage {
       startWith<LoadState>({ status: "loading" }),
     );
   }
+}
+
+/** The tax treatment and the fields it uses; fields left blank are cleared. */
+function taxFields(value: ProductFormValue) {
+  return {
+    taxClassification: value.taxClassification,
+    retailPrice: emptyToNull(value.retailPrice),
+    salesTaxRate: emptyToNull(value.salesTaxRate),
+    sroScheduleNo: emptyToNull(value.sroScheduleNo),
+    sroItemSerialNo: emptyToNull(value.sroItemSerialNo),
+  };
 }
 
 function emptyToNull(value: string): string | null {

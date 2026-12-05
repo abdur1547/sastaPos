@@ -6,7 +6,7 @@ import {
   signal,
 } from "@angular/core";
 import { toSignal } from "@angular/core/rxjs-interop";
-import { DatePipe, PercentPipe } from "@angular/common";
+import { DatePipe, DecimalPipe } from "@angular/common";
 import { ActivatedRoute, RouterLink } from "@angular/router";
 import { MatDialog } from "@angular/material/dialog";
 import { MatIconModule } from "@angular/material/icon";
@@ -55,7 +55,7 @@ const LEDGER_LABELS: Record<string, string> = {
   selector: "app-sale-detail-page",
   imports: [
     DatePipe,
-    PercentPipe,
+    DecimalPipe,
     RouterLink,
     MatIconModule,
     MatProgressBarModule,

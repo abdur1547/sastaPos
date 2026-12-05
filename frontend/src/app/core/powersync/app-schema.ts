@@ -61,7 +61,10 @@ const products = new Table(
     units_of_measure_id: column.text,
     tax_classification: column.text,
     retail_price: column.text,
+    // Percent (e.g. "10.0000"); only used by REDUCED_RATED products.
+    sales_tax_rate: column.text,
     sro_schedule_no: column.text,
+    sro_item_serial_no: column.text,
     store_id: column.text,
     date_created: column.text,
     last_updated: column.text,
@@ -341,6 +344,7 @@ const saleItems = new Table(
     total_tax_amount: column.text,
     tax_classification: column.text,
     sro_schedule_no: column.text,
+    sro_item_serial_no: column.text,
     fbr_quantity: column.text,
     sale_id: column.text,
     product_id: column.text,

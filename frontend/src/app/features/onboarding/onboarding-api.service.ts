@@ -55,7 +55,11 @@ export class OnboardingApiService extends BaseApiService {
       unitPrice: value.unitPrice,
       stockQuantity: value.stockQuantity,
       unitOfMeasureId: value.unitsOfMeasureId,
-      taxCategoryIds: [],
+      taxClassification: value.taxClassification,
+      retailPrice: optionalText(value.retailPrice),
+      salesTaxRate: optionalText(value.salesTaxRate),
+      sroScheduleNo: optionalText(value.sroScheduleNo),
+      sroItemSerialNo: optionalText(value.sroItemSerialNo),
     };
     return toProduct(
       await firstValueFrom(

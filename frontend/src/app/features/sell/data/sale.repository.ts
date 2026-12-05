@@ -13,6 +13,7 @@ import {
   validateAgainstClient,
 } from "../domain/sale-calculator";
 import { fromScaled, toScaled } from "../domain/decimal";
+import { fbrRateLabel, fbrSaleType } from "../../../shared/tax/tax-treatment";
 import { SaleReceipt, SaleRequest } from "../models/sale.model";
 import {
   SaleConflictError,
@@ -36,7 +37,10 @@ export class SaleRepository {
   private readonly stores = inject(StoreRepository);
 
   /** Creates/replaces a draft or completes a sale (use cases 5 and 5a). */
-  async submit(request: SaleRequest, context: SaleContext): Promise<SaleReceipt> {
+  async submit(
+    request: SaleRequest,
+    context: SaleContext,
+  ): Promise<SaleReceipt> {
     try {
       return await this.database.writeTransaction((tx) =>
         this.submitInTransaction(tx, request, context),
@@ -346,37 +350,46 @@ export class SaleRepository {
   ): Promise<void> {
     for (const line of lines) {
       const itemId = globalThis.crypto.randomUUID();
-      const taxAmount = (Number(line.lineTotal) - Number(line.taxable)).toFixed(
-        2,
-      );
+      const product = line.product;
       await tx.execute(
-        `INSERT INTO sale_items (id, product_name, sku, quantity, unit_price, tax_rate,
-           taxable_amount, line_total, tax_mode, tax_basis, tax_base, discount_amount,
-           sales_tax_rate, sales_tax_amount, further_tax_rate, further_tax_amount,
-           extra_tax_rate, extra_tax_amount, fed_rate, fed_amount,
+        `INSERT INTO sale_items (id, product_name, sku, pct_code, uo_m, fbr_quantity, quantity,
+           unit_price, tax_rate, taxable_amount, line_total, tax_mode, tax_basis, retail_price,
+           tax_base, discount_amount, sales_tax_rate, sales_tax_amount, further_tax_rate,
+           further_tax_amount, extra_tax_rate, extra_tax_amount, fed_rate, fed_amount,
            sales_tax_withheld_rate, sales_tax_withheld_amount,
            income_tax_withheld_rate, income_tax_withheld_amount,
-           total_tax_amount, tax_classification,
+           total_tax_amount, tax_classification, sro_schedule_no, sro_item_serial_no,
            sale_id, product_id, date_created, last_updated)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'INCLUSIVE', 'TRANSACTION_VALUE', ?, '0.00',
-           ?, ?, '0.0000', '0.00', '0.0000', '0.00', '0.0000', '0.00',
-           '0.0000', '0.00', '0.0000', '0.00', ?, 'STANDARD_RATED',
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'INCLUSIVE', ?, ?, ?, ?, ?, ?,
+           '0.0000', '0.00', '0.0000', '0.00', '0.0000', '0.00',
+           '0.0000', '0.00', '0.0000', '0.00', ?, ?, ?, ?,
            ?, ?, ?, ?)`,
         [
           itemId,
-          line.product.name,
-          line.product.sku,
+          product.name,
+          product.sku,
+          product.pctCode ?? null,
+          product.fbrUom ?? null,
+          fromScaled(toScaled(line.quantity, 4), 4),
           line.quantity,
           line.unitPrice,
           line.taxRate,
           line.taxable,
           line.lineTotal,
-          line.taxable,
+          line.retailValue === null ? "TRANSACTION_VALUE" : "RETAIL_PRICE",
+          product.taxClassification === "THIRD_SCHEDULE"
+            ? (product.retailPrice ?? null)
+            : null,
+          line.retailValue ?? line.lineTotal,
+          line.discount,
           line.taxRate,
-          taxAmount,
-          taxAmount,
+          line.tax,
+          line.tax,
+          product.taxClassification,
+          product.sroScheduleNo ?? null,
+          product.sroItemSerialNo ?? null,
           saleId,
-          line.product.id,
+          product.id,
           now,
           now,
         ],
@@ -568,12 +581,6 @@ export class SaleRepository {
 
     const gate = fiscalReportingGate(store);
     const sellerProvince = store?.seller_province_code ?? "PB";
-    const fiscal = await loadProductFiscalDetails(
-      tx,
-      lines.map((line) => line.product.id),
-    );
-    const discounts = allocateDiscount(lines, totals.discount);
-
     const sourceSnapshot = {
       invoiceNumber,
       invoiceDate: localInvoiceDate(now, store?.timezone),
@@ -596,33 +603,34 @@ export class SaleRepository {
         province: fullCustomer?.province_code ?? sellerProvince,
         address: fullCustomer?.address ?? null,
       },
-      items: lines.map((line, index) => {
-        const details = fiscal.get(line.product.id);
-        const taxClassification =
-          details?.tax_classification ?? "STANDARD_RATED";
+      items: lines.map((line) => {
+        const product = line.product;
         return {
-          productId: line.product.id,
-          productName: line.product.name,
-          sku: line.product.sku,
-          pctCode: line.product.pctCode ?? null,
+          productId: product.id,
+          productName: product.name,
+          sku: product.sku,
+          pctCode: product.pctCode ?? null,
           quantity: line.quantity,
-          uom: line.product.unitName || null,
-          uoM: details?.fbr_uom_description || null,
+          uom: product.unitName || null,
+          uoM: product.fbrUom ?? null,
+          // Shelf price per unit, tax included.
           unitPrice: line.unitPrice,
           taxRate: line.taxRate,
           salesTaxRate: line.taxRate,
+          rate: fbrRateLabel(product.taxClassification, line.taxRate),
+          saleType: fbrSaleType(product.taxClassification),
+          // Value excluding sales tax after this line's share of the discount.
           taxableAmount: line.taxable,
           salesTaxAmount: line.tax,
           furtherTaxAmount: "0.00",
           extraTaxAmount: "0.00",
-          discountAmount: discounts[index],
-          taxClassification,
-          sroScheduleNo: details?.sro_schedule_no || null,
-          // Printed retail price only matters for 3rd Schedule goods, taxed on that price.
-          retailPrice:
-            taxClassification === "THIRD_SCHEDULE" && details?.retail_price
-              ? multiplyMoney(details.retail_price, line.quantity)
-              : null,
+          discountAmount: line.discount,
+          taxClassification: product.taxClassification,
+          sroScheduleNo: product.sroScheduleNo ?? null,
+          sroItemSerialNo: product.sroItemSerialNo ?? null,
+          // Printed retail price x quantity: 3rd Schedule goods are taxed on it.
+          retailPrice: line.retailValue,
+          // What the customer paid for the line, tax included.
           lineTotal: line.lineTotal,
         };
       }),
@@ -686,8 +694,12 @@ export class SaleRepository {
   }
 }
 
-/** Version 2 adds per-line tax amount, FBR unit, discount share and tax treatment. */
-const FISCAL_SNAPSHOT_SCHEMA_VERSION = 2;
+/**
+ * Version 3: tax-inclusive shelf prices. Line values are after the discount share, and each line
+ * carries its FBR sale type, rate text and SRO item. Version 2 added per-line tax amount, FBR unit,
+ * discount share and tax treatment.
+ */
+const FISCAL_SNAPSHOT_SCHEMA_VERSION = 3;
 
 const PAKISTAN_TIMEZONE = "Asia/Karachi";
 
@@ -695,7 +707,8 @@ export interface FiscalReportingGate {
   readonly registered: boolean;
   readonly reportingEnabled: boolean;
   readonly environment: "SANDBOX" | "PRODUCTION";
-  readonly eligibilityProposal: "REPORTABLE" | "REPORTING_OFF" | "NOT_REGISTERED";
+  readonly eligibilityProposal:
+    "REPORTABLE" | "REPORTING_OFF" | "NOT_REGISTERED";
   readonly eligibilityReason: string;
 }
 
@@ -761,68 +774,6 @@ export function localInvoiceDate(
   } catch {
     return format(PAKISTAN_TIMEZONE);
   }
-}
-
-/**
- * Splits the invoice-level discount across lines in proportion to their taxable value, so FBR
- * line values add up to the invoice. Rounding remainder goes to the last line.
- */
-export function allocateDiscount(
-  lines: readonly { readonly taxable: string }[],
-  discount: string,
-): string[] {
-  const total = toScaled(discount, 2);
-  if (lines.length === 0) {
-    return [];
-  }
-  const bases = lines.map((line) => toScaled(line.taxable, 2));
-  const baseSum = bases.reduce((sum, base) => sum + base, 0n);
-  if (total <= 0n || baseSum <= 0n) {
-    return lines.map(() => "0.00");
-  }
-  let allocated = 0n;
-  return bases.map((base, index) => {
-    const share =
-      index === bases.length - 1 ? total - allocated : (total * base) / baseSum;
-    allocated += share;
-    return fromScaled(share, 2);
-  });
-}
-
-function multiplyMoney(price: string, quantity: string): string {
-  return fromScaled(
-    (toScaled(price, 2) * toScaled(quantity, 2) + 50n) / 100n,
-    2,
-  );
-}
-
-interface ProductFiscalDetails {
-  readonly id: string;
-  readonly tax_classification: string | null;
-  readonly retail_price: string | null;
-  readonly sro_schedule_no: string | null;
-  readonly fbr_uom_description: string | null;
-  [key: string]: string | null;
-}
-
-async function loadProductFiscalDetails(
-  tx: DatabaseExecutor,
-  productIds: readonly string[],
-): Promise<Map<string, ProductFiscalDetails>> {
-  const ids = [...new Set(productIds)];
-  if (ids.length === 0) {
-    return new Map();
-  }
-  const rows =
-    (await tx.getAll<ProductFiscalDetails>(
-      `SELECT p.id, p.tax_classification, p.retail_price, p.sro_schedule_no,
-              u.fbr_uom_description
-       FROM products p
-       LEFT JOIN units_of_measures u ON u.id = p.units_of_measure_id
-       WHERE p.id IN (${ids.map(() => "?").join(", ")})`,
-      ids,
-    )) ?? [];
-  return new Map(rows.map((row) => [row.id, row]));
 }
 
 async function computeSha256Hex(content: string): Promise<string> {

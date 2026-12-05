@@ -11,6 +11,11 @@ import {
   ProductNotFoundError,
   ProductPersistenceError,
 } from "./product.errors";
+import {
+  DEFAULT_TAX_TREATMENT,
+  TaxTreatment,
+  isTaxTreatment,
+} from "../../shared/tax/tax-treatment";
 import { Product, ProductStatus } from "./product.model";
 import {
   ProductFilters,
@@ -21,22 +26,7 @@ import {
   ProductSortField,
 } from "./product-query.model";
 
-export interface NewProductRecord {
-  readonly id: string;
-  readonly name: string;
-  readonly sku: string | null;
-  readonly barcode: string | null;
-  readonly pctCode: string;
-  readonly description: string | null;
-  readonly unitPrice: string;
-  readonly stockQuantity: string;
-  readonly status: ProductStatus;
-  readonly unitsOfMeasureId: string;
-  readonly taxCategoryIds: readonly string[];
-  readonly storeId: string;
-  readonly dateCreated: string;
-  readonly lastUpdated: string;
-}
+export type NewProductRecord = Product;
 
 export interface ProductChanges {
   readonly name?: string;
@@ -47,7 +37,11 @@ export interface ProductChanges {
   readonly unitPrice?: string;
   readonly status?: ProductStatus;
   readonly unitsOfMeasureId?: string;
-  readonly taxCategoryIds?: readonly string[];
+  readonly taxClassification?: TaxTreatment;
+  readonly retailPrice?: string | null;
+  readonly salesTaxRate?: string | null;
+  readonly sroScheduleNo?: string | null;
+  readonly sroItemSerialNo?: string | null;
 }
 
 interface UniqueKeyRow extends SqliteRecord {
@@ -55,7 +49,9 @@ interface UniqueKeyRow extends SqliteRecord {
 }
 
 const PRODUCT_COLUMNS =
-  "id, name, sku, barcode, pct_code, description, unit_price, stock_quantity, status, units_of_measure_id, store_id, date_created, last_updated";
+  "id, name, sku, barcode, pct_code, description, unit_price, stock_quantity, status, units_of_measure_id, " +
+  "tax_classification, retail_price, sales_tax_rate, sro_schedule_no, sro_item_serial_no, " +
+  "store_id, date_created, last_updated";
 
 const SORT_COLUMNS: Record<ProductSortField, string> = {
   name: "p.name COLLATE NOCASE",
@@ -80,6 +76,11 @@ const UPDATE_FIELDS = [
   ["unitPrice", "unit_price"],
   ["status", "status"],
   ["unitsOfMeasureId", "units_of_measure_id"],
+  ["taxClassification", "tax_classification"],
+  ["retailPrice", "retail_price"],
+  ["salesTaxRate", "sales_tax_rate"],
+  ["sroScheduleNo", "sro_schedule_no"],
+  ["sroItemSerialNo", "sro_item_serial_no"],
 ] as const;
 
 @Injectable({ providedIn: "root" })
@@ -95,7 +96,7 @@ export class ProductRepository {
         this.uniqueValues(product),
       );
       await transaction.execute(
-        `INSERT INTO products (${PRODUCT_COLUMNS}, cost_status) VALUES (${Array.from({ length: 14 }, () => "?").join(", ")})`,
+        `INSERT INTO products (${PRODUCT_COLUMNS}, cost_status) VALUES (${Array.from({ length: 19 }, () => "?").join(", ")})`,
         [
           product.id,
           product.name,
@@ -107,21 +108,21 @@ export class ProductRepository {
           product.stockQuantity,
           product.status,
           product.unitsOfMeasureId,
+          product.taxClassification,
+          product.retailPrice,
+          product.salesTaxRate,
+          product.sroScheduleNo,
+          product.sroItemSerialNo,
           product.storeId,
           product.dateCreated,
           product.lastUpdated,
           "UNKNOWN",
         ],
       );
-      await this.insertTaxCategories(
-        transaction,
-        product.id,
-        product.taxCategoryIds,
-      );
       if (product.stockQuantity !== "0.00") {
         await this.insertInitialStockMovement(transaction, product);
       }
-      return this.toProduct(product);
+      return { ...product };
     });
   }
 
@@ -130,23 +131,21 @@ export class ProductRepository {
       `SELECT ${PRODUCT_COLUMNS} FROM products WHERE id = ? AND store_id = ?`,
       [id, storeId],
     );
-    return row
-      ? this.toProductWithCategories(row, await this.getTaxCategoryIds(id))
-      : null;
+    return row ? this.mapProductRow(row) : null;
   }
 
   list(storeId: string, search = ""): Promise<readonly Product[]> {
     const { sql, parameters } = this.listQuery(storeId, search);
     return this.database
       .getAll<SqliteRecord>(sql, parameters)
-      .then((rows) => this.groupProducts(rows));
+      .then((rows) => rows.map((row) => this.mapProductRow(row)));
   }
 
   watch(storeId: string, search = ""): Observable<readonly Product[]> {
     const { sql, parameters } = this.listQuery(storeId, search);
     return this.database
       .watch(sql, parameters)
-      .pipe(map((rows) => this.groupProducts(rows)));
+      .pipe(map((rows) => rows.map((row) => this.mapProductRow(row))));
   }
 
   /** Emits a page of products, re-running whenever the underlying tables change. */
@@ -178,10 +177,7 @@ export class ProductRepository {
   ): Promise<Product> {
     return this.database.writeTransaction(async (transaction) => {
       const row = await this.requireProduct(transaction, id, storeId);
-      const previous = this.toProductWithCategories(
-        row,
-        await this.getTaxCategoryIds(id, transaction),
-      );
+      const previous = this.mapProductRow(row);
       const merged = {
         ...previous,
         ...changes,
@@ -212,18 +208,7 @@ export class ProductRepository {
         `UPDATE products SET ${assignments.join(", ")} WHERE id = ? AND store_id = ?`,
         parameters,
       );
-      if (changes.taxCategoryIds !== undefined) {
-        await transaction.execute(
-          "DELETE FROM product_tax_categories WHERE product_id = ?",
-          [id],
-        );
-        await this.insertTaxCategories(transaction, id, changes.taxCategoryIds);
-      }
-
-      return this.toProduct({
-        ...merged,
-        taxCategoryIds: changes.taxCategoryIds ?? previous.taxCategoryIds,
-      });
+      return merged;
     });
   }
 
@@ -268,11 +253,10 @@ export class ProductRepository {
 
     return {
       sql: `
-        SELECT p.${PRODUCT_COLUMNS.split(", ").join(", p.")}, pt.tax_category_id
+        SELECT p.${PRODUCT_COLUMNS.split(", ").join(", p.")}
         FROM products p
-        LEFT JOIN product_tax_categories pt ON pt.product_id = p.id
         WHERE ${where.join(" AND ")}
-        ORDER BY p.name COLLATE NOCASE, p.id, pt.tax_category_id
+        ORDER BY p.name COLLATE NOCASE, p.id
       `,
       parameters,
     };
@@ -351,33 +335,6 @@ export class ProductRepository {
     return row;
   }
 
-  private async getTaxCategoryIds(
-    id: string,
-    transaction?: DatabaseExecutor,
-  ): Promise<readonly string[]> {
-    const executor = transaction ?? this.database;
-    const rows = await executor.getAll<{ tax_category_id: SqliteValue }>(
-      "SELECT tax_category_id FROM product_tax_categories WHERE product_id = ? ORDER BY tax_category_id",
-      [id],
-    );
-    return rows.map((row) =>
-      requiredText(row.tax_category_id, "tax_category_id"),
-    );
-  }
-
-  private async insertTaxCategories(
-    transaction: DatabaseExecutor,
-    productId: string,
-    categoryIds: readonly string[],
-  ): Promise<void> {
-    for (const categoryId of categoryIds) {
-      await transaction.execute(
-        "INSERT INTO product_tax_categories (id, product_id, tax_category_id) VALUES (?, ?, ?)",
-        [JSON.stringify([productId, categoryId]), productId, categoryId],
-      );
-    }
-  }
-
   private async insertUniqueKeys(
     transaction: DatabaseExecutor,
     productId: string,
@@ -425,56 +382,7 @@ export class ProductRepository {
     return values;
   }
 
-  private groupProducts(rows: readonly SqliteRecord[]): readonly Product[] {
-    const products = new Map<
-      string,
-      { product: Product; taxCategoryIds: Set<string> }
-    >();
-    for (const row of rows) {
-      const product = this.toProductWithCategories(row, []);
-      const existing = products.get(product.id);
-      if (existing) {
-        if (
-          row["tax_category_id"] !== null &&
-          row["tax_category_id"] !== undefined
-        ) {
-          existing.taxCategoryIds.add(
-            requiredText(row["tax_category_id"], "tax_category_id"),
-          );
-        }
-        continue;
-      }
-      const taxCategoryIds = new Set<string>();
-      if (
-        row["tax_category_id"] !== null &&
-        row["tax_category_id"] !== undefined
-      ) {
-        taxCategoryIds.add(
-          requiredText(row["tax_category_id"], "tax_category_id"),
-        );
-      }
-      products.set(product.id, { product, taxCategoryIds });
-    }
-    return [...products.values()].map(({ product, taxCategoryIds }) =>
-      this.toProduct({ ...product, taxCategoryIds: [...taxCategoryIds] }),
-    );
-  }
-
-  private toProductWithCategories(
-    row: SqliteRecord,
-    taxCategoryIds: readonly string[],
-  ): Product {
-    return this.toProduct({ ...this.mapProductRow(row), taxCategoryIds });
-  }
-
-  private toProduct(record: NewProductRecord | Product): Product {
-    return {
-      ...record,
-      taxCategoryIds: [...record.taxCategoryIds],
-    };
-  }
-
-  private mapProductRow(row: SqliteRecord): Omit<Product, "taxCategoryIds"> {
+  private mapProductRow(row: SqliteRecord): Product {
     const status = requiredText(row["status"], "status");
     if (status !== "ACTIVE" && status !== "INACTIVE") {
       throw new ProductPersistenceError(
@@ -494,6 +402,20 @@ export class ProductRepository {
       unitsOfMeasureId: requiredText(
         row["units_of_measure_id"],
         "units_of_measure_id",
+      ),
+      // Products synced before Phase 2 may lack a treatment: they are standard-rated.
+      taxClassification: isTaxTreatment(row["tax_classification"])
+        ? row["tax_classification"]
+        : DEFAULT_TAX_TREATMENT,
+      retailPrice: nullableText(row["retail_price"] ?? null, "retail_price"),
+      salesTaxRate: nullableText(row["sales_tax_rate"] ?? null, "sales_tax_rate"),
+      sroScheduleNo: nullableText(
+        row["sro_schedule_no"] ?? null,
+        "sro_schedule_no",
+      ),
+      sroItemSerialNo: nullableText(
+        row["sro_item_serial_no"] ?? null,
+        "sro_item_serial_no",
       ),
       storeId: requiredText(row["store_id"], "store_id"),
       dateCreated: requiredText(row["date_created"], "date_created"),

@@ -153,19 +153,93 @@
         [errorMessage]="fieldError(form.controls.unitsOfMeasureId)"
       />
 
-      @if (showTaxes()) {
-        <app-search-multi-select
-          class="md:col-span-3"
-          label="Tax categories"
-          icon="receipt_long"
-          searchPlaceholder="Search tax categories..."
-          [control]="form.controls.taxCategoryIds"
-          [options]="taxOptions()"
-          [errorMessage]="fieldError(form.controls.taxCategoryIds)"
-        />
-      }
     </div>
   </section>
+
+  @if (showTaxes()) {
+    <section
+      class="form-section p-5 border border-border-subtle rounded-lg bg-white"
+    >
+      <h2
+        class="m-0 mb-1 text-ink-muted text-xs font-extrabold uppercase tracking-widest"
+      >
+        Sales tax
+      </h2>
+      <p class="m-0 mb-4 text-ink-muted text-[13px]">
+        The selling price includes sales tax. The tax treatment decides how much
+        of it is tax and what is reported to FBR.
+      </p>
+      <div class="grid gap-x-4 gap-y-1 md:grid-cols-3">
+        <mat-form-field appearance="outline" class="md:col-span-3">
+          <mat-label>Tax treatment</mat-label>
+          <mat-select formControlName="taxClassification">
+            @for (option of taxTreatments; track option.value) {
+              <mat-option [value]="option.value" class="tax-treatment-option">
+                <span class="block font-bold">{{ option.label }}</span>
+                <span class="block text-ink-muted text-xs leading-snug">{{
+                  option.hint
+                }}</span>
+              </mat-option>
+            }
+          </mat-select>
+          <mat-hint>{{ treatmentHint() }}</mat-hint>
+        </mat-form-field>
+
+        @if (showRetailPrice()) {
+          <mat-form-field appearance="outline">
+            <mat-label>Printed retail price</mat-label>
+            <span matTextPrefix>Rs&nbsp;</span>
+            <input
+              matInput
+              formControlName="retailPrice"
+              inputmode="decimal"
+              required
+              autocomplete="off"
+            />
+            <mat-hint>Price printed on the pack, per unit</mat-hint>
+            <mat-error>{{ fieldError(form.controls.retailPrice) }}</mat-error>
+          </mat-form-field>
+        }
+
+        @if (showReducedRate()) {
+          <mat-form-field appearance="outline">
+            <mat-label>Reduced rate</mat-label>
+            <input
+              matInput
+              formControlName="salesTaxRate"
+              inputmode="decimal"
+              required
+              autocomplete="off"
+            />
+            <span matTextSuffix>%</span>
+            <mat-error>{{ fieldError(form.controls.salesTaxRate) }}</mat-error>
+          </mat-form-field>
+        }
+
+        @if (showSro()) {
+          <app-search-select
+            label="SRO / schedule"
+            icon="gavel"
+            searchPlaceholder="Search SRO or schedule..."
+            [control]="form.controls.sroScheduleNo"
+            [options]="sroOptions"
+            [errorMessage]="fieldError(form.controls.sroScheduleNo)"
+          />
+          <mat-form-field appearance="outline">
+            <mat-label>SRO item number</mat-label>
+            <input
+              matInput
+              formControlName="sroItemSerialNo"
+              required
+              autocomplete="off"
+            />
+            <mat-hint>Serial number of the item in the SRO</mat-hint>
+            <mat-error>{{ fieldError(form.controls.sroItemSerialNo) }}</mat-error>
+          </mat-form-field>
+        }
+      </div>
+    </section>
+  }
 
   @if (isEdit()) {
     <section

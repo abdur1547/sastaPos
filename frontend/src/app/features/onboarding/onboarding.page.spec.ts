@@ -66,7 +66,11 @@ class TestOnboardingPage extends OnboardingPage {
       unitPrice: "10",
       stockQuantity: "1",
       unitsOfMeasureId: "unit",
-      taxCategoryIds: [],
+      taxClassification: "STANDARD_RATED",
+      retailPrice: "",
+      salesTaxRate: "",
+      sroScheduleNo: "",
+      sroItemSerialNo: "",
       status: "ACTIVE",
     });
 }

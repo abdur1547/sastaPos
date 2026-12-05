@@ -13,12 +13,14 @@ import {
   signal,
   viewChild,
 } from "@angular/core";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
   AbstractControl,
   FormBuilder,
   FormGroupDirective,
   FormControl,
   ReactiveFormsModule,
+  ValidationErrors,
   Validators,
 } from "@angular/forms";
 import { MatButtonModule } from "@angular/material/button";
@@ -26,6 +28,7 @@ import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
 import { MatInputModule } from "@angular/material/input";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
+import { MatSelectModule } from "@angular/material/select";
 import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 
 import { environment } from "../../../../../environments/environment";
@@ -38,19 +41,45 @@ import {
   ScannerSimulation,
 } from "../../../../core/hardware/scanner.gateway";
 import { FormAlertComponent } from "../../../../shared/components/form-alert/form-alert.component";
-import { SearchMultiSelectComponent } from "../../../../shared/components/search-select/search-multi-select.component";
 import { SearchSelectComponent } from "../../../../shared/components/search-select/search-select.component";
+import { SearchSelectOption } from "../../../../shared/components/search-select/search-select.model";
+import { SRO_SCHEDULES } from "../../../../shared/tax/sro-schedules";
+import {
+  DEFAULT_TAX_TREATMENT,
+  STANDARD_SALES_TAX_RATE,
+  TAX_TREATMENT_OPTIONS,
+  TaxTreatment,
+  needsSro,
+} from "../../../../shared/tax/tax-treatment";
 import { Product } from "../../product.model";
 import {
-  TaxCategoryOption,
   UnitOfMeasureOption,
-  toTaxCategorySelectOptions,
   toUnitSelectOptions,
 } from "../../product-lookup.model";
 import { ProductFormValue } from "./product-form.model";
 
 const MAX_TEXT = 255;
 const DECIMAL_PATTERN = /^\d{1,16}(\.\d{1,2})?$/;
+const RATE_PATTERN = /^\d{1,3}(\.\d{1,4})?$/;
+
+/** A reduced rate must be above 0% and below the standard rate. */
+function reducedRateValidator(control: AbstractControl): ValidationErrors | null {
+  const value = String(control.value ?? "").trim();
+  if (!value || !RATE_PATTERN.test(value)) {
+    return null;
+  }
+  const rate = Number(value);
+  return rate > 0 && rate < Number(STANDARD_SALES_TAX_RATE)
+    ? null
+    : { rateRange: true };
+}
+
+const SRO_OPTIONS: readonly SearchSelectOption[] = SRO_SCHEDULES.map(
+  (schedule) => ({
+    value: schedule.description,
+    label: `${schedule.description} (${schedule.code})`,
+  }),
+);
 
 /** One form for both creating and editing a product; pass `product` to edit. */
 @Component({
@@ -64,8 +93,8 @@ const DECIMAL_PATTERN = /^\d{1,16}(\.\d{1,2})?$/;
     MatProgressSpinnerModule,
     MatSlideToggleModule,
     FormAlertComponent,
+    MatSelectModule,
     SearchSelectComponent,
-    SearchMultiSelectComponent,
   ],
   templateUrl: "./product-form.component.html",
   host: { class: "block" },
@@ -74,10 +103,8 @@ const DECIMAL_PATTERN = /^\d{1,16}(\.\d{1,2})?$/;
 export class ProductFormComponent implements OnInit, OnDestroy {
   readonly product = input<Product | null>(null);
   readonly unitsOfMeasure = input<readonly UnitOfMeasureOption[]>([]);
-  readonly taxCategories = input<readonly TaxCategoryOption[]>([]);
+  /** Hides the tax treatment section (new products are then standard-rated). */
   readonly showTaxes = input(true);
-  /** FBR-registered stores must pick at least one tax category; otherwise it is optional. */
-  readonly requireTaxes = input(false);
   readonly saving = input(false);
   readonly errorMessage = input("");
 
@@ -89,9 +116,8 @@ export class ProductFormComponent implements OnInit, OnDestroy {
   protected readonly unitOptions = computed(() =>
     toUnitSelectOptions(this.unitsOfMeasure()),
   );
-  protected readonly taxOptions = computed(() =>
-    toTaxCategorySelectOptions(this.taxCategories()),
-  );
+  protected readonly taxTreatments = TAX_TREATMENT_OPTIONS;
+  protected readonly sroOptions = SRO_OPTIONS;
   protected readonly development = !environment.production;
   protected readonly simulatedBarcode = new FormControl("036000291452", {
     nonNullable: true,
@@ -123,20 +149,33 @@ export class ProductFormComponent implements OnInit, OnDestroy {
       [Validators.required, Validators.pattern(DECIMAL_PATTERN)],
     ],
     unitsOfMeasureId: ["", Validators.required],
-    taxCategoryIds: [[] as string[]],
+    taxClassification: [DEFAULT_TAX_TREATMENT as TaxTreatment],
+    retailPrice: ["", Validators.pattern(DECIMAL_PATTERN)],
+    salesTaxRate: ["", [Validators.pattern(RATE_PATTERN), reducedRateValidator]],
+    sroScheduleNo: ["", Validators.maxLength(100)],
+    sroItemSerialNo: ["", Validators.maxLength(100)],
     status: [true],
   });
 
+  /** The chosen treatment, so the template shows only the fields it needs. */
+  protected readonly treatment = signal<TaxTreatment>(DEFAULT_TAX_TREATMENT);
+  protected readonly treatmentHint = computed(
+    () =>
+      TAX_TREATMENT_OPTIONS.find((option) => option.value === this.treatment())
+        ?.hint ?? "",
+  );
+  protected readonly showRetailPrice = computed(
+    () => this.treatment() === "THIRD_SCHEDULE",
+  );
+  protected readonly showReducedRate = computed(
+    () => this.treatment() === "REDUCED_RATED",
+  );
+  protected readonly showSro = computed(() => needsSro(this.treatment()));
+
   constructor() {
-    effect(() => {
-      const taxes = this.form.controls.taxCategoryIds;
-      if (this.requireTaxes() && this.showTaxes()) {
-        taxes.setValidators(Validators.required);
-      } else {
-        taxes.clearValidators();
-      }
-      taxes.updateValueAndValidity();
-    });
+    this.form.controls.taxClassification.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((treatment) => this.applyTreatment(treatment));
     effect(() => {
       if (this.barcodeFocused() && !this.saving()) {
         this.activateBarcodeConsumer();
@@ -158,9 +197,16 @@ export class ProductFormComponent implements OnInit, OnDestroy {
         unitPrice: product.unitPrice,
         stockQuantity: product.stockQuantity,
         unitsOfMeasureId: product.unitsOfMeasureId,
-        taxCategoryIds: [...product.taxCategoryIds],
+        taxClassification: product.taxClassification,
+        retailPrice: product.retailPrice ?? "",
+        salesTaxRate: product.salesTaxRate
+          ? trimRate(product.salesTaxRate)
+          : "",
+        sroScheduleNo: product.sroScheduleNo ?? "",
+        sroItemSerialNo: product.sroItemSerialNo ?? "",
         status: product.status === "ACTIVE",
       });
+      this.applyTreatment(product.taxClassification);
       // Stock is changed through stock movements, never through the product form.
       this.form.controls.stockQuantity.disable();
     });
@@ -281,7 +327,6 @@ export class ProductFormComponent implements OnInit, OnDestroy {
     const value = this.form.getRawValue();
     this.submitted.emit({
       ...value,
-      taxCategoryIds: value.taxCategoryIds,
       status: value.status ? "ACTIVE" : "INACTIVE",
     });
   }
@@ -293,9 +338,16 @@ export class ProductFormComponent implements OnInit, OnDestroy {
     }
 
     if (errors["required"]) {
-      return control === this.form.controls.taxCategoryIds
-        ? "Select at least one tax category (required for FBR-registered stores)."
-        : "This field is required.";
+      return "This field is required.";
+    }
+    if (errors["positive"]) {
+      return "Enter an amount greater than 0.";
+    }
+    if (errors["rateRange"]) {
+      return `Enter a rate above 0% and below ${Number(STANDARD_SALES_TAX_RATE)}%.`;
+    }
+    if (errors["pattern"] && control === this.form.controls.salesTaxRate) {
+      return "Enter a percentage, e.g. 10 or 17.5.";
     }
     if (errors["maxlength"]) {
       return `Must be at most ${errors["maxlength"].requiredLength} characters.`;
@@ -306,6 +358,29 @@ export class ProductFormComponent implements OnInit, OnDestroy {
     return "This value is invalid.";
   }
 
+  /**
+   * Shows and requires only the fields the treatment uses: printed retail price for 3rd Schedule,
+   * rate for reduced-rate, SRO schedule and item for reduced, zero-rated and exempt goods.
+   */
+  private applyTreatment(treatment: TaxTreatment): void {
+    this.treatment.set(treatment);
+    const controls = this.form.controls;
+    setRequired(controls.retailPrice, treatment === "THIRD_SCHEDULE", [
+      Validators.pattern(DECIMAL_PATTERN),
+      positiveValidator,
+    ]);
+    setRequired(controls.salesTaxRate, treatment === "REDUCED_RATED", [
+      Validators.pattern(RATE_PATTERN),
+      reducedRateValidator,
+    ]);
+    setRequired(controls.sroScheduleNo, needsSro(treatment), [
+      Validators.maxLength(100),
+    ]);
+    setRequired(controls.sroItemSerialNo, needsSro(treatment), [
+      Validators.maxLength(100),
+    ]);
+  }
+
   reset(): void {
     // resetForm() also clears the directive's submitted flag so errors don't reappear.
     const directive = this.formDirective();
@@ -314,9 +389,33 @@ export class ProductFormComponent implements OnInit, OnDestroy {
     } else {
       this.form.reset();
     }
+    this.applyTreatment(this.form.controls.taxClassification.value);
   }
 
   hasDraft(): boolean {
     return this.form.dirty;
   }
+}
+
+function positiveValidator(control: AbstractControl): ValidationErrors | null {
+  const value = String(control.value ?? "").trim();
+  return value && DECIMAL_PATTERN.test(value) && Number(value) <= 0
+    ? { positive: true }
+    : null;
+}
+
+function setRequired(
+  control: AbstractControl,
+  required: boolean,
+  validators: ((control: AbstractControl) => ValidationErrors | null)[],
+): void {
+  control.setValidators(
+    required ? [Validators.required, ...validators] : validators,
+  );
+  control.updateValueAndValidity({ emitEvent: false });
+}
+
+/** "10.0000" -> "10", "17.5000" -> "17.5" for display in the rate field. */
+function trimRate(rate: string): string {
+  return rate.includes(".") ? rate.replace(/\.?0+$/, "") : rate;
 }

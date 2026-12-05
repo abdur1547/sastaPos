@@ -33,7 +33,8 @@ const product: SellProduct = {
   stockQuantity: "20.00",
   allowsFraction: false,
   unitName: "Each",
-  taxRate: 0,
+  taxClassification: "EXEMPT",
+  taxRate: "0.0000",
 };
 
 describe("SellPage scanner", () => {
@@ -282,7 +283,9 @@ describe("SellPage scanner", () => {
   });
 
   it("logs and notifies the exact error when completing a sale fails with a string error", async () => {
-    complete.mockRejectedValueOnce("table sale_items has no column named sales_tax_withheld_rate");
+    complete.mockRejectedValueOnce(
+      "table sale_items has no column named sales_tax_withheld_rate",
+    );
     await render();
     scan();
     action("pay");

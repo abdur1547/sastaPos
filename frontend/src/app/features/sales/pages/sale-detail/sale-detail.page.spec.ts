@@ -45,7 +45,7 @@ describe("SaleDetailPage items table", () => {
         sku: null,
         quantity: "2.00",
         unitPrice: "100.00",
-        taxRate: "0.1750",
+        taxRate: "17.5000",
         lineSubtotal: "200.00",
         taxAmount: "35.00",
         lineTotal: "235.00",

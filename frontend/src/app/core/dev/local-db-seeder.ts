@@ -61,7 +61,7 @@ export class LocalDbSeeder {
     //       unitPrice: seed.unitPrice,
     //       stockQuantity: seed.stockQuantity,
     //       unitsOfMeasureId: unitIds.get(seed.unitCode)!,
-    //       taxCategoryIds: [taxIds.get(seed.taxCode)!],
+    //       taxClassification: "STANDARD_RATED",
     //     });
     //     if (seed.status === "INACTIVE") {
     //       await this.products.update(product.id, { status: "INACTIVE" });

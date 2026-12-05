@@ -2,7 +2,14 @@ import { Injectable, inject } from "@angular/core";
 import { Observable } from "rxjs";
 
 import { AuthService } from "../../core/auth/auth.service";
-import { FbrRegistrationService } from "../store/fbr-registration.service";
+import {
+  DEFAULT_TAX_TREATMENT,
+  ProductTaxFields,
+  TaxTreatment,
+  isTaxTreatment,
+  needsSro,
+  taxFieldsError,
+} from "../../shared/tax/tax-treatment";
 import { CreateProductInput, UpdateProductInput } from "./product-input.model";
 import { ProductValidationError } from "./product.errors";
 import { ProductRepository, ProductChanges } from "./product.repository";
@@ -22,7 +29,6 @@ const ROW_STATUSES = new Set<ProductStatus>(["ACTIVE", "INACTIVE"]);
 export class ProductService {
   private readonly auth = inject(AuthService);
   private readonly repository = inject(ProductRepository);
-  private readonly fbrRegistration = inject(FbrRegistrationService);
 
   list(search = ""): Promise<readonly Product[]> {
     return this.repository.list(this.requireStoreId(), normalizeSearch(search));
@@ -73,9 +79,7 @@ export class ProductService {
           : normalizeDecimal(input.stockQuantity, "stockQuantity"),
       status: "ACTIVE",
       unitsOfMeasureId: requireUuid(input.unitsOfMeasureId, "unitsOfMeasureId"),
-      taxCategoryIds: this.requireTaxCategoriesIfFbrRegistered(
-        normalizeTaxCategoryIds(input.taxCategoryIds ?? []),
-      ),
+      ...normalizeTaxFields(input),
       storeId,
       dateCreated: now,
       lastUpdated: now,
@@ -128,12 +132,9 @@ export class ProductService {
         ),
       });
     }
-    if (input.taxCategoryIds !== undefined) {
-      Object.assign(changes, {
-        taxCategoryIds: this.requireTaxCategoriesIfFbrRegistered(
-          normalizeTaxCategoryIds(input.taxCategoryIds),
-        ),
-      });
+    if (input.taxClassification !== undefined) {
+      // The treatment and its fields are always changed together.
+      Object.assign(changes, normalizeTaxFields(input));
     }
     if (Object.keys(changes).length === 0) {
       throw new ProductValidationError(
@@ -146,18 +147,6 @@ export class ProductService {
 
   delete(id: string): Promise<void> {
     return this.repository.delete(requireUuid(id, "id"), this.requireStoreId());
-  }
-
-  /** FBR-registered stores must classify every product with at least one tax category. */
-  private requireTaxCategoriesIfFbrRegistered(
-    ids: readonly string[],
-  ): readonly string[] {
-    if (ids.length === 0 && this.fbrRegistration.registered()) {
-      throw new ProductValidationError(
-        "Select at least one tax category. It is required for FBR-registered stores.",
-      );
-    }
-    return ids;
   }
 
   private requireStoreId(): string {
@@ -239,19 +228,58 @@ function requireUuid(value: string, field: string): string {
   return value;
 }
 
-function normalizeTaxCategoryIds(ids: readonly string[]): readonly string[] {
-  if (!Array.isArray(ids)) {
+/**
+ * One sales tax treatment per product, with only the fields that treatment uses: the printed
+ * retail price for 3rd Schedule goods, the rate for reduced-rate goods and the SRO reference for
+ * reduced, zero-rated and exempt goods.
+ */
+function normalizeTaxFields(input: {
+  readonly taxClassification?: TaxTreatment;
+  readonly retailPrice?: string | null;
+  readonly salesTaxRate?: string | null;
+  readonly sroScheduleNo?: string | null;
+  readonly sroItemSerialNo?: string | null;
+}): ProductTaxFields {
+  const treatment = input.taxClassification ?? DEFAULT_TAX_TREATMENT;
+  if (!isTaxTreatment(treatment)) {
+    throw new ProductValidationError("taxClassification is not a known tax treatment.");
+  }
+  const fields: ProductTaxFields = {
+    taxClassification: treatment,
+    retailPrice:
+      treatment === "THIRD_SCHEDULE" && input.retailPrice?.trim()
+        ? normalizeDecimal(input.retailPrice.trim(), "retailPrice")
+        : null,
+    salesTaxRate:
+      treatment === "REDUCED_RATED" && input.salesTaxRate?.trim()
+        ? normalizeRate(input.salesTaxRate.trim())
+        : null,
+    sroScheduleNo: needsSro(treatment)
+      ? optionalText(blankToNull(input.sroScheduleNo), "sroScheduleNo", 100)
+      : null,
+    sroItemSerialNo: needsSro(treatment)
+      ? optionalText(blankToNull(input.sroItemSerialNo), "sroItemSerialNo", 100)
+      : null,
+  };
+  const error = taxFieldsError(fields);
+  if (error) {
+    throw new ProductValidationError(error);
+  }
+  return fields;
+}
+
+function normalizeRate(value: string): string {
+  if (!/^\d{1,3}(?:\.\d{1,4})?$/.test(value)) {
     throw new ProductValidationError(
-      "taxCategoryIds must be an array of UUIDs.",
+      "salesTaxRate must be a percentage with at most 4 decimal places.",
     );
   }
-  const uniqueIds = [
-    ...new Set(ids.map((id) => requireUuid(id, "taxCategoryIds entry"))),
-  ];
-  if (uniqueIds.length > 50) {
-    throw new ProductValidationError(
-      "taxCategoryIds must contain at most 50 entries.",
-    );
-  }
-  return uniqueIds;
+  const [integer, fraction = ""] = value.split(".");
+  return `${Number(integer)}.${fraction.padEnd(4, "0")}`;
+}
+
+function blankToNull(value: string | null | undefined): string | null {
+  return value === undefined || value === null || value.trim() === ""
+    ? null
+    : value;
 }

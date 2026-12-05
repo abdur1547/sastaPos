@@ -1,4 +1,4 @@
-import { PercentPipe } from "@angular/common";
+import { DecimalPipe } from "@angular/common";
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,7 +13,7 @@ import { SellLineGroup } from "../../state/sell-form.store";
 
 @Component({
   selector: "app-sale-items-table",
-  imports: [ReactiveFormsModule, MatIconModule, PercentPipe],
+  imports: [ReactiveFormsModule, MatIconModule, DecimalPipe],
   templateUrl: "./sale-items-table.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

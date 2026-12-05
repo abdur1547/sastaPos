@@ -42,7 +42,7 @@ describe("online onboarding API", () => {
     http.verify();
   });
 
-  it("posts one product using exact backend field names, without client status or tax assignments", async () => {
+  it("posts one product using exact backend field names, with the default tax treatment and no client status", async () => {
     const value: ProductFormValue = {
       name: " Tea ",
       sku: " ",
@@ -52,7 +52,11 @@ describe("online onboarding API", () => {
       unitPrice: "10.25",
       stockQuantity: "5",
       unitsOfMeasureId: "unit-1",
-      taxCategoryIds: [],
+      taxClassification: "STANDARD_RATED",
+      retailPrice: "",
+      salesTaxRate: "",
+      sroScheduleNo: "",
+      sroItemSerialNo: "",
       status: "ACTIVE",
     };
     const result = api.createProduct(value);
@@ -67,7 +71,11 @@ describe("online onboarding API", () => {
       unitPrice: "10.25",
       stockQuantity: "5",
       unitOfMeasureId: "unit-1",
-      taxCategoryIds: [],
+      taxClassification: "STANDARD_RATED",
+      retailPrice: null,
+      salesTaxRate: null,
+      sroScheduleNo: null,
+      sroItemSerialNo: null,
     });
     request.flush({
       id: "p1",
@@ -113,7 +121,11 @@ describe("online onboarding API", () => {
         unitPrice: "1",
         stockQuantity: "1",
         unitsOfMeasureId: "unit-1",
-        taxCategoryIds: [],
+        taxClassification: "STANDARD_RATED",
+        retailPrice: "",
+        salesTaxRate: "",
+        sroScheduleNo: "",
+        sroItemSerialNo: "",
         status: "ACTIVE",
       }),
     ).rejects.toThrow("offline");
@@ -164,7 +176,11 @@ describe("online onboarding API", () => {
       unitPrice: "1",
       stockQuantity: "1",
       unitsOfMeasureId: "unit-1",
-      taxCategoryIds: [],
+      taxClassification: "STANDARD_RATED",
+      retailPrice: "",
+      salesTaxRate: "",
+      sroScheduleNo: "",
+      sroItemSerialNo: "",
       status: "ACTIVE",
     });
     http

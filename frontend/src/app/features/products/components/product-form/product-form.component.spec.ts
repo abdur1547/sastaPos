@@ -135,22 +135,33 @@ describe("ProductFormComponent scanner", () => {
     expect(form().controls["barcode"].value).toBe("001");
   });
 
-  it("requires tax categories only for FBR-registered stores", async () => {
+  it("asks only for the fields the chosen tax treatment needs", async () => {
     await render();
-    const taxes = form().controls["taxCategoryIds"];
-    expect(taxes.valid).toBe(true);
+    const controls = form().controls;
+    expect(controls["taxClassification"].value).toBe("STANDARD_RATED");
+    expect(controls["retailPrice"].valid).toBe(true);
+    expect(controls["sroScheduleNo"].valid).toBe(true);
 
-    fixture.componentRef.setInput("requireTaxes", true);
-    await render();
-    expect(taxes.hasError("required")).toBe(true);
+    controls["taxClassification"].setValue("THIRD_SCHEDULE");
+    expect(controls["retailPrice"].hasError("required")).toBe(true);
+    controls["retailPrice"].setValue("0");
+    expect(controls["retailPrice"].valid).toBe(false);
+    controls["retailPrice"].setValue("120");
+    expect(controls["retailPrice"].valid).toBe(true);
 
-    taxes.setValue(["36a10d1c-eeb3-48e8-8c44-0ce74be0c969"]);
-    expect(taxes.valid).toBe(true);
+    controls["taxClassification"].setValue("REDUCED_RATED");
+    expect(controls["retailPrice"].valid).toBe(true);
+    expect(controls["salesTaxRate"].hasError("required")).toBe(true);
+    expect(controls["sroScheduleNo"].hasError("required")).toBe(true);
+    expect(controls["sroItemSerialNo"].hasError("required")).toBe(true);
+    controls["salesTaxRate"].setValue("18");
+    expect(controls["salesTaxRate"].valid).toBe(false);
+    controls["salesTaxRate"].setValue("10");
+    expect(controls["salesTaxRate"].valid).toBe(true);
 
-    fixture.componentRef.setInput("requireTaxes", false);
-    taxes.setValue([]);
-    await render();
-    expect(taxes.valid).toBe(true);
+    controls["taxClassification"].setValue("STANDARD_RATED");
+    expect(controls["salesTaxRate"].valid).toBe(true);
+    expect(controls["sroScheduleNo"].valid).toBe(true);
   });
 
   it("does not overwrite a disabled control", async () => {
@@ -175,7 +186,11 @@ describe("ProductFormComponent scanner", () => {
       stockQuantity: "5.00",
       status: "ACTIVE",
       unitsOfMeasureId: "unit",
-      taxCategoryIds: [],
+      taxClassification: "STANDARD_RATED",
+      retailPrice: null,
+      salesTaxRate: null,
+      sroScheduleNo: null,
+      sroItemSerialNo: null,
       storeId: "store",
       dateCreated: "",
       lastUpdated: "",

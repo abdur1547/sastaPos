@@ -17,26 +17,17 @@ export const SEED_UNITS: readonly (readonly [
   code: string,
   allowsFraction: boolean,
 ])[] = [
-  ["Piece", "pcs", false],
+  // FBR Digital Invoicing units only (same codes as the backend's reference list).
+  ["Pieces", "pcs", false],
   ["Kilogram", "kg", true],
   ["Gram", "g", true],
   ["Liter", "l", true],
-  ["Milliliter", "ml", true],
   ["Meter", "m", true],
-  ["Centimeter", "cm", true],
   ["Dozen", "dz", false],
-  ["Pack", "pack", false],
-  ["Box", "box", false],
-  ["Carton", "ctn", false],
-  ["Bottle", "btl", false],
-  ["Bag", "bag", false],
+  ["Packs", "pack", false],
   ["Pair", "pair", false],
   ["Set", "set", false],
-  ["Roll", "roll", false],
-  ["Sachet", "sachet", false],
-  ["Can", "can", false],
-  ["Packet", "pkt", false],
-  ["Ton", "ton", true],
+  ["Metric Ton", "mt", true],
 ];
 
 export const SEED_TAX_CATEGORIES: readonly (readonly [
@@ -122,7 +113,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "1450.00",
     stockQuantity: "35",
     status: "ACTIVE",
-    unitCode: "bag",
+    unitCode: "pcs",
     taxCode: "ZERO",
   },
   {
@@ -182,7 +173,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "620.00",
     stockQuantity: "75",
     status: "ACTIVE",
-    unitCode: "pkt",
+    unitCode: "pack",
     taxCode: "GST18",
   },
   {
@@ -194,7 +185,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "590.00",
     stockQuantity: "0",
     status: "ACTIVE",
-    unitCode: "pkt",
+    unitCode: "pack",
     taxCode: "GST18",
   },
   {
@@ -206,7 +197,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "410.00",
     stockQuantity: "12",
     status: "ACTIVE",
-    unitCode: "btl",
+    unitCode: "pcs",
     taxCode: "GST18",
   },
   {
@@ -278,7 +269,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "190.00",
     stockQuantity: "96",
     status: "ACTIVE",
-    unitCode: "btl",
+    unitCode: "pcs",
     taxCode: "GST18",
   },
   {
@@ -290,7 +281,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "110.00",
     stockQuantity: "144",
     status: "ACTIVE",
-    unitCode: "can",
+    unitCode: "pcs",
     taxCode: "GST18",
   },
   {
@@ -302,7 +293,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "90.00",
     stockQuantity: "300",
     status: "ACTIVE",
-    unitCode: "btl",
+    unitCode: "pcs",
     taxCode: "GST18",
   },
   {
@@ -326,7 +317,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "540.00",
     stockQuantity: "26",
     status: "ACTIVE",
-    unitCode: "btl",
+    unitCode: "pcs",
     taxCode: "GST18",
   },
   {
@@ -338,7 +329,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "80.00",
     stockQuantity: "110",
     status: "ACTIVE",
-    unitCode: "pkt",
+    unitCode: "pack",
     taxCode: "GST18",
   },
   {
@@ -350,7 +341,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "60.00",
     stockQuantity: "85",
     status: "ACTIVE",
-    unitCode: "pkt",
+    unitCode: "pack",
     taxCode: "GST18",
   },
   {
@@ -362,7 +353,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "70.00",
     stockQuantity: "6",
     status: "ACTIVE",
-    unitCode: "pkt",
+    unitCode: "pack",
     taxCode: "GST18",
   },
   {
@@ -434,7 +425,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "780.00",
     stockQuantity: "20",
     status: "ACTIVE",
-    unitCode: "btl",
+    unitCode: "pcs",
     taxCode: "GST18",
   },
   {
@@ -458,7 +449,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "310.00",
     stockQuantity: "14",
     status: "ACTIVE",
-    unitCode: "btl",
+    unitCode: "pcs",
     taxCode: "GST18",
   },
   {
@@ -470,7 +461,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "360.00",
     stockQuantity: "3",
     status: "ACTIVE",
-    unitCode: "btl",
+    unitCode: "pcs",
     taxCode: "GST18",
   },
   {
@@ -506,7 +497,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "250.00",
     stockQuantity: "30",
     status: "ACTIVE",
-    unitCode: "pkt",
+    unitCode: "pack",
     taxCode: "GST10",
   },
   {
@@ -518,7 +509,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "190.00",
     stockQuantity: "52",
     status: "ACTIVE",
-    unitCode: "pkt",
+    unitCode: "pack",
     taxCode: "GST10",
   },
   {
@@ -530,7 +521,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "130.00",
     stockQuantity: "41",
     status: "ACTIVE",
-    unitCode: "pkt",
+    unitCode: "pack",
     taxCode: "GST10",
   },
   {
@@ -542,7 +533,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "105.00",
     stockQuantity: "1",
     status: "ACTIVE",
-    unitCode: "sachet",
+    unitCode: "pack",
     taxCode: "GST10",
   },
   {
@@ -614,7 +605,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
     unitPrice: "850.00",
     stockQuantity: "0",
     status: "INACTIVE",
-    unitCode: "box",
+    unitCode: "pcs",
     taxCode: "EXEMPT",
   },
   {

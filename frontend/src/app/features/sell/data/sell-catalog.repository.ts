@@ -6,6 +6,11 @@ import {
   DatabaseExecutor,
   DatabaseService,
 } from "../../../core/database/database.service";
+import {
+  DEFAULT_TAX_TREATMENT,
+  isTaxTreatment,
+  taxRatePercent,
+} from "../../../shared/tax/tax-treatment";
 import { DraftSale } from "../models/sale.model";
 import { PendingBill, SellCustomer, SellProduct } from "../models/sell.model";
 
@@ -19,7 +24,12 @@ interface ProductRow {
   readonly stock_quantity: string | null;
   readonly allows_fraction: number | null;
   readonly unit_name: string | null;
-  readonly tax_rate: number | string | null;
+  readonly fbr_uom_description: string | null;
+  readonly tax_classification: string | null;
+  readonly retail_price: string | null;
+  readonly sales_tax_rate: string | null;
+  readonly sro_schedule_no: string | null;
+  readonly sro_item_serial_no: string | null;
   [key: string]: SqliteValue;
 }
 
@@ -38,18 +48,19 @@ interface DraftRow {
   [key: string]: SqliteValue;
 }
 
-// Sums every linked tax category rate, exactly like the backend's SaleCalculator.
+// The product's one tax treatment decides its rate, exactly like the backend's SaleCalculator.
 const PRODUCT_SELECT = `
   SELECT p.id, p.name, p.sku, p.barcode, p.pct_code, p.unit_price, p.stock_quantity,
-         u.allows_fraction AS allows_fraction, u.name AS unit_name,
-         COALESCE((SELECT SUM(CAST(t.rate AS REAL))
-                   FROM product_tax_categories ptc
-                   JOIN tax_categories t ON t.id = ptc.tax_category_id
-                   WHERE ptc.product_id = p.id), 0) AS tax_rate
+         u.allows_fraction AS allows_fraction, u.name AS unit_name, u.fbr_uom_description,
+         p.tax_classification, p.retail_price, p.sales_tax_rate, p.sro_schedule_no,
+         p.sro_item_serial_no
   FROM products p
   JOIN units_of_measures u ON u.id = p.units_of_measure_id`;
 
 export function mapProduct(row: ProductRow): SellProduct {
+  const taxClassification = isTaxTreatment(row.tax_classification)
+    ? row.tax_classification
+    : DEFAULT_TAX_TREATMENT;
   return {
     id: row.id,
     name: row.name,
@@ -60,8 +71,12 @@ export function mapProduct(row: ProductRow): SellProduct {
     stockQuantity: row.stock_quantity ?? "0",
     allowsFraction: Boolean(row.allows_fraction),
     unitName: row.unit_name ?? "",
-    // tax_categories.rate is stored as a percent (18 = 18%); the calculator expects a fraction.
-    taxRate: Number(row.tax_rate ?? 0) / 100,
+    fbrUom: row.fbr_uom_description || null,
+    taxClassification,
+    taxRate: taxRatePercent(taxClassification, row.sales_tax_rate),
+    retailPrice: row.retail_price || null,
+    sroScheduleNo: row.sro_schedule_no || null,
+    sroItemSerialNo: row.sro_item_serial_no || null,
   };
 }
 

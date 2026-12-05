@@ -17,7 +17,8 @@ describe("SaleItemsTableComponent", () => {
     stockQuantity: "10.00",
     allowsFraction: false,
     unitName: "pcs",
-    taxRate: 0,
+    taxClassification: "STANDARD_RATED",
+    taxRate: "0.0000",
   };
 
   function quantityInput(): HTMLInputElement {
@@ -59,7 +60,7 @@ describe("SaleItemsTableComponent", () => {
       "Units",
       "Line subtotal",
       "Tax %",
-      "Tax amount",
+      "Tax included",
       "Line total",
       "",
     ]);
@@ -69,9 +70,10 @@ describe("SaleItemsTableComponent", () => {
   });
 
   it.each([
-    [0, "0%", "0.00", "200.00"],
-    [0.175, "17.5%", "35.00", "235.00"],
-    [0.0755, "7.55%", "15.10", "215.10"],
+    // Shelf prices include tax: the line total stays 2 x 100.00 and the tax is the part inside it.
+    ["0.0000", "0%", "0.00", "200.00"],
+    ["17.5000", "17.5%", "29.79", "200.00"],
+    ["7.5500", "7.55%", "14.04", "200.00"],
   ])(
     "displays the product tax rate %s and calculated line amounts",
     (taxRate, percentage, amount, total) => {
@@ -90,8 +92,8 @@ describe("SaleItemsTableComponent", () => {
   );
 
   it("updates each product's tax amount and line total when its quantity changes", () => {
-    store.addProduct({ ...product, taxRate: 0.1 });
-    store.addProduct({ ...product, id: "p2", taxRate: 0.05 }, 2);
+    store.addProduct({ ...product, taxRate: "10.0000" });
+    store.addProduct({ ...product, id: "p2", taxRate: "5.0000" }, 2);
     fixture.componentRef.setInput("priced", store.totals().lines);
     fixture.detectChanges();
 
@@ -105,12 +107,12 @@ describe("SaleItemsTableComponent", () => {
       element.querySelectorAll("tbody .col-tax-amount"),
     ).map((cell) => cell.textContent?.trim());
 
-    expect(taxAmounts).toEqual(["Rs 20.00", "Rs 10.00"]);
+    expect(taxAmounts).toEqual(["Rs 18.18", "Rs 9.52"]);
     const lineTotals = Array.from(
       element.querySelectorAll("tbody .col-total"),
     ).map((cell) => cell.textContent?.trim());
 
-    expect(lineTotals).toEqual(["Rs 220.00", "Rs 210.00"]);
+    expect(lineTotals).toEqual(["Rs 200.00", "Rs 200.00"]);
   });
 
   it("increments whole-unit quantities by exactly one from the first step", () => {

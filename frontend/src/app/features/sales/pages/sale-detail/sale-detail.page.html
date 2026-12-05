@@ -213,7 +213,7 @@
         <td class="col-number">Rs {{ item.unitPrice }}</td>
         <td class="col-number">{{ item.quantity }}</td>
         <td class="col-number">Rs {{ item.lineSubtotal }}</td>
-        <td class="col-number">{{ item.taxRate | percent: "1.0-2" }}</td>
+        <td class="col-number">{{ item.taxRate | number: "1.0-2" }}%</td>
         <td class="col-number">Rs {{ item.taxAmount }}</td>
         <td class="col-number strong">Rs {{ item.lineTotal }}</td>
       </tr>

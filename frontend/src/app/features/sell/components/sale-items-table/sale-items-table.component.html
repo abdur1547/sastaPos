@@ -37,7 +37,7 @@
         <th
           class="col-tax-amount sticky top-0 bg-surface-canvas text-ink-muted text-[11px] font-extrabold tracking-wider uppercase text-left p-2.5 px-3 border-b border-border-subtle whitespace-nowrap"
         >
-          Tax amount
+          Tax included
         </th>
         <th
           class="col-total sticky top-0 bg-surface-canvas text-ink-muted text-[11px] font-extrabold tracking-wider uppercase text-left p-2.5 px-3 border-b border-border-subtle whitespace-nowrap"
@@ -87,12 +87,12 @@
           <td
             class="col-subtotal p-2.5 px-3 text-ink-strong border-b border-border-subtle whitespace-nowrap"
           >
-            Rs {{ priced()[i]?.taxable }}
+            Rs {{ priced()[i]?.gross }}
           </td>
           <td
             class="col-tax-rate p-2.5 px-3 text-ink-strong border-b border-border-subtle whitespace-nowrap"
           >
-            {{ product.taxRate | percent: "1.0-2" }}
+            {{ product.taxRate | number: "1.0-2" }}%
           </td>
           <td
             class="col-tax-amount p-2.5 px-3 text-ink-strong border-b border-border-subtle whitespace-nowrap"

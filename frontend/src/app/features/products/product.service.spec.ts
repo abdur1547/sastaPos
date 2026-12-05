@@ -1,7 +1,6 @@
 import { TestBed } from "@angular/core/testing";
 
 import { AuthService } from "../../core/auth/auth.service";
-import { FbrRegistrationService } from "../store/fbr-registration.service";
 import { ProductRepository } from "./product.repository";
 import { ProductService } from "./product.service";
 
@@ -11,7 +10,6 @@ jest.mock("../../core/powersync/powersync.service", () => ({
 
 const STORE_ID = "8f2fcf9e-44f8-45fc-a319-761910940071";
 const UNIT_ID = "7b34a868-e7dd-4e39-8c24-4c301adf73fe";
-const TAX_ID = "36a10d1c-eeb3-48e8-8c44-0ce74be0c969";
 
 describe("ProductService", () => {
   const repository = {
@@ -23,21 +21,15 @@ describe("ProductService", () => {
     watch: jest.fn(),
   };
   let storeId: string | null;
-  let fbrRegistered: boolean;
   let service: ProductService;
 
   beforeEach(() => {
     jest.resetAllMocks();
     storeId = STORE_ID;
-    fbrRegistered = false;
     TestBed.configureTestingModule({
       providers: [
         { provide: AuthService, useValue: { user: () => ({ storeId }) } },
         { provide: ProductRepository, useValue: repository },
-        {
-          provide: FbrRegistrationService,
-          useValue: { registered: () => fbrRegistered },
-        },
       ],
     });
     service = TestBed.inject(ProductService);
@@ -51,7 +43,6 @@ describe("ProductService", () => {
       pctCode: " PCT-1 ",
       unitPrice: "12",
       unitsOfMeasureId: UNIT_ID,
-      taxCategoryIds: [TAX_ID, TAX_ID],
       description: "",
     });
 
@@ -63,7 +54,9 @@ describe("ProductService", () => {
         stockQuantity: "0.00",
         status: "ACTIVE",
         description: "",
-        taxCategoryIds: [TAX_ID],
+        taxClassification: "STANDARD_RATED",
+        retailPrice: null,
+        salesTaxRate: null,
         storeId: STORE_ID,
       }),
     );
@@ -72,7 +65,7 @@ describe("ProductService", () => {
     );
   });
 
-  it("keeps tax categories optional for stores not registered with FBR", async () => {
+  it("keeps only the fields the tax treatment uses", async () => {
     repository.create.mockImplementation(async (product) => product);
 
     await service.create({
@@ -80,28 +73,49 @@ describe("ProductService", () => {
       pctCode: "PCT-1",
       unitPrice: "12",
       unitsOfMeasureId: UNIT_ID,
+      taxClassification: "REDUCED_RATED",
+      salesTaxRate: "10",
+      retailPrice: "99",
+      sroScheduleNo: " EIGHTH SCHEDULE Table 1 ",
+      sroItemSerialNo: "82",
     });
 
     expect(repository.create).toHaveBeenCalledWith(
-      expect.objectContaining({ taxCategoryIds: [] }),
+      expect.objectContaining({
+        taxClassification: "REDUCED_RATED",
+        salesTaxRate: "10.0000",
+        retailPrice: null,
+        sroScheduleNo: "EIGHTH SCHEDULE Table 1",
+        sroItemSerialNo: "82",
+      }),
     );
   });
 
-  it("requires a tax category for FBR-registered stores", async () => {
-    fbrRegistered = true;
-
+  it("rejects a treatment without the fields FBR needs for it", async () => {
+    const base = {
+      name: "Tea",
+      pctCode: "PCT-1",
+      unitPrice: "12",
+      unitsOfMeasureId: UNIT_ID,
+    };
+    await expect(
+      service.create({ ...base, taxClassification: "THIRD_SCHEDULE" }),
+    ).rejects.toThrow("printed retail price");
+    await expect(
+      service.create({ ...base, taxClassification: "EXEMPT" }),
+    ).rejects.toThrow("SRO schedule");
     await expect(
       service.create({
-        name: "Tea",
-        pctCode: "PCT-1",
-        unitPrice: "12",
-        unitsOfMeasureId: UNIT_ID,
-        taxCategoryIds: [],
+        ...base,
+        taxClassification: "REDUCED_RATED",
+        salesTaxRate: "18",
+        sroScheduleNo: "s",
+        sroItemSerialNo: "1",
       }),
-    ).rejects.toThrow("required for FBR-registered stores");
+    ).rejects.toThrow("reduced rate");
     expect(() =>
-      service.update(UNIT_ID, { taxCategoryIds: [] }),
-    ).toThrow("required for FBR-registered stores");
+      service.update(UNIT_ID, { taxClassification: "ZERO_RATED" }),
+    ).toThrow("SRO schedule");
     expect(repository.create).not.toHaveBeenCalled();
     expect(repository.update).not.toHaveBeenCalled();
   });
@@ -119,7 +133,7 @@ describe("ProductService", () => {
   });
 
   it("rejects an empty update request", () => {
-    expect(() => service.update(TAX_ID, {})).toThrow(
+    expect(() => service.update(UNIT_ID, {})).toThrow(
       "At least one editable product field",
     );
     expect(repository.update).not.toHaveBeenCalled();

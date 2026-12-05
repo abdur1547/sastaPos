@@ -119,7 +119,7 @@ export class SaleService {
       saleItems: totals.lines.map((line) => ({
         productId: line.product.id,
         quantity: line.quantity,
-        itemTotal: line.taxable,
+        itemTotal: line.gross,
       })),
       payments:
         payment && paid > 0n

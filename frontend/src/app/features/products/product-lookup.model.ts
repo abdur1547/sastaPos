@@ -15,20 +15,3 @@ export function toUnitSelectOptions(
     label: `${unit.name} (${unit.code})`,
   }));
 }
-
-export interface TaxCategoryOption {
-  readonly id: string;
-  readonly name: string;
-  readonly code: string;
-  readonly rate: number;
-}
-
-/** Tax categories as searchable choices, labelled "Name (code)" so either can be searched. */
-export function toTaxCategorySelectOptions(
-  taxes: readonly TaxCategoryOption[],
-): readonly SearchSelectOption[] {
-  return taxes.map((tax) => ({
-    value: tax.id,
-    label: `${tax.name} (${tax.code})`,
-  }));
-}

@@ -11,7 +11,6 @@ import { SellProduct } from "../models/sell.model";
 import { SaleConflictError } from "../sell.errors";
 import {
   SaleRepository,
-  allocateDiscount,
   fiscalReportingGate,
   localInvoiceDate,
 } from "./sale.repository";
@@ -32,7 +31,8 @@ describe("SaleRepository invoice allocation", () => {
     stockQuantity: "10.00",
     allowsFraction: false,
     unitName: "pcs",
-    taxRate: 0,
+    taxClassification: "EXEMPT",
+    taxRate: "0.0000",
   };
   const settings: BusinessSettings = {
     id: "settings-a",
@@ -350,12 +350,15 @@ describe("SaleRepository invoice allocation", () => {
       id: "product-taxed",
       name: "Cooking Oil 1L",
       pctCode: "1517.10.90",
-      taxRate: 0.18,
+      unitPrice: "118.00",
+      fbrUom: "Liter",
+      taxClassification: "STANDARD_RATED",
+      taxRate: "18.0000",
     };
     const taxedRequest: SaleRequest = {
       ...request,
       saleItems: [
-        { productId: taxedProduct.id, quantity: "2.00", itemTotal: "200.00" },
+        { productId: taxedProduct.id, quantity: "2.00", itemTotal: "236.00" },
       ],
       discount: "10.00",
       payments: [{ ...request.payments[0], amount: "226.00" }],
@@ -417,19 +420,10 @@ describe("SaleRepository invoice allocation", () => {
       };
     }
 
-    function sellTaxedProduct() {
+    function sellTaxedProduct(overrides: Partial<SellProduct> = {}) {
       TestBed.inject(SellCatalogRepository).findProductsByIds = jest
         .fn()
-        .mockResolvedValue([taxedProduct]);
-      (transaction.getAll as jest.Mock).mockResolvedValue([
-        {
-          id: taxedProduct.id,
-          tax_classification: "STANDARD_RATED",
-          retail_price: null,
-          sro_schedule_no: null,
-          fbr_uom_description: "Liter",
-        },
-      ]);
+        .mockResolvedValue([{ ...taxedProduct, ...overrides }]);
     }
 
     it("snapshots reporting ON and the store's environment when registered and not paused", async () => {
@@ -505,7 +499,7 @@ describe("SaleRepository invoice allocation", () => {
       expect(intent.reportingEnabled).toBe(0);
     });
 
-    it("writes per-line sales tax, FBR unit, discount share and tax treatment for FBR", async () => {
+    it("writes per-line tax-inclusive values, FBR unit, discount share and tax treatment for FBR", async () => {
       storeReturns(registeredStore);
       sellTaxedProduct();
 
@@ -518,40 +512,69 @@ describe("SaleRepository invoice allocation", () => {
           pctCode: "1517.10.90",
           quantity: "2.00",
           uoM: "Liter",
-          salesTaxRate: "0.1800",
-          taxableAmount: "200.00",
-          salesTaxAmount: "36.00",
+          unitPrice: "118.00",
+          salesTaxRate: "18.0000",
+          rate: "18%",
+          saleType: "Goods at standard rate (default)",
+          // 2 x 118.00 - 10.00 discount = 226.00 paid; 34.47 of it is sales tax.
+          taxableAmount: "191.53",
+          salesTaxAmount: "34.47",
           discountAmount: "10.00",
+          lineTotal: "226.00",
           furtherTaxAmount: "0.00",
           extraTaxAmount: "0.00",
           taxClassification: "STANDARD_RATED",
           retailPrice: null,
         }),
       ]);
-      expect(transaction.getAll).toHaveBeenCalledWith(
-        expect.stringContaining("fbr_uom_description"),
-        [taxedProduct.id],
-      );
+      expect(snapshot.totals).toMatchObject({
+        subtotal: "236.00",
+        discount: "10.00",
+        taxable: "191.53",
+        tax: "34.47",
+        total: "226.00",
+      });
     });
 
     it("sends the printed retail price only for 3rd Schedule goods", async () => {
       storeReturns(registeredStore);
-      sellTaxedProduct();
-      (transaction.getAll as jest.Mock).mockResolvedValue([
-        {
-          id: taxedProduct.id,
-          tax_classification: "THIRD_SCHEDULE",
-          retail_price: "125.00",
-          sro_schedule_no: "THIRD SCHEDULE",
-          fbr_uom_description: "Liter",
-        },
-      ]);
+      sellTaxedProduct({
+        taxClassification: "THIRD_SCHEDULE",
+        retailPrice: "125.00",
+        sroScheduleNo: "THIRD SCHEDULE",
+      });
 
       await repository.submit(taxedRequest, context);
 
       const [item] = intentWrite().snapshot.items;
       expect(item.retailPrice).toBe("250.00");
       expect(item.sroScheduleNo).toBe("THIRD SCHEDULE");
+      expect(item.saleType).toBe("3rd Schedule Goods");
+      // Tax comes from the printed price: 250.00 - 250.00 x 100 / 118.
+      expect(item.salesTaxAmount).toBe("38.14");
+      expect(item.taxableAmount).toBe("187.86");
+    });
+
+    it("sends the SRO item and Exempt rate for exempt goods", async () => {
+      storeReturns(registeredStore);
+      sellTaxedProduct({
+        taxClassification: "EXEMPT",
+        taxRate: "0.0000",
+        sroScheduleNo: "6th Schd Table I",
+        sroItemSerialNo: "100",
+      });
+
+      await repository.submit(taxedRequest, context);
+
+      const [item] = intentWrite().snapshot.items;
+      expect(item).toMatchObject({
+        rate: "Exempt",
+        saleType: "Exempt goods",
+        sroScheduleNo: "6th Schd Table I",
+        sroItemSerialNo: "100",
+        salesTaxAmount: "0.00",
+        taxableAmount: "226.00",
+      });
     });
 
     it("defaults a walk-in buyer to the store's province", async () => {
@@ -569,9 +592,7 @@ describe("SaleRepository invoice allocation", () => {
     it("dates an after-midnight sale by Pakistan time, not UTC", async () => {
       storeReturns(registeredStore);
       // 01:30 on 14 Oct in Karachi is still 13 Oct in UTC.
-      jest
-        .useFakeTimers()
-        .setSystemTime(new Date("2026-10-14T01:30:00+05:00"));
+      jest.useFakeTimers().setSystemTime(new Date("2026-10-14T01:30:00+05:00"));
       try {
         await repository.submit(request, context);
       } finally {
@@ -619,22 +640,12 @@ describe("FBR reporting helpers", () => {
   );
 
   it("only targets PRODUCTION when the store says so", () => {
-    expect(fiscalReportingGate({ fbr_environment: "PRODUCTION" }).environment).toBe(
-      "PRODUCTION",
-    );
+    expect(
+      fiscalReportingGate({ fbr_environment: "PRODUCTION" }).environment,
+    ).toBe("PRODUCTION");
     expect(fiscalReportingGate({ fbr_environment: "bogus" }).environment).toBe(
       "SANDBOX",
     );
-  });
-
-  it("splits the invoice discount by line value and keeps the exact total", () => {
-    const shares = allocateDiscount(
-      [{ taxable: "100.00" }, { taxable: "50.00" }, { taxable: "50.00" }],
-      "10.01",
-    );
-    expect(shares).toEqual(["5.00", "2.50", "2.51"]);
-    expect(allocateDiscount([{ taxable: "100.00" }], "0.00")).toEqual(["0.00"]);
-    expect(allocateDiscount([], "5.00")).toEqual([]);
   });
 
   it("dates by the store timezone and falls back to Pakistan for an unknown zone", () => {
@@ -644,6 +655,8 @@ describe("FBR reporting helpers", () => {
     expect(localInvoiceDate("2026-10-13T20:30:00.000Z", "Not/AZone")).toBe(
       "2026-10-14",
     );
-    expect(localInvoiceDate("2026-10-13T20:30:00.000Z", null)).toBe("2026-10-14");
+    expect(localInvoiceDate("2026-10-13T20:30:00.000Z", null)).toBe(
+      "2026-10-14",
+    );
   });
 });
