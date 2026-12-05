@@ -1,4 +1,5 @@
--- Removes dev seed data (products, dev parties, test movements, and unused dev tax categories).
+-- Removes dev seed data (products, dev parties and their stock movements). Reference data seeded
+-- by migrations (units, tax categories, tax rules) is kept.
 -- Safe for development reset; preserves production, sales, payments, and user-created data.
 BEGIN;
 
@@ -47,14 +48,5 @@ WHERE name IN (
 AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.vendor_id = vendors.id)
 AND NOT EXISTS (SELECT 1 FROM ledger_entries l WHERE l.vendor_id = vendors.id);
 
--- 4. Remove dev seeded tax categories only if not used by remaining products
-DELETE FROM tax_categories tc
-WHERE tc.code IN (
-    'GST18', 'THIRD_SCHED', 'EIGHTH_SCHED_10', 'EIGHTH_SCHED_1',
-    'ZERO_RATED', 'EXEMPT', 'FURTHER4', 'FED_BEV_20', 'FED_JUICE_20',
-    'PRA_SERVICES_16', 'SRB_SERVICES_15', 'KPRA_SERVICES_15',
-    'BRA_SERVICES_15', 'ICT_SERVICES_16', 'GST10', 'FURTHER3', 'ZERO'
-)
-AND NOT EXISTS (SELECT 1 FROM product_tax_categories p WHERE p.tax_category_id = tc.id);
 
 COMMIT;

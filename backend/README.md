@@ -147,7 +147,7 @@ java -Dserver.port="${PORT:-8080}" -Duser.timezone=UTC \
   -jar target/sastaPos-0.0.1-SNAPSHOT.jar
 ```
 
-The committed `application-prod.yml` currently enables Hibernate schema updates and disables Flyway. For JAR deployments, override these settings to use controlled migrations and schema validation. The Docker image below supplies these safer defaults.
+Every profile (dev, staging, prod) builds the schema with the Flyway migrations in `src/main/resources/db/migration` and only validates it with Hibernate (`ddl-auto: validate`); Hibernate never changes the schema. Automatic baselining is off, so Flyway refuses to start on a non-empty database it did not create.
 
 ### Docker Image
 
@@ -196,10 +196,9 @@ docker run --detach --name sasta-pos-backend \
   sasta-pos-backend:latest
 ```
 
-The container enables Flyway at `classpath:db/migration`, disables automatic
-baselining, validates the Hibernate schema, and disables SQL query logging.
-These environment defaults intentionally override the less restrictive production
-profile. New databases are migrated automatically. Existing databases without
+The container also sets Flyway at `classpath:db/migration`, no automatic
+baselining and Hibernate schema validation explicitly, and disables SQL query
+logging. New databases are migrated automatically. Existing databases without
 Flyway history must be reviewed and explicitly baselined before deployment;
 do not blindly enable baselining or schema updates. Deployment environment
 variables can override the image defaults. Set `SERVER_PORT` and adjust the port

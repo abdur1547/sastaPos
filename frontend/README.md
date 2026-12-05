@@ -49,7 +49,7 @@ No HTTP call is required to save, and no invoice balance is changed. PowerSync
 uploads the queued writes to `/api/sync/upload` when online. A saved payment cannot
 be submitted again while navigation completes.
 
-Deploy backend migration `V9__customer_account_payments.sql` and reload the
+Deploy the backend (its migrations) and reload the
 [PowerSync sync rules](../powersync/sync-config.yaml) before deploying this client.
 Jest covers the rendered navigation/form, money validation, and transaction
 orchestration; backend PostgreSQL integration tests cover atomic posting,

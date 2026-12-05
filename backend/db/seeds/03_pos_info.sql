@@ -1,7 +1,5 @@
--- Baseline singleton row for pos_info.
--- Required by FBR Digital Invoicing integration and synced read-only to all POS clients. Idempotent.
-
-CREATE UNIQUE INDEX IF NOT EXISTS uq_pos_info_singleton ON pos_info ((true));
+-- Dev POS identity: fills the vendor / FBR registration values on the pos_info singleton row
+-- (created by migration V1). Synced read-only to all POS clients. Idempotent.
 
 DO $$
 BEGIN

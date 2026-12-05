@@ -170,7 +170,7 @@ public abstract class AuthApiTestBase {
             "WHT_SEC153_CO_NON_ATL", "WHT_SEC153_IND_ATL", "WHT_SEC153_IND_NON_ATL", "WHT_SEC153_FMCG_DIST"
     );
 
-    /** FBR's Digital Invoicing UOM list: the only units that exist (db/reference/units_of_measure.sql). */
+    /** FBR's Digital Invoicing UOM list: the only units that exist (seeded by migration V8__reference_data.sql). */
     protected static final Set<String> STATUTORY_OR_PACKAGING_UOM_CODES = java.util.Set.of(
             "pcs", "kg", "g", "l", "40kg", "pack", "dz", "mt", "m",
             "pair", "set", "sq_yd", "kwh", "mmbtu", "carat", "m3", "gal",

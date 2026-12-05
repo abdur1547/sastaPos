@@ -1,6 +1,6 @@
 -- Dev seed: Comprehensive grocery, wholesale, and FMCG store product catalogue.
 -- Override target store with:  psql -v store_id="'<uuid>'" -f 02_products.sql
--- Requires 02_units_of_measure.sql. Each product has one sales tax treatment (tax_class); shelf
+-- Units of measure come from migration V8. Each product has one sales tax treatment (tax_class); shelf
 -- prices include tax. SRO item numbers below are dev placeholders: use the real ones from the SRO.
 -- Idempotent: skips products that already exist in the target store by sku, barcode, pct_code, or name.
 
@@ -10,21 +10,6 @@
 \endif
 
 BEGIN;
-
--- Ensure schema columns exist if migration has not run yet
-ALTER TABLE products ADD COLUMN IF NOT EXISTS tax_basis varchar(50) DEFAULT 'TRANSACTION_VALUE';
-ALTER TABLE products ADD COLUMN IF NOT EXISTS retail_price numeric(18,2);
-ALTER TABLE products ADD COLUMN IF NOT EXISTS tax_classification varchar(50) DEFAULT 'STANDARD_RATED';
-ALTER TABLE products ADD COLUMN IF NOT EXISTS sro_schedule_no varchar(100);
-ALTER TABLE products ADD COLUMN IF NOT EXISTS sro_item_serial_no varchar(100);
-ALTER TABLE products ADD COLUMN IF NOT EXISTS sales_tax_rate numeric(18,4);
-ALTER TABLE products ADD COLUMN IF NOT EXISTS fed_applicable boolean DEFAULT false;
-ALTER TABLE products ADD COLUMN IF NOT EXISTS fed_rate numeric(18,4) DEFAULT 0.0000;
-ALTER TABLE products ADD COLUMN IF NOT EXISTS fed_calculation_type varchar(50) DEFAULT 'PERCENTAGE_OF_VALUE';
-ALTER TABLE products ADD COLUMN IF NOT EXISTS average_cost numeric(18,6);
-ALTER TABLE products ADD COLUMN IF NOT EXISTS inventory_value numeric(18,2);
-ALTER TABLE products ADD COLUMN IF NOT EXISTS cost_status varchar(50) NOT NULL DEFAULT 'UNKNOWN';
-ALTER TABLE products ALTER COLUMN cost_status SET DEFAULT 'UNKNOWN';
 
 CREATE TEMP TABLE seed_products (
     name text, sku text, barcode text, pct_code text, description text,

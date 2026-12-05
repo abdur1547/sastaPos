@@ -9,20 +9,6 @@
 
 BEGIN;
 
--- Ensure required columns exist
-ALTER TABLE customers ADD COLUMN IF NOT EXISTS strn varchar(255);
-ALTER TABLE customers ADD COLUMN IF NOT EXISTS sales_tax_registration_status varchar(50) DEFAULT 'UNREGISTERED';
-ALTER TABLE customers ADD COLUMN IF NOT EXISTS cnic varchar(50);
-ALTER TABLE customers ADD COLUMN IF NOT EXISTS buyer_type varchar(50) DEFAULT 'BUSINESS';
-ALTER TABLE customers ADD COLUMN IF NOT EXISTS is_withholding_agent boolean DEFAULT false;
-ALTER TABLE customers ADD COLUMN IF NOT EXISTS atl_status varchar(20) DEFAULT 'ACTIVE';
-ALTER TABLE customers ADD COLUMN IF NOT EXISTS province_code varchar(10) DEFAULT 'PB';
-
-ALTER TABLE vendors ADD COLUMN IF NOT EXISTS vendor_type varchar(50) DEFAULT 'DISTRIBUTOR';
-ALTER TABLE vendors ADD COLUMN IF NOT EXISTS is_withholding_agent boolean DEFAULT false;
-ALTER TABLE vendors ADD COLUMN IF NOT EXISTS atl_status varchar(20) DEFAULT 'ACTIVE';
-ALTER TABLE vendors ADD COLUMN IF NOT EXISTS province_code varchar(10) DEFAULT 'PB';
-
 WITH target AS (
     SELECT COALESCE((:store_id)::uuid, (SELECT id FROM stores ORDER BY date_created LIMIT 1)) AS id
 )

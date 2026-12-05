@@ -748,7 +748,7 @@ Hard-deleting a `sale` row (and cascading to `sale_items`/`payments`/`stock_move
 ### Offline void (desktop app)
 For a proven excluded/non-fiscal source, the planned void writes reversals, payment treatment and aggregates in one native SQLite transaction, then uploads atomically. A fiscal-managed source first needs an online backend reservation against authoritative status, even if the local cached state says never sent; offline permits a request draft only. Once reserved, commit the same atomic local void and upload reservation/operation identity. OWNER authorization is enforced locally and on authenticated backend processing; UI checks alone are insufficient.
 
-### Database guard (`V7__sales_register_integrity`)
+### Database guard (`sales_guard_posted_changes` trigger, `V4__sales.sql`)
 The existing guard protects posted sales from financial edits. The planned purchase/return/sync work must extend equivalent integrity checks to every posted surface and permit only validated system-managed return/refund aggregates. A failed business operation rejects the whole operation, not individual rows with partial stock/ledger effects.
 
 ## 5c. Get all sales (require auth) — list with filters
@@ -940,7 +940,7 @@ Records money received from a customer against their outstanding balance. This i
 - The payment ID and its ledger entry ID are the same UUID (in separate tables); `ledger_entries.payment_id` links the two. This is specific to standalone customer settlements.
 - PowerSync queues these writes for `POST /api/sync/upload`. The customer-payment bulk service validates the context and creates the canonical ledger entry plus balance effect atomically when accepting the payment, even if its ledger copy arrives in a later upload batch. Both the REST endpoint and uploads use the same posting service.
 - Retried uploads acknowledge the original posting without applying its balance effect again or undoing a subsequent void. Client balance patches are ignored by the server. Standalone payment amounts are immutable; deleting them is rejected.
-- Deploy migration `V9__customer_account_payments.sql` before the updated desktop client, and reload/restart PowerSync with the updated sync rules so standalone payments download to other store devices.
+- Deploy the backend (its migrations) before the updated desktop client, and reload/restart PowerSync with the updated sync rules so standalone payments download to other store devices.
 
 ## 6e. Void customer payment (require auth)
 
@@ -1838,10 +1838,9 @@ Tax categories link products to statutory tax rates and exemptions:
 
 ### 15d. System Reference Seeding & Environment Baseline
 All global catalogues (`units_of_measures`, `tax_categories`, `tax_rules`, `pos_info`) are seeded via automated migrations and version-controlled seed scripts:
-1. Production & Staging: Initialized through idempotent migrations (`V5`, `V8`, `V12`).
-2. Local Development & Integration Testing: Initialized via `backend/db/seeds/seed.sh` which executes:
-   - `01_tax_categories.sql`: All 13 statutory sales tax, FED, and provincial tax categories.
-   - `03_tax_rules.sql`: Versioned statutory tax engine rules (18% GST, 4% Further Tax, 11th Schedule WHT, Section 153 WHT).
-   - `04_units_of_measure.sql`: Complete 30 FBR statutory units + 11 wholesale packaging conversions.
+1. Every environment: Flyway migrations `V1__stores_and_users.sql` (the `pos_info` row) and `V8__reference_data.sql` (the 29 FBR units of measure, 14 statutory tax categories and 9 statutory tax rules).
+2. Local Development: sample business data via `backend/db/seeds/seed.sh`, run after the backend has migrated an empty database:
+   - `03_pos_info.sql`: dev vendor / FBR registration values on the `pos_info` row.
+   - `00_store.sql`: a store with its business settings, users and FBR settings.
    - `05_dev_parties.sql`: 6 wholesale customer personas (registered filer, unregistered trader, end consumer, withholding agent, non-ATL) and 3 vendor personas (FMCG manufacturer, grain wholesaler, farmer).
    - `02_products.sql`: 50 grocery and wholesale FMCG products pre-mapped to statutory PCT codes, tax categories, retail prices, and UoMs.
