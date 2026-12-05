@@ -40,6 +40,8 @@ export interface SaleReceipt {
   readonly totalAmount: string;
   readonly totalPaid: string;
   readonly remaining: string;
+  /** The automatic receipt is waiting for FBR's invoice number and QR code. */
+  readonly awaitingFbr?: boolean;
 }
 
 export interface DraftSale {

@@ -15,6 +15,8 @@ import {
   localInvoiceDate,
 } from "./sale.repository";
 import { SellCatalogRepository } from "./sell-catalog.repository";
+import { OnlineService } from "../../../core/network/online.service";
+import { signal } from "@angular/core";
 
 jest.mock("../../../core/powersync/powersync.service", () => ({
   PowerSyncService: class PowerSyncService {},
@@ -22,6 +24,7 @@ jest.mock("../../../core/powersync/powersync.service", () => ({
 
 describe("SaleRepository invoice allocation", () => {
   const context = { storeId: "store-a", userId: "user-a" };
+  const online = signal(true);
   const product: SellProduct = {
     id: "product-a",
     name: "Widget",
@@ -74,6 +77,7 @@ describe("SaleRepository invoice allocation", () => {
   let consoleSpy: jest.SpyInstance;
 
   beforeEach(() => {
+    online.set(true);
     consoleSpy = jest.spyOn(console, "error").mockImplementation();
     execute.mockReset().mockResolvedValue({ rows: [], rowsAffected: 1 });
     getOptional.mockReset().mockResolvedValue(null);
@@ -82,6 +86,7 @@ describe("SaleRepository invoice allocation", () => {
     transaction = { execute, getOptional, get, getAll: jest.fn() };
     TestBed.configureTestingModule({
       providers: [
+        { provide: OnlineService, useValue: { online } },
         {
           provide: DatabaseService,
           useValue: {
@@ -223,9 +228,10 @@ describe("SaleRepository invoice allocation", () => {
   it("captures the receipt through the native view in the same sale transaction, after all writes", async () => {
     const receipt = await repository.submit(request, context);
     expect(execute.mock.calls.at(-1)).toEqual([
-      "INSERT INTO receipt_commits (sale_id) VALUES (?)",
-      [receipt.id],
+      "INSERT INTO receipt_commits (sale_id, hold_for_fbr) VALUES (?, ?)",
+      [receipt.id, 0],
     ]);
+    expect(receipt.awaitingFbr).toBe(false);
   });
 
   it("propagates receipt persistence failure so the sale transaction rolls back", async () => {
@@ -452,6 +458,31 @@ describe("SaleRepository invoice allocation", () => {
         seller: { name: "Al-Madina Traders", ntn: "1234567-8", province: "SD" },
         totals: { total: "100.00", paid: "100.00" },
       });
+    });
+
+    it("holds the receipt for FBR's number only when the sale is reported and the till is online", async () => {
+      const holdFlag = () =>
+        execute.mock.calls.find(([sql]) =>
+          sql.includes("receipt_commits"),
+        )![1][1];
+
+      storeReturns(registeredStore);
+      const reported = await repository.submit(request, context);
+      expect(reported.awaitingFbr).toBe(true);
+      expect(holdFlag()).toBe(1);
+
+      execute.mockClear();
+      online.set(false);
+      const offline = await repository.submit(request, context);
+      expect(offline.awaitingFbr).toBe(false);
+      expect(holdFlag()).toBe(0);
+
+      execute.mockClear();
+      online.set(true);
+      storeReturns({ ...registeredStore, fbr_reporting_enabled: 0 });
+      const paused = await repository.submit(request, context);
+      expect(paused.awaitingFbr).toBe(false);
+      expect(holdFlag()).toBe(0);
     });
 
     it("still writes the record but snapshots reporting OFF while the owner has paused reporting", async () => {

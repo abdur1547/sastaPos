@@ -1,4 +1,5 @@
 import { ErrorHandler } from "@angular/core";
+import { PrintingGateway } from "../../core/hardware/printing.gateway";
 import { ComponentFixture, TestBed } from "@angular/core/testing";
 import { MatDialog } from "@angular/material/dialog";
 import { MatSnackBar } from "@angular/material/snack-bar";
@@ -101,6 +102,10 @@ describe("SellPage scanner", () => {
     await TestBed.configureTestingModule({
       imports: [SellPage],
       providers: [
+        {
+          provide: PrintingGateway,
+          useValue: { printNow: jest.fn(), reprint: jest.fn() },
+        },
         {
           provide: SaleService,
           useValue: {

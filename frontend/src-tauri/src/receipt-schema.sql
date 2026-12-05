@@ -41,8 +41,20 @@ CREATE TABLE IF NOT EXISTS receipt_print_attempts (
   finished_at TEXT
 );
 
-CREATE VIEW IF NOT EXISTS receipt_commits AS SELECT sale_id FROM receipt_snapshots WHERE 0;
-CREATE TRIGGER IF NOT EXISTS receipt_commit INSTEAD OF INSERT ON receipt_commits
+-- An automatic print of a sale reported to FBR waits for FBR's answer (or hold_until) so the
+-- receipt can carry the FBR invoice number and QR code.
+CREATE TABLE IF NOT EXISTS receipt_fbr_holds (
+  job_id TEXT PRIMARY KEY REFERENCES receipt_print_jobs(id),
+  sale_id TEXT NOT NULL,
+  hold_until TEXT NOT NULL
+);
+
+-- Recreated on every start so older installs pick up new columns; dropping the view drops its
+-- trigger too.
+DROP VIEW IF EXISTS receipt_commits;
+CREATE VIEW receipt_commits AS
+  SELECT sale_id, 0 AS hold_for_fbr FROM receipt_snapshots WHERE 0;
+CREATE TRIGGER receipt_commit INSTEAD OF INSERT ON receipt_commits
 BEGIN
   SELECT CASE WHEN NOT EXISTS (
     SELECT 1 FROM sales WHERE id = NEW.sale_id AND status = 'COMPLETED'
@@ -103,4 +115,8 @@ BEGIN
     json_extract(r.snapshot_json, '$.copyCount'), 'pending', NULL, r.created_at, r.created_at
   FROM receipt_snapshots r JOIN receipt_terminal_settings t ON t.id = 1
   WHERE r.sale_id = NEW.sale_id AND json_extract(t.settings_json, '$.autoPrint') = 1;
+  INSERT INTO receipt_fbr_holds (job_id, sale_id, hold_until)
+  SELECT j.id, j.sale_id, strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+15 seconds')
+  FROM receipt_print_jobs j
+  WHERE j.sale_id = NEW.sale_id AND j.is_copy = 0 AND coalesce(NEW.hold_for_fbr, 0) = 1;
 END;

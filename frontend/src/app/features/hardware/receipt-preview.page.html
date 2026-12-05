@@ -78,11 +78,7 @@
         output
       </p>
       <div class="overflow-x-auto border border-slate-200 bg-slate-100 p-4">
-        <pre
-          class="m-0 box-content whitespace-pre bg-white p-4 font-mono text-sm leading-5 text-slate-900"
-          [style.width.ch]="receipt.columns"
-          [textContent]="receipt.lines.join('\n')"
-        ></pre>
+<app-receipt-paper [layout]="receipt" />
       </div>
       } @else {
       <p class="text-sm text-slate-600">

@@ -23,6 +23,10 @@ import { firstValueFrom } from "rxjs";
 
 import { environment } from "../../../environments/environment";
 import { extractErrorMessage } from "../../core/error/error.utils";
+import { PrintingGateway } from "../../core/hardware/printing.gateway";
+
+/** How long the receipt printer waits for FBR (receipt-schema.sql hold_until). */
+const FBR_RECEIPT_WAIT_MS = 15_000;
 import {
   ScanConsumer,
   ScanConsumerService,
@@ -72,6 +76,7 @@ export class SellPage implements OnInit, OnDestroy {
   private readonly sales = inject(SaleService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly printing = inject(PrintingGateway);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly scanner = inject(ScannerGateway);
@@ -363,9 +368,13 @@ export class SellPage implements OnInit, OnDestroy {
           this.store.checkoutInput(result.payment),
         );
         this.store.reset();
-        this.notify(
-          `Sale ${receipt.invoiceNumber} completed. Receipt saved; check Receipts for print status.`,
-        );
+        if (receipt.awaitingFbr) {
+          this.offerPrintNow(receipt.id, receipt.invoiceNumber);
+        } else {
+          this.notify(
+            `Sale ${receipt.invoiceNumber} completed. Receipt saved; check Receipts for print status.`,
+          );
+        }
       });
     } finally {
       this.paying.set(false);
@@ -382,6 +391,24 @@ export class SellPage implements OnInit, OnDestroy {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** The receipt waits for FBR's number and QR code; the cashier can print it at once instead. */
+  private offerPrintNow(saleId: string, invoiceNumber: string): void {
+    this.snackBar
+      .open(
+        `Sale ${invoiceNumber} completed. Waiting for FBR before printing the receipt.`,
+        "Print now",
+        { duration: FBR_RECEIPT_WAIT_MS },
+      )
+      .onAction()
+      .subscribe(() => {
+        this.printing.printNow(saleId).catch((error: unknown) => {
+          this.notify(
+            extractErrorMessage(error, "Could not print the receipt."),
+          );
+        });
+      });
   }
 
   private notify(message: string): void {

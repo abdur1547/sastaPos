@@ -4,6 +4,7 @@ import {
   DatabaseExecutor,
   DatabaseService,
 } from "../../../core/database/database.service";
+import { OnlineService } from "../../../core/network/online.service";
 import { StoreRepository } from "../../store/store.repository";
 import {
   PricedLine,
@@ -35,6 +36,7 @@ export class SaleRepository {
   private readonly database = inject(DatabaseService);
   private readonly catalog = inject(SellCatalogRepository);
   private readonly stores = inject(StoreRepository);
+  private readonly network = inject(OnlineService);
 
   /** Creates/replaces a draft or completes a sale (use cases 5 and 5a). */
   async submit(
@@ -166,8 +168,9 @@ export class SaleRepository {
         now,
       });
     }
+    let awaitingFbr = false;
     if (completing) {
-      await this.writeFiscalReportingIntent(tx, {
+      const reportingEnabled = await this.writeFiscalReportingIntent(tx, {
         saleId,
         invoiceNumber,
         totals,
@@ -178,9 +181,13 @@ export class SaleRepository {
         context,
         customer,
       });
-      await tx.execute("INSERT INTO receipt_commits (sale_id) VALUES (?)", [
-        saleId,
-      ]);
+      // Online and reported to FBR: the receipt waits for FBR's number and QR code (the printer
+      // gives up after a short wait). Offline or not reported: it prints straight away.
+      awaitingFbr = reportingEnabled && this.network.online();
+      await tx.execute(
+        "INSERT INTO receipt_commits (sale_id, hold_for_fbr) VALUES (?, ?)",
+        [saleId, awaitingFbr ? 1 : 0],
+      );
     }
 
     return {
@@ -190,6 +197,7 @@ export class SaleRepository {
       totalAmount: totals.total,
       totalPaid: totals.paid,
       remaining: fromScaled(remaining, 2),
+      awaitingFbr,
     };
   }
 
@@ -520,7 +528,7 @@ export class SaleRepository {
       context: SaleContext;
       customer: { id: string; account_balance: string | null } | null;
     },
-  ): Promise<void> {
+  ): Promise<boolean> {
     const {
       saleId,
       invoiceNumber,
@@ -691,6 +699,7 @@ export class SaleRepository {
         gate.reportingEnabled ? 1 : 0,
       ],
     );
+    return gate.reportingEnabled;
   }
 }
 

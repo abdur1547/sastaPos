@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from "@angular/core/testing";
+import { PrintingGateway } from "../../../../core/hardware/printing.gateway";
 import { MatDialog } from "@angular/material/dialog";
 import { MatSnackBar } from "@angular/material/snack-bar";
 import {
@@ -62,6 +63,10 @@ describe("SaleDetailPage items table", () => {
     await TestBed.configureTestingModule({
       imports: [SaleDetailPage],
       providers: [
+        {
+          provide: PrintingGateway,
+          useValue: { printNow: jest.fn(), reprint: jest.fn() },
+        },
         provideRouter([]),
         {
           provide: ActivatedRoute,

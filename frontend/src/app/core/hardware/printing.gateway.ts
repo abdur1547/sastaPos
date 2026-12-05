@@ -101,6 +101,17 @@ export class PrintingGateway {
     });
   }
 
+  /** Stops waiting for FBR and prints the sale's held receipt now, marked provisional. */
+  async printNow(saleId: string): Promise<void> {
+    if (!saleId) {
+      throw new Error("A saved sale is required.");
+    }
+    return invoke<void>("receipt_print_now", {
+      storeId: this.requireStore(),
+      saleId,
+    });
+  }
+
   private requireStore(): string {
     this.requireDesktop();
     const storeId = this.auth.user()?.storeId;

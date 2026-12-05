@@ -47,9 +47,11 @@ const SAMPLE_RECEIPT: ReceiptData = {
   isCopy: false,
 };
 
+import { ReceiptPaperComponent } from "./components/receipt-paper/receipt-paper.component";
 @Component({
   selector: "app-receipt-preview-page",
   imports: [
+    ReceiptPaperComponent,
     ReactiveFormsModule,
     MatButtonModule,
     MatCheckboxModule,

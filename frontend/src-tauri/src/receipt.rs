@@ -131,6 +131,151 @@ pub struct ReceiptLayout {
   pub paper_width_mm: u32,
   columns: usize,
   pub lines: Vec<String>,
+  /// FBR logo and QR code, printed before `lines[image.before_line]`.
+  #[serde(default)]
+  pub image: Option<ReceiptImage>,
+}
+
+/// A 1-bit raster the full printable width of the paper.
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReceiptImage {
+  pub before_line: usize,
+  pub width_dots: u32,
+  pub height_dots: u32,
+  /// Monochrome BMP for on-screen previews.
+  pub data_url: String,
+  /// Rows of packed pixels, most significant bit first, 1 = black. Not stored with the layout.
+  #[serde(skip)]
+  pub raster: Vec<u8>,
+}
+
+/// Official FBR Digital Invoicing logo, 176 x 176 dots, packed 1-bit (see assets/README.md).
+const FBR_LOGO: &[u8] = include_bytes!("../assets/fbr-di-logo-176.bin");
+const FBR_LOGO_DOTS: u32 = 176;
+/// DI API v1.12 section 6: QR version 2.0 (25 x 25 modules) printed at 1.0 x 1.0 inch. At a
+/// thermal printer's 203 dpi, 8 dots per module gives 200 dots, about one inch.
+const QR_MODULE_DOTS: u32 = 8;
+const QR_VERSION: i16 = 2;
+
+struct Bitmap {
+  width: u32,
+  height: u32,
+  bytes_per_row: usize,
+  bits: Vec<u8>,
+}
+
+impl Bitmap {
+  fn new(width: u32, height: u32) -> Self {
+    let bytes_per_row = width.div_ceil(8) as usize;
+    Self {
+      width,
+      height,
+      bytes_per_row,
+      bits: vec![0; bytes_per_row * height as usize],
+    }
+  }
+
+  fn set(&mut self, x: u32, y: u32) {
+    if x < self.width && y < self.height {
+      self.bits[y as usize * self.bytes_per_row + (x / 8) as usize] |= 0x80 >> (x % 8);
+    }
+  }
+
+  fn draw_logo(&mut self, left: u32, top: u32) {
+    let row_bytes = FBR_LOGO_DOTS.div_ceil(8) as usize;
+    for y in 0..FBR_LOGO_DOTS {
+      for x in 0..FBR_LOGO_DOTS {
+        let byte = FBR_LOGO[y as usize * row_bytes + (x / 8) as usize];
+        if byte & (0x80 >> (x % 8)) != 0 {
+          self.set(left + x, top + y);
+        }
+      }
+    }
+  }
+
+  fn draw_qr(&mut self, code: &qrcode::QrCode, left: u32, top: u32, module: u32) {
+    let width = code.width() as u32;
+    for (index, color) in code.to_colors().iter().enumerate() {
+      if *color == qrcode::Color::Dark {
+        let (mx, my) = (index as u32 % width, index as u32 / width);
+        for dy in 0..module {
+          for dx in 0..module {
+            self.set(left + mx * module + dx, top + my * module + dy);
+          }
+        }
+      }
+    }
+  }
+
+  /// 1-bit BMP (bottom-up rows padded to 4 bytes) as a data URL.
+  fn bmp_data_url(&self) -> String {
+    use base64::Engine;
+    let row = self.bytes_per_row.div_ceil(4) * 4;
+    let pixels = row * self.height as usize;
+    let offset = 14 + 40 + 8;
+    let mut bmp = Vec::with_capacity(offset + pixels);
+    bmp.extend_from_slice(b"BM");
+    bmp.extend_from_slice(&((offset + pixels) as u32).to_le_bytes());
+    bmp.extend_from_slice(&[0; 4]);
+    bmp.extend_from_slice(&(offset as u32).to_le_bytes());
+    bmp.extend_from_slice(&40_u32.to_le_bytes());
+    bmp.extend_from_slice(&(self.width as i32).to_le_bytes());
+    bmp.extend_from_slice(&(self.height as i32).to_le_bytes());
+    bmp.extend_from_slice(&1_u16.to_le_bytes());
+    bmp.extend_from_slice(&1_u16.to_le_bytes());
+    bmp.extend_from_slice(&[0; 4]);
+    bmp.extend_from_slice(&(pixels as u32).to_le_bytes());
+    bmp.extend_from_slice(&[0; 16]);
+    // Palette: index 0 white, index 1 black.
+    bmp.extend_from_slice(&[0xff, 0xff, 0xff, 0, 0, 0, 0, 0]);
+    for y in (0..self.height as usize).rev() {
+      let start = y * self.bytes_per_row;
+      bmp.extend_from_slice(&self.bits[start..start + self.bytes_per_row]);
+      bmp.extend(std::iter::repeat_n(0, row - self.bytes_per_row));
+    }
+    format!(
+      "data:image/bmp;base64,{}",
+      base64::engine::general_purpose::STANDARD.encode(bmp)
+    )
+  }
+}
+
+fn qr_code(data: &str) -> Result<qrcode::QrCode, String> {
+  qrcode::QrCode::with_version(data, qrcode::Version::Normal(QR_VERSION), qrcode::EcLevel::M)
+    // Longer than version 2 holds: use the smallest version that fits rather than print nothing.
+    .or_else(|_| qrcode::QrCode::with_error_correction_level(data, qrcode::EcLevel::M))
+    .map_err(|error| format!("FBR QR code could not be built: {error}"))
+}
+
+/// The FBR Digital Invoicing logo beside (or, on narrow paper, above) the invoice QR code.
+fn fbr_image(qr_data: &str, paper_dots: u32, before_line: usize) -> Result<ReceiptImage, String> {
+  let code = qr_code(qr_data)?;
+  let modules = code.width() as u32;
+  let module = if modules <= 25 { QR_MODULE_DOTS } else { (200 / modules).max(2) };
+  let qr_dots = modules * module;
+  // Side by side needs room for a quiet zone of at least 4 modules on each side of the QR.
+  let gap = 4 * module;
+  let mut bitmap;
+  if FBR_LOGO_DOTS + gap + qr_dots + gap <= paper_dots {
+    let height = FBR_LOGO_DOTS.max(qr_dots) + 2 * gap;
+    bitmap = Bitmap::new(paper_dots, height);
+    let left = (paper_dots - (FBR_LOGO_DOTS + gap + qr_dots)) / 2;
+    bitmap.draw_logo(left, (height - FBR_LOGO_DOTS) / 2);
+    bitmap.draw_qr(&code, left + FBR_LOGO_DOTS + gap, (height - qr_dots) / 2, module);
+  } else {
+    let height = FBR_LOGO_DOTS + qr_dots + 3 * gap;
+    bitmap = Bitmap::new(paper_dots, height);
+    bitmap.draw_logo((paper_dots - FBR_LOGO_DOTS) / 2, gap);
+    bitmap.draw_qr(&code, (paper_dots - qr_dots) / 2, FBR_LOGO_DOTS + 2 * gap, module);
+  }
+  Ok(ReceiptImage {
+    before_line,
+    width_dots: bitmap.width,
+    height_dots: bitmap.height,
+    data_url: bitmap.bmp_data_url(),
+    raster: bitmap.bits,
+  })
 }
 
 fn validate_text(value: &str, label: &str, max: usize, multiline: bool) -> Result<(), String> {
@@ -245,17 +390,19 @@ pub fn render(data: &ReceiptData, config: &ReceiptConfig) -> Result<ReceiptLayou
   let discount = data.discount_minor.minor()?;
   let tax = data.tax_minor.minor()?;
   let paid = data.paid_minor.minor()?;
-  if discount > subtotal || tax > MAX_AMOUNT || paid > MAX_AMOUNT {
+  // Shelf prices include sales tax: the customer pays subtotal - discount, and `tax` is the part
+  // of that which is sales tax.
+  if discount > subtotal || paid > MAX_AMOUNT {
     return Err("Discount, tax, or payment is outside the supported range.".into());
   }
-  let total = (subtotal - discount)
-    .checked_add(tax)
-    .filter(|total| *total <= MAX_AMOUNT)
-    .ok_or("Receipt total exceeds the supported range.")?;
+  let total = subtotal - discount;
+  if tax > total {
+    return Err("Discount, tax, or payment is outside the supported range.".into());
+  }
   // These are explicit text/font profiles, not a claim about every physical printer.
-  let (paper_width_mm, columns) = match config.paper_profile {
-    PaperProfile::Narrow => (58, 32),
-    PaperProfile::Wide => (80, 48),
+  let (paper_width_mm, columns, paper_dots) = match config.paper_profile {
+    PaperProfile::Narrow => (58, 32, 384),
+    PaperProfile::Wide => (80, 48, 576),
   };
   let mut lines = Vec::new();
   if !config.header.is_empty() {
@@ -298,8 +445,8 @@ pub fn render(data: &ReceiptData, config: &ReceiptConfig) -> Result<ReceiptLayou
   for (label, value) in [
     ("Subtotal", subtotal),
     ("Discount", discount),
-    ("Tax", tax),
     ("TOTAL", total),
+    ("Incl. sales tax", tax),
     ("Paid", paid),
   ] {
     pair(
@@ -320,26 +467,33 @@ pub fn render(data: &ReceiptData, config: &ReceiptConfig) -> Result<ReceiptLayou
     &format!("{} {}", data.currency, amount(balance)),
     columns,
   );
+  let mut image = None;
   if let Some(status) = &data.fbr_status {
+    required_text(status, "FBR status", 100)?;
     lines.push("-".repeat(columns));
-    if data.is_provisional.unwrap_or(false) {
-      for line in wrap("*** PROVISIONAL FISCAL INVOICE ***", columns) {
-        lines.push(format!("{}{line}", " ".repeat((columns.saturating_sub(line.len())) / 2)));
+    let center = |lines: &mut Vec<String>, text: &str| {
+      for line in wrap(text, columns) {
+        lines.push(format!("{}{line}", " ".repeat(columns.saturating_sub(line.len()) / 2)));
       }
-      lines.extend(wrap(&format!("Status: {status} (Awaiting Sync)"), columns));
-    } else {
-      for line in wrap("*** OFFICIAL FBR FISCAL INVOICE ***", columns) {
-        lines.push(format!("{}{line}", " ".repeat((columns.saturating_sub(line.len())) / 2)));
+    };
+    match (&data.fbr_invoice_number, data.is_provisional.unwrap_or(true)) {
+      (Some(number), false) => {
+        required_text(number, "FBR invoice number", 100)?;
+        center(&mut lines, "FBR Digital Invoice");
+        center(&mut lines, "FBR Invoice No:");
+        center(&mut lines, number);
+        let qr = data.qr_code_data.as_deref().unwrap_or(number);
+        required_text(qr, "FBR QR data", 200)?;
+        image = Some(fbr_image(qr, paper_dots, lines.len())?);
       }
-      if let Some(inv) = &data.fbr_invoice_number {
-        lines.extend(wrap(&format!("FBR Inv #: {inv}"), columns));
+      _ => {
+        center(&mut lines, "*** PROVISIONAL INVOICE ***");
+        center(&mut lines, "Not yet verified by FBR");
+        center(&mut lines, &format!("FBR status: {status}"));
       }
     }
     if let Some(strn) = &data.pos_strn {
-      lines.extend(wrap(&format!("POS STRN: {strn}"), columns));
-    }
-    if let Some(qr) = &data.qr_code_data {
-      lines.extend(wrap(&format!("QR: {qr}"), columns));
+      lines.extend(wrap(&format!("STRN: {strn}"), columns));
     }
   }
   if !config.footer.is_empty() {
@@ -351,6 +505,7 @@ pub fn render(data: &ReceiptData, config: &ReceiptConfig) -> Result<ReceiptLayou
     paper_width_mm,
     columns,
     lines,
+    image,
   })
 }
 
@@ -413,8 +568,10 @@ mod tests {
       assert!(text.contains("036000291452"));
       assert!(!text.contains("SKU-1"));
       assert!(!text.contains("Sample customer"));
-      assert!(text.contains("PKR 246.00"));
-      assert!(text.contains("PKR 146.00"));
+      // 2 x 125.50 - 10.00 discount; the 5.00 tax is already inside it.
+      assert!(text.contains("PKR 241.00"));
+      assert!(text.contains("PKR 141.00"));
+      assert!(text.contains("Incl. sales tax"));
       assert!(text.contains("2 x 125.50"));
     }
   }
@@ -428,7 +585,7 @@ mod tests {
     data.is_copy = true;
     data.paid_minor = 30000.into();
     let text = render(&data, &config).unwrap().lines.join("\n");
-    for value in ["COPY", "SKU-1", "Sample customer", "Change", "PKR 54.00"] {
+    for value in ["COPY", "SKU-1", "Sample customer", "Change", "PKR 59.00"] {
       assert!(text.contains(value));
     }
     assert!(!text.contains("036000291452"));
@@ -474,7 +631,7 @@ mod tests {
     data.tax_minor = ReceiptNumber::Text("500".into());
     data.paid_minor = ReceiptNumber::Text("10000".into());
     let text = render(&data, &config).unwrap().lines.join("\n");
-    for value in ["1.5 x 125.50", "PKR 188.25", "PKR 185.00", "PKR 85.00"] {
+    for value in ["1.5 x 125.50", "PKR 188.25", "PKR 180.00", "PKR 80.00"] {
       assert!(text.contains(value), "{text}");
     }
     data.items[0].quantity = ReceiptNumber::Text("1.00".into());
@@ -541,47 +698,55 @@ mod tests {
       .as_array()
       .unwrap()
       .iter()
-      .any(|line| { line.as_str().unwrap().contains("PKR 246.00") }));
+      .any(|line| { line.as_str().unwrap().contains("PKR 241.00") }));
     args["config"]["version"] = serde_json::json!(2);
     assert!(invoke(args).is_err());
   }
 
   #[test]
-  fn renders_official_fbr_fiscal_addendum_when_accepted() {
-    let (mut data, config) = fixture();
-    data.fbr_status = Some("ACCEPTED".into());
+  fn accepted_invoice_prints_fbr_number_logo_and_one_inch_version_2_qr() {
+    let (mut data, mut config) = fixture();
+    data.fbr_status = Some("Accepted".into());
     data.is_provisional = Some(false);
-    data.fbr_invoice_number = Some("FBR-2026-INV-998811".into());
-    data.pos_strn = Some("1234567890123".into());
-    data.qr_code_data = Some("FBR_INV:FBR-2026-INV-998811|STRN:1234567890123|TOTAL:246.00".into());
+    data.fbr_invoice_number = Some("7000007DI1747119701593".into());
 
-    let layout = render(&data, &config).unwrap();
-    let text = layout.lines.join("\n");
-    assert!(text.contains("OFFICIAL FBR FISCAL INVOICE"), "Expected official FBR header");
-    assert!(text.contains("FBR Inv #: FBR-2026-INV-998811"), "Expected FBR invoice number");
-    assert!(text.contains("POS STRN: 1234567890123"), "Expected POS STRN");
-    assert!(text.contains("QR:"), "Expected QR code label");
-    assert!(text.contains("FBR_INV:"), "Expected QR code payload prefix");
-    assert!(text.contains("FBR-2026-INV-998811"), "Expected QR payload to contain invoice id");
-    assert!(!text.contains("PROVISIONAL"), "Accepted invoice must not be marked provisional");
+    for (profile, dots) in [(PaperProfile::Narrow, 384), (PaperProfile::Wide, 576)] {
+      config.paper_profile = profile;
+      let layout = render(&data, &config).unwrap();
+      let text = layout.lines.join("\n");
+      assert!(text.contains("FBR Invoice No:"), "{text}");
+      assert!(!text.contains("PROVISIONAL"));
+      let image = layout.image.as_ref().expect("FBR logo and QR");
+      assert_eq!(image.width_dots, dots);
+      assert_eq!(image.raster.len(), (dots / 8 * image.height_dots) as usize);
+      assert!(image.data_url.starts_with("data:image/bmp;base64,"));
+      assert_eq!(layout.lines[image.before_line - 1].trim(), "7000007DI1747119701593");
+    }
+    let code = qr_code("7000007DI1747119701593").unwrap();
+    assert_eq!(code.version(), qrcode::Version::Normal(2));
+    assert_eq!(code.width() as u32 * QR_MODULE_DOTS, 200);
   }
 
   #[test]
-  fn renders_provisional_fiscal_addendum_when_unaccepted_or_offline() {
+  fn unaccepted_invoice_is_marked_provisional_without_a_qr() {
     let (mut data, config) = fixture();
-    data.fbr_status = Some("READY".into());
+    data.fbr_status = Some("Pending".into());
     data.is_provisional = Some(true);
-    data.pos_strn = Some("1234567890123".into());
-    data.qr_code_data = Some("PROVISIONAL_FBR|INV:SAMPLE-001|STRN:1234567890123|STATUS:READY".into());
 
     let layout = render(&data, &config).unwrap();
     let text = layout.lines.join("\n");
-    assert!(text.contains("PROVISIONAL FISCAL INVOICE"), "Expected provisional header");
-    assert!(text.contains("Status: READY (Awaiting Sync)"), "Expected awaiting sync status");
-    assert!(text.contains("POS STRN: 1234567890123"), "Expected POS STRN");
-    assert!(text.contains("QR:"), "Expected provisional QR label");
-    assert!(text.contains("PROVISIONAL_FBR|"), "Expected provisional QR prefix");
-    assert!(text.contains("INV:SAMPLE-001"), "Expected QR payload to contain local invoice");
-    assert!(!text.contains("OFFICIAL FBR FISCAL INVOICE"), "Provisional invoice must not claim official acceptance");
+    assert!(text.contains("PROVISIONAL INVOICE"), "{text}");
+    assert!(text.contains("Not yet verified by FBR"));
+    assert!(text.contains("FBR status: Pending"));
+    assert!(layout.image.is_none());
+    assert!(!text.contains("FBR Invoice No"));
+  }
+
+  #[test]
+  fn sales_without_fbr_reporting_have_no_fbr_section() {
+    let (data, config) = fixture();
+    let layout = render(&data, &config).unwrap();
+    assert!(layout.image.is_none());
+    assert!(!layout.lines.join("\n").contains("FBR"));
   }
 }

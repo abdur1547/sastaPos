@@ -41,6 +41,14 @@ export interface ReceiptLayout {
   readonly paperWidthMm: 58 | 80;
   readonly columns: 32 | 48;
   readonly lines: readonly string[];
+  /** FBR logo and QR code, printed before `lines[image.beforeLine]`. */
+  readonly image?: {
+    readonly beforeLine: number;
+    readonly widthDots: number;
+    readonly heightDots: number;
+    /** Monochrome BMP data URL for on-screen previews. */
+    readonly dataUrl: string;
+  } | null;
 }
 
 @Injectable({ providedIn: "root" })

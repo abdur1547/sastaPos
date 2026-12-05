@@ -31,9 +31,11 @@ import {
 import { ReceiptConfig } from "../../core/hardware/receipt.gateway";
 import { ReceiptConfirmDialogComponent } from "./receipt-confirm-dialog.component";
 
+import { ReceiptPaperComponent } from "./components/receipt-paper/receipt-paper.component";
 @Component({
   selector: "app-receipt-jobs-page",
   imports: [
+    ReceiptPaperComponent,
     ReactiveFormsModule,
     MatButtonModule,
     MatCheckboxModule,

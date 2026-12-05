@@ -58,7 +58,19 @@
   </div>
 
   <div class="actions flex gap-2">
-    @if (header.status !== 'VOIDED') {
+    @if (header.status === 'COMPLETED') {
+    <button
+      type="button"
+      class="secondary-button inline-flex items-center gap-1.5 min-h-10 px-4 rounded-lg font-extrabold cursor-pointer border border-border-subtle bg-white text-ink-strong disabled:text-ink-muted disabled:cursor-not-allowed"
+      [disabled]="printing()"
+      [matTooltip]="header.fbrInvoiceId ? 'Prints with the FBR invoice number and QR code' : 'Not yet verified by FBR: prints as provisional, without a QR code'"
+      matTooltipPosition="below"
+      (click)="printReceipt()"
+    >
+      <mat-icon class="w-[18px] h-[18px] text-[18px]">print</mat-icon>
+      Print receipt
+    </button>
+    } @if (header.status !== 'VOIDED') {
     <span
       [matTooltip]="voidDecision()?.allowed ? '' : $any(voidDecision()).reason"
       matTooltipPosition="below"

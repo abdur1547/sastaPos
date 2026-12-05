@@ -193,11 +193,7 @@
       Generated output - {{ statusLabel(attempt.status) }} / {{
       receipt.paperWidthMm }} mm
     </p>
-    <pre
-      class="m-0 box-content whitespace-pre bg-white p-4 font-mono text-sm leading-5"
-      [style.width.ch]="receipt.columns"
-      [textContent]="receipt.lines.join('\n')"
-    ></pre>
+<app-receipt-paper [layout]="receipt" />
     <details class="mt-3">
       <summary>
         Generated ESC/POS bytes (not a delivery acknowledgement)

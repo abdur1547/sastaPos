@@ -186,6 +186,7 @@ pub fn run() {
       printing::receipt_history,
       printing::receipt_retry,
       printing::receipt_reprint,
+      printing::receipt_print_now,
       receipt::receipt_preview,
       scanner::scanner_simulator_start,
       scanner::scanner_simulator_feed,
@@ -211,6 +212,7 @@ pub fn run() {
     printing::receipt_history,
     printing::receipt_retry,
     printing::receipt_reprint,
+    printing::receipt_print_now,
     export::save_report_file,
     export::open_file_folder
   ]);

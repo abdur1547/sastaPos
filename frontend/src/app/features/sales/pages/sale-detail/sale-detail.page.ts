@@ -22,6 +22,8 @@ import {
 import { SaleDetail } from "../../models/sale-detail.model";
 import { PaymentMethod } from "../../models/sale-register.model";
 import { SaleRegisterService } from "../../sale-register.service";
+import { PrintingGateway } from "../../../../core/hardware/printing.gateway";
+import { extractErrorMessage } from "../../../../core/error/error.utils";
 
 type DetailState =
   | { readonly status: "loading" }
@@ -69,6 +71,7 @@ export class SaleDetailPage {
   private readonly sales = inject(SaleRegisterService);
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly receipts = inject(PrintingGateway);
 
   protected readonly state = toSignal(
     inject(ActivatedRoute).paramMap.pipe(
@@ -122,6 +125,7 @@ export class SaleDetailPage {
   });
 
   protected readonly voiding = signal(false);
+  protected readonly printing = signal(false);
 
   protected readonly itemCount = computed(() => this.sale()?.items.length ?? 0);
   protected readonly hasAuditTrail = computed(() => {
@@ -146,6 +150,34 @@ export class SaleDetailPage {
 
   protected isPositive(value: string): boolean {
     return Number(value) > 0;
+  }
+
+  /**
+   * Prints a copy of the saved receipt. FBR's answer is read at print time, so the copy carries the
+   * FBR invoice number and QR code once the sale has synced, and is marked provisional before that.
+   */
+  protected async printReceipt(): Promise<void> {
+    const sale = this.sale();
+    if (!sale || this.printing()) {
+      return;
+    }
+    this.printing.set(true);
+    try {
+      await this.receipts.reprint(sale.header.id);
+      this.snackBar.open(
+        `Receipt ${sale.header.invoiceNumber} sent to the printer.`,
+        "Dismiss",
+        { duration: 4000 },
+      );
+    } catch (error) {
+      this.snackBar.open(
+        extractErrorMessage(error, "Could not print the receipt."),
+        "Dismiss",
+        { duration: 5000 },
+      );
+    } finally {
+      this.printing.set(false);
+    }
   }
 
   protected async openVoidDialog(): Promise<void> {

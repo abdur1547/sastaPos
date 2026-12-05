@@ -191,15 +191,67 @@ struct ClaimedJob {
   copies: u32,
   attempt_id: i64,
   settings: TerminalSettings,
+  fbr: Option<FbrReceipt>,
+}
+
+/// What FBR said about a sale reported to it, read when the receipt is printed.
+#[derive(Debug, PartialEq)]
+struct FbrReceipt {
+  status: String,
+  invoice_number: Option<String>,
+}
+
+/// A job is held while its sale is still on its way to FBR, until FBR answers or the hold expires.
+const HELD: &str = "EXISTS (SELECT 1 FROM receipt_fbr_holds h WHERE h.job_id = j.id
+  AND h.hold_until > strftime('%Y-%m-%dT%H:%M:%fZ','now')
+  AND NOT EXISTS (SELECT 1 FROM fbr_documents d WHERE d.sale_id = h.sale_id
+    AND d.state NOT IN ('READY', 'SENDING')))";
+
+/// None when the sale is not reported to FBR (reporting off or store not registered).
+fn fbr_receipt(connection: &Connection, sale_id: &str) -> Result<Option<FbrReceipt>, String> {
+  let reported: Option<i64> = connection
+    .query_row(
+      "SELECT CAST(reporting_enabled AS INTEGER) FROM fbr_reporting_intents WHERE sale_id = ?
+       ORDER BY created_at DESC LIMIT 1",
+      [sale_id],
+      |row| row.get(0),
+    )
+    .optional()
+    .map_err(db_error)?;
+  if reported != Some(1) {
+    return Ok(None);
+  }
+  let document: Option<(Option<String>, Option<String>)> = connection
+    .query_row(
+      "SELECT state, fbr_invoice_id FROM fbr_documents WHERE sale_id = ?
+       ORDER BY created_at DESC LIMIT 1",
+      [sale_id],
+      |row| Ok((row.get(0)?, row.get(1)?)),
+    )
+    .optional()
+    .map_err(db_error)?;
+  let (state, invoice) = document.unwrap_or((None, None));
+  let accepted = state.as_deref() == Some("ACCEPTED");
+  let status = match state.as_deref() {
+    Some("ACCEPTED") => "Accepted",
+    None | Some("READY") | Some("SENDING") => "Pending",
+    Some("REJECTED") => "Rejected",
+    Some("NEEDS_ATTENTION") => "Needs attention",
+    Some(_) => "Not confirmed",
+  };
+  Ok(Some(FbrReceipt {
+    status: status.into(),
+    invoice_number: invoice.filter(|number| accepted && !number.trim().is_empty()),
+  }))
 }
 
 fn claim(connection: &mut Connection) -> Result<Option<ClaimedJob>, String> {
   let tx = connection.transaction().map_err(db_error)?;
   let row = tx
     .query_row(
-      "SELECT j.id, r.snapshot_json, j.is_copy, j.copy_count
+      &format!("SELECT j.id, r.snapshot_json, j.is_copy, j.copy_count, j.sale_id
      FROM receipt_print_jobs j JOIN receipt_snapshots r ON r.sale_id = j.sale_id
-     WHERE j.status = 'pending' ORDER BY j.created_at, j.id LIMIT 1",
+     WHERE j.status = 'pending' AND NOT {HELD} ORDER BY j.created_at, j.id LIMIT 1"),
       [],
       |row| {
         Ok((
@@ -207,15 +259,19 @@ fn claim(connection: &mut Connection) -> Result<Option<ClaimedJob>, String> {
           row.get::<_, String>(1)?,
           row.get::<_, bool>(2)?,
           row.get::<_, u32>(3)?,
+          row.get::<_, String>(4)?,
         ))
       },
     )
     .optional()
     .map_err(db_error)?;
-  let Some((id, snapshot, is_copy, copies)) = row else {
+  let Some((id, snapshot, is_copy, copies, sale_id)) = row else {
     return Ok(None);
   };
   let settings = settings(&tx)?;
+  let fbr = fbr_receipt(&tx, &sale_id)?;
+  tx.execute("DELETE FROM receipt_fbr_holds WHERE job_id = ?", [&id])
+    .map_err(db_error)?;
   tx.execute(&format!(
     "UPDATE receipt_print_jobs SET status = 'sending', error = NULL, updated_at = {NOW} WHERE id = ?"
   ), [&id]).map_err(db_error)?;
@@ -236,21 +292,42 @@ fn claim(connection: &mut Connection) -> Result<Option<ClaimedJob>, String> {
     copies,
     attempt_id,
     settings,
+    fbr,
   }))
 }
 
-// No cutter or vendor-specific commands until a verified device profile exists.
+// No cutter or vendor-specific commands until a verified device profile exists. The FBR logo and
+// QR code use the standard raster bit image command (GS v 0).
 fn escpos(layout: &ReceiptLayout, copies: u32) -> Vec<u8> {
   let mut bytes = Vec::new();
   for _ in 0..copies {
     bytes.extend_from_slice(b"\x1b@");
-    for line in &layout.lines {
+    for (index, line) in layout.lines.iter().enumerate() {
+      if let Some(image) = layout.image.as_ref().filter(|image| image.before_line == index) {
+        raster(&mut bytes, image);
+      }
       bytes.extend_from_slice(line.as_bytes());
       bytes.push(b'\n');
+    }
+    if let Some(image) = layout
+      .image
+      .as_ref()
+      .filter(|image| image.before_line >= layout.lines.len())
+    {
+      raster(&mut bytes, image);
     }
     bytes.extend_from_slice(b"\n\n\n");
   }
   bytes
+}
+
+fn raster(bytes: &mut Vec<u8>, image: &receipt::ReceiptImage) {
+  let row_bytes = image.width_dots.div_ceil(8) as u16;
+  let rows = image.height_dots as u16;
+  bytes.extend_from_slice(&[0x1d, b'v', b'0', 0]);
+  bytes.extend_from_slice(&row_bytes.to_le_bytes());
+  bytes.extend_from_slice(&rows.to_le_bytes());
+  bytes.extend_from_slice(&image.raster);
 }
 
 struct Delivery {
@@ -267,6 +344,14 @@ fn deliver(job: &ClaimedJob) -> Delivery {
       return Err("Unsupported receipt snapshot version.".into());
     }
     snapshot.data.is_copy = job.is_copy;
+    // The snapshot is frozen at checkout; FBR's answer is read when the receipt is printed, so a
+    // reprint after sync carries the FBR invoice number and QR code.
+    if let Some(fbr) = &job.fbr {
+      snapshot.data.fbr_status = Some(fbr.status.clone());
+      snapshot.data.is_provisional = Some(fbr.invoice_number.is_none());
+      snapshot.data.fbr_invoice_number = fbr.invoice_number.clone();
+      snapshot.data.qr_code_data = fbr.invoice_number.clone();
+    }
     receipt::render(&snapshot.data, &snapshot.config)
   })();
   let layout = match rendered {
@@ -543,6 +628,29 @@ pub async fn receipt_reprint(
   reprint(&writer, &store_id, &sale_id)
 }
 
+/// Stops waiting for FBR: the held automatic print of this sale goes out on the next poll.
+fn print_now(connection: &Connection, store_id: &str, sale_id: &str) -> Result<(), String> {
+  connection
+    .execute(
+      "DELETE FROM receipt_fbr_holds WHERE sale_id = ? AND job_id IN (
+         SELECT id FROM receipt_print_jobs WHERE sale_id = ? AND store_id = ?)",
+      params![sale_id, sale_id, store_id],
+    )
+    .map_err(db_error)?;
+  Ok(())
+}
+
+#[tauri::command]
+pub async fn receipt_print_now(
+  queue: tauri::State<'_, PrintQueue>,
+  store_id: String,
+  sale_id: String,
+) -> Result<(), String> {
+  let db = database(&queue).await?;
+  let writer = db.writer().await.map_err(db_error)?;
+  print_now(&writer, &store_id, &sale_id)
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -558,6 +666,8 @@ mod tests {
       ("sales", "store_id invoice_number sold_at currency_code customer_id user_id sale_type description subtotal discount_amount taxable_amount tax_amount total_amount total_paid remaining status"),
       ("sale_items", "sale_id product_id product_name sku quantity unit_price tax_rate taxable_amount line_total date_created"),
       ("payments", "sale_id amount method reference_number description date_created"),
+      ("fbr_reporting_intents", "sale_id reporting_enabled created_at"),
+      ("fbr_documents", "sale_id state fbr_invoice_id created_at"),
     ];
     Schema {
       tables: definitions
@@ -781,8 +891,9 @@ mod tests {
       "Original Tea",
       "Alice",
       "1.5 x 125.50",
-      "PKR 185.00",
-      "PKR 85.00",
+      // Tax-inclusive: 188.25 - 8.25 discount = 180.00 total, 100.00 paid.
+      "PKR 180.00",
+      "PKR 80.00",
     ] {
       assert!(text.contains(value), "{value}: {text}");
     }
@@ -1059,5 +1170,158 @@ mod tests {
       .unwrap();
     assert_eq!(history["receipts"].as_array().unwrap().len(), 1);
     assert_eq!(history["jobs"].as_array().unwrap().len(), 2);
+  }
+
+  fn report_to_fbr(connection: &Connection, reporting: bool) {
+    connection
+      .execute(
+        "INSERT INTO fbr_reporting_intents (id, sale_id, reporting_enabled, created_at)
+         VALUES ('intent', 'sale', ?, '2026-10-14T10:00:00Z')",
+        [if reporting { "1" } else { "0" }],
+      )
+      .unwrap();
+  }
+
+  fn commit_held(connection: &Connection) {
+    connection
+      .execute(
+        "INSERT INTO receipt_commits (sale_id, hold_for_fbr) VALUES ('sale', 1)",
+        [],
+      )
+      .unwrap();
+  }
+
+  fn fbr_document(connection: &Connection, state: &str, invoice: Option<&str>) {
+    connection
+      .execute(
+        "INSERT INTO fbr_documents (id, sale_id, state, fbr_invoice_id, created_at)
+         VALUES ('doc', 'sale', ?, ?, '2026-10-14T10:00:01Z')",
+        params![state, invoice],
+      )
+      .unwrap();
+  }
+
+  #[cfg(debug_assertions)]
+  #[test]
+  fn reported_sale_waits_for_fbr_then_prints_number_logo_and_qr() {
+    let mut connection = connection();
+    configure(&connection, "virtual", "success", true, 1);
+    sale(&connection, "COMPLETED");
+    report_to_fbr(&connection, true);
+    commit_held(&connection);
+    // Still on its way to FBR: held.
+    assert!(claim(&mut connection).unwrap().is_none());
+    fbr_document(&connection, "SENDING", None);
+    assert!(claim(&mut connection).unwrap().is_none());
+    connection
+      .execute(
+        "UPDATE fbr_documents SET state = 'ACCEPTED', fbr_invoice_id = '7000007DI1747119701593'",
+        [],
+      )
+      .unwrap();
+    let job = claim(&mut connection).unwrap().unwrap();
+    assert_eq!(
+      job.fbr,
+      Some(FbrReceipt {
+        status: "Accepted".into(),
+        invoice_number: Some("7000007DI1747119701593".into()),
+      })
+    );
+    let output = deliver(&job);
+    let layout = output.layout.as_ref().unwrap();
+    let text = layout.lines.join("\n");
+    assert!(text.contains("FBR Invoice No:"), "{text}");
+    assert!(text.contains("7000007DI1747119701593"), "{text}");
+    assert!(!text.contains("PROVISIONAL"));
+    assert!(layout.image.is_some());
+    let bytes = output.bytes.as_ref().unwrap();
+    assert!(bytes.windows(4).any(|w| w == [0x1d, b'v', b'0', 0]));
+    finish(&mut connection, &job, output).unwrap();
+    let held: u32 = connection
+      .query_row("SELECT count(*) FROM receipt_fbr_holds", [], |r| r.get(0))
+      .unwrap();
+    assert_eq!(held, 0);
+  }
+
+  #[test]
+  fn held_print_goes_out_provisional_when_fbr_is_slow_or_print_now_is_pressed() {
+    let mut connection = connection();
+    sale(&connection, "COMPLETED");
+    report_to_fbr(&connection, true);
+    commit_held(&connection);
+    assert!(claim(&mut connection).unwrap().is_none());
+    // Another store cannot release it.
+    print_now(&connection, "another-store", "sale").unwrap();
+    assert!(claim(&mut connection).unwrap().is_none());
+    print_now(&connection, "store", "sale").unwrap();
+    let job = claim(&mut connection).unwrap().unwrap();
+    assert_eq!(
+      job.fbr,
+      Some(FbrReceipt {
+        status: "Pending".into(),
+        invoice_number: None
+      })
+    );
+    let layout = deliver(&job).layout.unwrap();
+    assert!(layout.lines.join("\n").contains("PROVISIONAL INVOICE"));
+    assert!(layout.image.is_none());
+
+    let mut connection = self::connection();
+    sale(&connection, "COMPLETED");
+    report_to_fbr(&connection, true);
+    commit_held(&connection);
+    connection
+      .execute(
+        "UPDATE receipt_fbr_holds SET hold_until = '2000-01-01T00:00:00.000Z'",
+        [],
+      )
+      .unwrap();
+    assert!(claim(&mut connection).unwrap().is_some());
+  }
+
+  #[test]
+  fn rejected_sale_is_released_at_once_and_stays_provisional() {
+    let mut connection = connection();
+    sale(&connection, "COMPLETED");
+    report_to_fbr(&connection, true);
+    commit_held(&connection);
+    fbr_document(&connection, "REJECTED", None);
+    let job = claim(&mut connection).unwrap().unwrap();
+    assert_eq!(job.fbr.unwrap().status, "Rejected");
+  }
+
+  #[test]
+  fn sales_not_reported_to_fbr_print_at_once_without_an_fbr_section() {
+    for reporting in [false, true] {
+      let mut connection = connection();
+      sale(&connection, "COMPLETED");
+      if !reporting {
+        report_to_fbr(&connection, false);
+      }
+      commit(&connection);
+      let job = claim(&mut connection).unwrap().unwrap();
+      assert!(job.fbr.is_none());
+      let text = deliver(&job).layout.unwrap().lines.join("\n");
+      assert!(!text.contains("FBR"));
+    }
+  }
+
+  #[cfg(debug_assertions)]
+  #[test]
+  fn reprint_after_sync_carries_the_qr_the_first_print_did_not_have() {
+    let mut connection = connection();
+    configure(&connection, "virtual", "success", true, 1);
+    sale(&connection, "COMPLETED");
+    report_to_fbr(&connection, true);
+    commit(&connection);
+    let first = claim(&mut connection).unwrap().unwrap();
+    assert!(deliver(&first).layout.unwrap().image.is_none());
+    finish(&mut connection, &first, deliver(&first)).unwrap();
+    fbr_document(&connection, "ACCEPTED", Some("7000007DI1747119701593"));
+    reprint(&connection, "store", "sale").unwrap();
+    let copy = claim(&mut connection).unwrap().unwrap();
+    let layout = deliver(&copy).layout.unwrap();
+    assert!(layout.lines.contains(&"COPY".into()));
+    assert!(layout.image.is_some());
   }
 }
