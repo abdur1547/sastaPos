@@ -70,6 +70,13 @@ describe("StoreRepository", () => {
     await expect(repository.findById(store.id)).resolves.toBeNull();
   });
 
+  it("maps a store that is not registered with FBR (no NTN)", async () => {
+    getOptional.mockResolvedValue({ ...store, ntn: null });
+    await expect(repository.findById(store.id)).resolves.toEqual(
+      expect.objectContaining({ id: store.id, ntn: null }),
+    );
+  });
+
   it("rejects incomplete store data", async () => {
     getOptional.mockResolvedValue({ ...store, store_settings_id: null });
     await expect(repository.findById(store.id)).rejects.toThrow(
@@ -123,4 +130,3 @@ describe("StoreRepository", () => {
     },
   );
 });
-

@@ -47,7 +47,8 @@ public class Store {
     @Column(nullable = false)
     private String name;
 
-    @Column(nullable = false, unique = true)
+    /** Optional: stores that are not registered with FBR have no NTN. */
+    @Column(unique = true)
     private String ntn;
 
     @Column(columnDefinition = "text")

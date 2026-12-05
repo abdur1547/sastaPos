@@ -230,7 +230,7 @@ export class StoreSettingsPage implements OnInit {
     if (!store) return;
     this.profileForm.reset({
       name: store.name,
-      ntn: store.ntn,
+      ntn: store.ntn ?? "",
       address: store.address ?? "",
       currencyCode: store.currencyCode ?? "",
       timezone: store.timezone ?? "",

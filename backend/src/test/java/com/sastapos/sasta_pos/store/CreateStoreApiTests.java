@@ -15,7 +15,7 @@ import org.springframework.http.ResponseEntity;
 
 /**
  * Use case 3 — create store: one store per user, default settings row, OWNER promotion,
- * globally unique NTN.
+ * optional but globally unique NTN.
  */
 class CreateStoreApiTests extends StoreApiTestBase {
 
@@ -243,17 +243,30 @@ class CreateStoreApiTests extends StoreApiTestBase {
     }
 
     @Test
-    void shouldRejectBlankAndMissingNtn() {
-        final String blankNtnToken = signupAndGetToken(TestDataFactory.personName(),
-                TestDataFactory.uniqueEmail(), TestDataFactory.validPassword());
-        assertErrorResponse(postJson(STORE_URL, """
-                {"name": "%s", "ntn": ""}""".formatted(TestDataFactory.storeName()), blankNtnToken),
-                HttpStatus.BAD_REQUEST);
-
+    void shouldCreateStoreWithoutNtnWhenNotRegisteredWithFbr() {
         final String missingNtnToken = signupAndGetToken(TestDataFactory.personName(),
                 TestDataFactory.uniqueEmail(), TestDataFactory.validPassword());
+        final ResponseEntity<String> missing = postJson(STORE_URL, """
+                {"name": "%s"}""".formatted(TestDataFactory.storeName()), missingNtnToken);
+        assertThat(missing.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        assertThat((Map<String, Object>) JsonPath.read(missing.getBody(), "$.store")).containsEntry("ntn", null);
+
+        // Several unregistered stores may coexist: NULL does not collide under the unique constraint.
+        final String blankNtnToken = signupAndGetToken(TestDataFactory.personName(),
+                TestDataFactory.uniqueEmail(), TestDataFactory.validPassword());
+        final ResponseEntity<String> blank = postJson(STORE_URL, """
+                {"name": "%s", "ntn": "  "}""".formatted(TestDataFactory.storeName()), blankNtnToken);
+        assertThat(blank.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        final UUID storeId = UUID.fromString(JsonPath.read(blank.getBody(), "$.store.id"));
+        assertThat(requireStoreById(storeId).getNtn()).isNull();
+    }
+
+    @Test
+    void shouldRejectInvalidNtnWhenProvided() {
+        final String token = signupAndGetToken(TestDataFactory.personName(),
+                TestDataFactory.uniqueEmail(), TestDataFactory.validPassword());
         assertErrorResponse(postJson(STORE_URL, """
-                {"name": "%s"}""".formatted(TestDataFactory.storeName()), missingNtnToken),
+                {"name": "%s", "ntn": "12"}""".formatted(TestDataFactory.storeName()), token),
                 HttpStatus.BAD_REQUEST);
     }
 

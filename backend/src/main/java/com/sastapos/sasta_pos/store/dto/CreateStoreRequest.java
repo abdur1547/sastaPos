@@ -15,8 +15,12 @@ public class CreateStoreRequest {
     @Size(max = 255)
     private String name;
 
-    @NotBlank
     @Size(max = 255)
+    @Schema(
+        description = "National Tax Number; optional because a store need not be registered with FBR",
+        example = "1234567-8",
+        requiredMode = Schema.RequiredMode.NOT_REQUIRED
+    )
     private String ntn;
 
     @Size(max = 1000)

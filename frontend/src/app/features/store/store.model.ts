@@ -27,7 +27,8 @@ export interface BusinessSettings {
 export interface Store {
   readonly id: string;
   readonly name: string;
-  readonly ntn: string;
+  /** Null when the store is not registered with FBR. */
+  readonly ntn: string | null;
   readonly address: string | null;
   readonly currencyCode: string | null;
   readonly timezone: string | null;
@@ -55,7 +56,8 @@ export interface UpdateStoreRequest {
 
 export interface CreateStoreRequest {
   readonly name: string;
-  readonly ntn: string;
+  /** Optional: a store may not be registered with FBR. */
+  readonly ntn?: string;
   readonly address?: string;
   readonly currencyCode?: string;
   readonly timezone?: string;

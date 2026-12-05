@@ -24,7 +24,6 @@ export class StoreRepository {
     }
     if (
       row.name === null ||
-      row.ntn === null ||
       row.currency_code === null ||
       row.timezone === null ||
       (row.status !== "ACTIVE" && row.status !== "INACTIVE") ||
@@ -82,4 +81,3 @@ export class StoreRepository {
     };
   }
 }
-

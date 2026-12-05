@@ -549,7 +549,11 @@ public class StockMovementQueryService {
                                final StockMovementSummaryDTO summary) {
         // Plain text wrapped in a clean, self-contained PDF 1.4 stream
         final StringBuilder content = new StringBuilder();
-        content.append("Store: ").append(store.getName()).append(" (NTN: ").append(store.getNtn()).append(")\n");
+        content.append("Store: ").append(store.getName());
+        if (store.getNtn() != null && !store.getNtn().isBlank()) {
+            content.append(" (NTN: ").append(store.getNtn()).append(")");
+        }
+        content.append("\n");
         content.append("Inventory Movement Report: ").append(fromDateStr).append(" to ").append(toDateStr).append("\n\n");
         content.append("Total movements: ").append(summary.getMovementCount()).append("\n");
         for (final UnitQuantitySummaryDTO u : summary.getQuantitiesByUnit()) {

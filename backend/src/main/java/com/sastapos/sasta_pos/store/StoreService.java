@@ -46,8 +46,8 @@ public class StoreService {
         if (user.getStore() != null) {
             throw new ConflictException("You already have a store");
         }
-        final String ntn = TaxValidator.validateNtn(request.getNtn(), true);
-        if (storeRepository.existsByNtnIgnoreCase(ntn)) {
+        final String ntn = TaxValidator.validateNtn(request.getNtn(), false);
+        if (ntn != null && storeRepository.existsByNtnIgnoreCase(ntn)) {
             throw new ConflictException("A store with this NTN already exists");
         }
 
@@ -113,8 +113,9 @@ public class StoreService {
             store.setName(request.getName());
         }
         if (request.getNtn() != null) {
-            final String ntn = TaxValidator.validateNtn(request.getNtn(), true);
-            if (storeRepository.existsByNtnIgnoreCaseAndIdNot(ntn, store.getId())) {
+            // A blank value clears the NTN (store not registered with FBR).
+            final String ntn = TaxValidator.validateNtn(request.getNtn(), false);
+            if (ntn != null && storeRepository.existsByNtnIgnoreCaseAndIdNot(ntn, store.getId())) {
                 throw new ConflictException("A store with this NTN already exists");
             }
             store.setNtn(ntn);

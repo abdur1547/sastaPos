@@ -161,11 +161,15 @@ class UpdateStoreApiTests extends StoreApiTestBase {
     }
 
     @Test
-    void shouldRejectBlankNtn() {
+    void shouldClearNtnWhenBlank() {
         final StoreOwner owner = createStore();
 
-        assertErrorMessage(patchJson(STORE_URL, """
-                {"ntn": "  "}""", owner.token()), HttpStatus.BAD_REQUEST, "ntn must not be blank");
+        final ResponseEntity<String> response = patchJson(STORE_URL, """
+                {"ntn": "  "}""", owner.token());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat((Map<String, Object>) JsonPath.read(response.getBody(), "$")).containsEntry("ntn", null);
+        assertThat(requireStoreById(owner.storeId()).getNtn()).isNull();
     }
 
     @Test
