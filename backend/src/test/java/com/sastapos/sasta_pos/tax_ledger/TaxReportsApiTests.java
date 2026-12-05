@@ -48,13 +48,10 @@ public class TaxReportsApiTests extends SaleApiTestBase {
 
         // Product with 18% standard GST and 8-digit PCT code
         final UnitsOfMeasure unit = seedUnit(false);
-        final UUID tax18Id = taxCategoryRepository.findByCodeIgnoreCase("GST18")
-                .map(com.sastapos.sasta_pos.tax_category.TaxCategory::getId)
-                .orElseGet(() -> seedTaxCategory(18.0).getId());
 
         final UUID prod = createProduct(owner.token(), productJson(
                 "Standard Basmati Rice 25kg", null, null, "1006.3010",
-                "100.00", "1000", unit.getId(), "[\"" + tax18Id + "\"]"));
+                "118.00", "1000", unit.getId(), null));
 
         // Customer 1: Registered buyer
         final ResponseEntity<String> cust1Resp = postJson("/api/customers", """
@@ -85,15 +82,16 @@ public class TaxReportsApiTests extends SaleApiTestBase {
         assertThat(cust2Resp.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         final UUID unregCustId = UUID.fromString(JsonPath.read(cust2Resp.getBody(), "$.id"));
 
-        // 1. Sale to registered customer: 2 x 100.00 = 200.00 taxable, 18% ST = 36.00, Further Tax = 0.00. Total = 236.00
+        // Shelf prices include tax. 1. Registered customer: 2 x 118.00 = 236.00 = 200.00 + 18% ST 36.00
         final String sale1Json = saleJson("DEBIT", regCustId, null, "COMPLETED", "1", "236.00", "236.00",
-                item(prod, "2", "200.00"), payment("236.00", "CASH"));
+                item(prod, "2", "236.00"), payment("236.00", "CASH"));
         final UUID sale1Id = createSale(owner.token(), sale1Json);
         assertThat(sale1Id).isNotNull();
 
-        // 2. Sale to unregistered customer: 1 x 100.00 = 100.00 taxable, 18% ST = 18.00, 4% FT = 4.00. Total = 122.00
-        final String sale2Json = saleJson("DEBIT", unregCustId, null, "COMPLETED", "1", "122.00", "122.00",
-                item(prod, "1", "100.00"), payment("122.00", "CASH"));
+        // 2. Unregistered customer: 1 x 118.00 = 100.00 + 18% ST 18.00; no further tax on a
+        // tax-inclusive retail price.
+        final String sale2Json = saleJson("DEBIT", unregCustId, null, "COMPLETED", "1", "118.00", "118.00",
+                item(prod, "1", "118.00"), payment("118.00", "CASH"));
         final UUID sale2Id = createSale(owner.token(), sale2Json);
         assertThat(sale2Id).isNotNull();
 
@@ -121,9 +119,9 @@ public class TaxReportsApiTests extends SaleApiTestBase {
         assertThat(csv).contains("Total Supplies to Registered Persons (Sales Tax),36.00");
         assertThat(csv).contains("Total Supplies to Unregistered Persons (Taxable Value),100.00");
         assertThat(csv).contains("Total Supplies to Unregistered Persons (Sales Tax),18.00");
-        assertThat(csv).contains("Total Supplies to Unregistered Persons (Further Tax),4.00");
+        assertThat(csv).contains("Total Supplies to Unregistered Persons (Further Tax),0.00");
         assertThat(csv).contains("Total Output Sales Tax Payable,54.00");
-        assertThat(csv).contains("Total Further Tax Payable (non-adjustable),4.00");
+        assertThat(csv).contains("Total Further Tax Payable (non-adjustable),0.00");
 
         // 4. Export Annexure C as PDF
         final ResponseEntity<byte[]> pdfResp = restTemplate.exchange(

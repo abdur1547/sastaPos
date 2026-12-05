@@ -7,7 +7,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
-import java.util.Set;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.Setter;
@@ -49,9 +48,6 @@ public class CreateProductRequestDTO extends StrictRequestDTO {
     @NotNull
     private UUID unitOfMeasureId;
 
-    @Size(max = 50)
-    private Set<@NotNull UUID> taxCategoryIds;
-
     private com.sastapos.sasta_pos.product.TaxBasis taxBasis;
 
     @DecimalMin("0.00")
@@ -60,8 +56,16 @@ public class CreateProductRequestDTO extends StrictRequestDTO {
 
     private com.sastapos.sasta_pos.product.TaxClassification taxClassification;
 
+    /** Percent, e.g. 10.00; required for (and only used by) REDUCED_RATED goods. */
+    @DecimalMin(value = "0.00", inclusive = false)
+    @Digits(integer = 3, fraction = 4)
+    private BigDecimal salesTaxRate;
+
     @Size(max = 100)
     private String sroScheduleNo;
+
+    @Size(max = 100)
+    private String sroItemSerialNo;
 
     private Boolean fedApplicable;
 

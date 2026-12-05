@@ -58,7 +58,10 @@ public class StoreFbrSettings {
     private Integer onboardingStep = 1;
 
     @Column(name = "assigned_scenario_ids", length = 255)
-    private String assignedScenarioIds = "SN001";
+    private String assignedScenarioIds = DEFAULT_SCENARIOS;
+
+    /** FBR retail sandbox scenarios: SN026/27/28 (sale to end consumer by retailers) and SN008. */
+    public static final String DEFAULT_SCENARIOS = "SN026,SN027,SN028,SN008";
 
     @Column(name = "seller_province_code", nullable = false, length = 10)
     private String sellerProvinceCode = "PB";

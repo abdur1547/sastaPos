@@ -15,8 +15,6 @@ import com.sastapos.sasta_pos.stock_movement.StockMovementRepository;
 import com.sastapos.sasta_pos.stock_movement.StockMovementType;
 import com.sastapos.sasta_pos.store.RowStatus;
 import com.sastapos.sasta_pos.store.StoreRepository;
-import com.sastapos.sasta_pos.tax_category.TaxCategory;
-import com.sastapos.sasta_pos.tax_category.TaxCategoryRepository;
 import com.sastapos.sasta_pos.units_of_measure.UnitsOfMeasure;
 import com.sastapos.sasta_pos.units_of_measure.UnitsOfMeasureRepository;
 import com.sastapos.sasta_pos.user.User;
@@ -30,7 +28,6 @@ import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -64,13 +61,12 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final UnitsOfMeasureRepository unitsOfMeasureRepository;
-    private final TaxCategoryRepository taxCategoryRepository;
     private final StoreRepository storeRepository;
     private final StockMovementRepository stockMovementRepository;
     private final SaleItemRepository saleItemRepository;
     private final HsUomSchedule hsUomSchedule;
 
-    public record ProductFilter(String search, RowStatus status, UUID unitOfMeasureId, UUID taxCategoryId,
+    public record ProductFilter(String search, RowStatus status, UUID unitOfMeasureId,
                                 BigDecimal minStock, BigDecimal maxStock, BigDecimal minPrice,
                                 BigDecimal maxPrice) {
     }
@@ -133,21 +129,17 @@ public class ProductService {
                 ? BigDecimal.ZERO : request.getStockQuantity();
         requireQuantityAllowedFor(unit, stock, "stockQuantity");
 
-        final TaxBasis taxBasis = request.getTaxBasis() != null
-                ? request.getTaxBasis() : TaxBasis.TRANSACTION_VALUE;
-        final BigDecimal retailPrice = request.getRetailPrice();
-        if (taxBasis == TaxBasis.RETAIL_PRICE) {
-            if (retailPrice == null || retailPrice.compareTo(BigDecimal.ZERO) <= 0) {
-                throw new BadRequestException("retailPrice must be greater than zero when taxBasis is RETAIL_PRICE");
-            }
-        } else if (retailPrice != null && retailPrice.compareTo(BigDecimal.ZERO) < 0) {
-            throw new BadRequestException("retailPrice must be >= 0");
-        }
-
+        // One sales tax treatment per product; 3rd Schedule goods are taxed on the printed retail price.
         final TaxClassification taxClassification = request.getTaxClassification() != null
                 ? request.getTaxClassification()
-                : (taxBasis == TaxBasis.RETAIL_PRICE ? TaxClassification.THIRD_SCHEDULE : TaxClassification.STANDARD_RATED);
+                : (request.getTaxBasis() == TaxBasis.RETAIL_PRICE
+                        ? TaxClassification.THIRD_SCHEDULE : TaxClassification.STANDARD_RATED);
+        final TaxBasis taxBasis = SalesTaxTreatment.taxBasis(taxClassification);
+        final BigDecimal retailPrice = request.getRetailPrice();
+        final BigDecimal salesTaxRate = request.getSalesTaxRate();
         final String sroScheduleNo = trimToNull(request.getSroScheduleNo());
+        final String sroItemSerialNo = trimToNull(request.getSroItemSerialNo());
+        SalesTaxTreatment.validate(taxClassification, salesTaxRate, retailPrice, sroScheduleNo, sroItemSerialNo);
         final boolean fedApplicable = Boolean.TRUE.equals(request.getFedApplicable());
         final BigDecimal fedRate = request.getFedRate() != null
                 ? request.getFedRate().setScale(4) : BigDecimal.ZERO.setScale(4);
@@ -169,13 +161,14 @@ public class ProductService {
         product.setTaxBasis(taxBasis);
         product.setRetailPrice(retailPrice != null ? retailPrice.setScale(2) : null);
         product.setTaxClassification(taxClassification);
+        product.setSalesTaxRate(taxClassification == TaxClassification.REDUCED_RATED
+                ? salesTaxRate.setScale(4) : null);
         product.setSroScheduleNo(sroScheduleNo);
+        product.setSroItemSerialNo(sroItemSerialNo);
         product.setFedApplicable(fedApplicable);
         product.setFedRate(fedRate);
         product.setFedCalculationType(fedCalculationType);
         product.setUnitsOfMeasure(unit);
-        requireTaxCategoriesIfFbrRegistered(storeId, request.getTaxCategoryIds());
-        product.setTaxCategories(resolveTaxCategories(request.getTaxCategoryIds()));
         product.setStore(storeRepository.getReferenceById(storeId));
         productRepository.saveAndFlush(product);
 
@@ -241,32 +234,28 @@ public class ProductService {
             product.setUnitPrice(request.getUnitPrice().setScale(2));
         }
 
-        TaxBasis taxBasis = product.getTaxBasis();
-        if (request.getTaxBasis() != null) {
-            taxBasis = request.getTaxBasis();
-            product.setTaxBasis(taxBasis);
-        }
-
-        BigDecimal retailPrice = product.getRetailPrice();
-        if (request.getRetailPrice() != null) {
-            retailPrice = request.getRetailPrice().setScale(2);
-            product.setRetailPrice(retailPrice);
-        }
-
-        if (taxBasis == TaxBasis.RETAIL_PRICE) {
-            if (retailPrice == null || retailPrice.compareTo(BigDecimal.ZERO) <= 0) {
-                throw new BadRequestException("retailPrice must be greater than zero when taxBasis is RETAIL_PRICE");
-            }
-        } else if (retailPrice != null && retailPrice.compareTo(BigDecimal.ZERO) < 0) {
-            throw new BadRequestException("retailPrice must be >= 0");
-        }
-
+        TaxClassification taxClassification = product.getTaxClassification();
         if (request.getTaxClassification() != null) {
-            product.setTaxClassification(request.getTaxClassification());
+            taxClassification = request.getTaxClassification();
+        } else if (request.getTaxBasis() == TaxBasis.RETAIL_PRICE) {
+            taxClassification = TaxClassification.THIRD_SCHEDULE;
         }
-        if (request.getSroScheduleNo() != null) {
-            product.setSroScheduleNo(trimToNull(request.getSroScheduleNo()));
-        }
+        final BigDecimal retailPrice = request.getRetailPrice() != null
+                ? request.getRetailPrice().setScale(2) : product.getRetailPrice();
+        final BigDecimal salesTaxRate = request.getSalesTaxRate() != null
+                ? request.getSalesTaxRate() : product.getSalesTaxRate();
+        final String sroScheduleNo = request.getSroScheduleNo() != null
+                ? trimToNull(request.getSroScheduleNo()) : product.getSroScheduleNo();
+        final String sroItemSerialNo = request.getSroItemSerialNo() != null
+                ? trimToNull(request.getSroItemSerialNo()) : product.getSroItemSerialNo();
+        SalesTaxTreatment.validate(taxClassification, salesTaxRate, retailPrice, sroScheduleNo, sroItemSerialNo);
+        product.setTaxClassification(taxClassification);
+        product.setTaxBasis(SalesTaxTreatment.taxBasis(taxClassification));
+        product.setRetailPrice(retailPrice);
+        product.setSalesTaxRate(taxClassification == TaxClassification.REDUCED_RATED
+                ? salesTaxRate.setScale(4) : null);
+        product.setSroScheduleNo(sroScheduleNo);
+        product.setSroItemSerialNo(sroItemSerialNo);
         if (request.getFedApplicable() != null) {
             product.setFedApplicable(request.getFedApplicable());
         }
@@ -278,10 +267,6 @@ public class ProductService {
         }
         if (request.getFedCalculationType() != null) {
             product.setFedCalculationType(request.getFedCalculationType());
-        }
-        if (request.getTaxCategoryIds() != null) {
-            requireTaxCategoriesIfFbrRegistered(storeId, request.getTaxCategoryIds());
-            product.setTaxCategories(resolveTaxCategories(request.getTaxCategoryIds()));
         }
         if (request.getStatus() != null) {
             product.setStatus(request.getStatus());
@@ -304,6 +289,7 @@ public class ProductService {
                     "Product has sale history and was deactivated instead of deleted", mapToDTO(product));
         }
         stockMovementRepository.deleteByProductId(id);
+        productRepository.deleteTaxCategoryLinks(id);
         productRepository.delete(product);
         return null;
     }
@@ -385,9 +371,6 @@ public class ProductService {
             if (filter.unitOfMeasureId() != null) {
                 predicates.add(cb.equal(root.get("unitsOfMeasure").get("id"), filter.unitOfMeasureId()));
             }
-            if (filter.taxCategoryId() != null) {
-                predicates.add(cb.equal(root.join("taxCategoryLinks").get("taxCategory").get("id"), filter.taxCategoryId()));
-            }
             if (filter.minStock() != null) {
                 predicates.add(cb.greaterThanOrEqualTo(root.get("stockQuantity"), filter.minStock()));
             }
@@ -442,34 +425,6 @@ public class ProductService {
         return unit;
     }
 
-    /** FBR-registered stores must classify every product with at least one tax category. */
-    private void requireTaxCategoriesIfFbrRegistered(final UUID storeId, final Set<UUID> ids) {
-        if (ids != null && !ids.isEmpty()) {
-            return;
-        }
-        final boolean registered = storeRepository.findById(storeId)
-                .map(store -> Boolean.TRUE.equals(store.getFbrRegistered()))
-                .orElse(false);
-        if (registered) {
-            throw new BadRequestException("taxCategoryIds is required for FBR-registered stores");
-        }
-    }
-
-    private Set<TaxCategory> resolveTaxCategories(final Set<UUID> ids) {
-        if (ids == null || ids.isEmpty()) {
-            return new HashSet<>();
-        }
-        final List<TaxCategory> found = taxCategoryRepository.findAllById(ids);
-        final Set<UUID> usable = found.stream()
-                .filter(c -> Boolean.TRUE.equals(c.getIsActive()))
-                .map(TaxCategory::getId)
-                .collect(Collectors.toSet());
-        if (!usable.containsAll(ids)) {
-            throw new NotFoundException("Tax category not found");
-        }
-        return new HashSet<>(found);
-    }
-
     private static void requireQuantityAllowedFor(final UnitsOfMeasure unit, final BigDecimal quantity,
             final String field) {
         final boolean whole = quantity.stripTrailingZeros().scale() <= 0;
@@ -497,13 +452,13 @@ public class ProductService {
         dto.setTaxBasis(product.getTaxBasis());
         dto.setRetailPrice(product.getRetailPrice());
         dto.setTaxClassification(product.getTaxClassification());
+        dto.setSalesTaxRate(product.getSalesTaxRate());
         dto.setSroScheduleNo(product.getSroScheduleNo());
+        dto.setSroItemSerialNo(product.getSroItemSerialNo());
         dto.setFedApplicable(product.getFedApplicable());
         dto.setFedRate(product.getFedRate());
         dto.setFedCalculationType(product.getFedCalculationType());
         dto.setUnitOfMeasureId(product.getUnitsOfMeasure().getId());
-        dto.setTaxCategoryIds(product.getTaxCategories().stream().map(TaxCategory::getId)
-                .collect(Collectors.toCollection(java.util.TreeSet::new)));
         dto.setStoreId(product.getStore().getId());
         dto.setCreatedAt(product.getDateCreated());
         dto.setLastUpdated(product.getLastUpdated());

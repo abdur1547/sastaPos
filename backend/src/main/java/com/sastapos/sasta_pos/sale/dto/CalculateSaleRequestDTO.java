@@ -30,8 +30,8 @@ public class CalculateSaleRequestDTO extends StrictRequestDTO {
     private UUID customerId;
 
     @JsonAlias("tax_pricing_mode")
-    @Schema(description = "TAX_EXCLUSIVE (default) or TAX_INCLUSIVE", example = "TAX_EXCLUSIVE")
-    private TaxPricingMode taxPricingMode = TaxPricingMode.TAX_EXCLUSIVE;
+    @Schema(description = "TAX_INCLUSIVE (default: shelf prices include tax) or TAX_EXCLUSIVE", example = "TAX_INCLUSIVE")
+    private TaxPricingMode taxPricingMode = TaxPricingMode.TAX_INCLUSIVE;
 
     @DecimalMin("0.00")
     @Digits(integer = 16, fraction = 2)

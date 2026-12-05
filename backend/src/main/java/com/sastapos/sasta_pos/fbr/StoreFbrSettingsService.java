@@ -46,7 +46,7 @@ public class StoreFbrSettingsService {
             created.setIntegrationProvider("DIRECT_FBR");
             created.setOnboardingStatus("NOT_STARTED");
             created.setOnboardingStep(1);
-            created.setAssignedScenarioIds("SN001");
+            created.setAssignedScenarioIds(StoreFbrSettings.DEFAULT_SCENARIOS);
             created.setSellerProvinceCode(store.getSellerProvinceCode() != null ? store.getSellerProvinceCode() : "PB");
             created.setConfigVersion(1);
             created.setDispatchGeneration(1L);

@@ -131,6 +131,9 @@ public class SaleItem {
     @Column(length = 100)
     private String sroScheduleNo;
 
+    @Column(length = 100)
+    private String sroItemSerialNo;
+
     @Column(columnDefinition = "text")
     private String taxDetails;
 

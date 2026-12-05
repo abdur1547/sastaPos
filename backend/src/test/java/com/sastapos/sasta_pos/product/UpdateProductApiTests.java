@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
 import com.sastapos.sasta_pos.product.support.ProductApiTestBase;
-import com.sastapos.sasta_pos.tax_category.TaxCategory;
 import com.sastapos.sasta_pos.units_of_measure.UnitsOfMeasure;
 import java.util.List;
 import java.util.UUID;
@@ -27,7 +26,6 @@ class UpdateProductApiTests extends ProductApiTestBase {
         final StoreOwner owner = createStore();
         final UnitsOfMeasure oldUnit = seedUnit(true);
         final UnitsOfMeasure newUnit = seedUnit(true);
-        final TaxCategory tax = seedTaxCategory(10.0);
         final String oldPct = uniquePct();
         final String newPct = uniquePct();
         final UUID id = createProduct(owner.token(), productJson("Old", "old-sku", "old-bc", oldPct,
@@ -36,10 +34,10 @@ class UpdateProductApiTests extends ProductApiTestBase {
         final ResponseEntity<String> response = patch(owner, id, """
                 {"name": " New ", "sku": "new-sku", "barCode": "new-bc", "pctCode": "%s",
                  "description": "desc", "unitPrice": 25.25, "unitOfMeasureId": "%s",
-                 "taxCategoryIds": ["%s"], "status": "INACTIVE", "taxBasis": "RETAIL_PRICE",
+                 "status": "INACTIVE", "taxBasis": "RETAIL_PRICE",
                  "retailPrice": 50.00, "taxClassification": "THIRD_SCHEDULE", "sroScheduleNo": "SRO-123",
                  "fedApplicable": true, "fedRate": 5.5, "fedCalculationType": "PERCENTAGE_OF_RETAIL_PRICE"}"""
-                .formatted(newPct, newUnit.getId(), tax.getId()));
+                .formatted(newPct, newUnit.getId()));
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertProductShape(JsonPath.read(response.getBody(), "$"));
@@ -57,8 +55,6 @@ class UpdateProductApiTests extends ProductApiTestBase {
         assertDecimal(response.getBody(), "$.fedRate", "5.5000");
         assertThat((String) JsonPath.read(response.getBody(), "$.fedCalculationType")).isEqualTo("PERCENTAGE_OF_RETAIL_PRICE");
         assertThat((String) JsonPath.read(response.getBody(), "$.unitOfMeasureId")).isEqualTo(newUnit.getId().toString());
-        assertThat((List<String>) JsonPath.read(response.getBody(), "$.taxCategoryIds"))
-                .containsExactly(tax.getId().toString());
         assertDecimal(response.getBody(), "$.unitPrice", "25.25");
         assertDecimal(response.getBody(), "$.stockQuantity", "7");
     }
@@ -90,39 +86,39 @@ class UpdateProductApiTests extends ProductApiTestBase {
     }
 
     @Test
-    void shouldReplaceAndClearTaxCategories() {
+    void shouldSwitchTaxTreatmentAndDropFieldsItNoLongerUses() {
         final StoreOwner owner = createStore();
-        final UnitsOfMeasure unit = seedUnit(true);
-        final TaxCategory a = seedTaxCategory(1.0);
-        final TaxCategory b = seedTaxCategory(2.0);
-        final UUID id = createProduct(owner.token(), productJson("n", null, null, uniquePct(), "1", null,
-                unit.getId(), "[\"%s\"]".formatted(a.getId())));
+        final UUID id = createProduct(owner.token(), seedUnit(true).getId());
 
-        final ResponseEntity<String> replaced = patch(owner, id, "{\"taxCategoryIds\": [\"%s\"]}".formatted(b.getId()));
-        assertThat((List<String>) JsonPath.read(replaced.getBody(), "$.taxCategoryIds"))
-                .containsExactly(b.getId().toString());
+        final ResponseEntity<String> reduced = patch(owner, id, """
+                {"taxClassification": "REDUCED_RATED", "salesTaxRate": 10, "sroScheduleNo": "EIGHTH SCHEDULE Table 1",
+                 "sroItemSerialNo": "70"}""");
+        assertThat(reduced.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat((String) JsonPath.read(reduced.getBody(), "$.taxClassification")).isEqualTo("REDUCED_RATED");
+        assertDecimal(reduced.getBody(), "$.salesTaxRate", "10.0000");
 
-        final ResponseEntity<String> cleared = patch(owner, id, "{\"taxCategoryIds\": []}");
-        assertThat((List<String>) JsonPath.read(cleared.getBody(), "$.taxCategoryIds")).isEmpty();
+        // A partial update keeps the treatment's fields.
+        final ResponseEntity<String> renamed = patch(owner, id, "{\"name\": \"renamed\"}");
+        assertDecimal(renamed.getBody(), "$.salesTaxRate", "10.0000");
+        assertThat((String) JsonPath.read(renamed.getBody(), "$.sroItemSerialNo")).isEqualTo("70");
+
+        final ResponseEntity<String> standard = patch(owner, id, "{\"taxClassification\": \"STANDARD_RATED\"}");
+        assertThat(standard.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat((Object) JsonPath.read(standard.getBody(), "$.salesTaxRate")).isNull();
+        assertThat((String) JsonPath.read(standard.getBody(), "$.taxBasis")).isEqualTo("TRANSACTION_VALUE");
     }
 
     @Test
-    void shouldNotAllowClearingTaxCategoriesForFbrRegisteredStore() {
+    void shouldRejectTreatmentWithoutTheFieldsItNeeds() {
         final StoreOwner owner = createStore();
-        final UnitsOfMeasure unit = seedUnit(true);
-        final TaxCategory a = seedTaxCategory(1.0);
-        final UUID id = createProduct(owner.token(), productJson("n", null, null, uniquePct(), "1", null,
-                unit.getId(), "[\"%s\"]".formatted(a.getId())));
-        markFbrRegistered(owner.storeId());
+        final UUID id = createProduct(owner.token(), seedUnit(true).getId());
 
-        final ResponseEntity<String> cleared = patch(owner, id, "{\"taxCategoryIds\": []}");
-        assertThat(cleared.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-
-        // Updates that leave tax categories untouched are still allowed.
-        final ResponseEntity<String> renamed = patch(owner, id, "{\"name\": \"renamed\"}");
-        assertThat(renamed.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat((List<String>) JsonPath.read(renamed.getBody(), "$.taxCategoryIds"))
-                .containsExactly(a.getId().toString());
+        assertErrorMessage(patch(owner, id, "{\"taxClassification\": \"EXEMPT\"}"), HttpStatus.BAD_REQUEST,
+                "sroScheduleNo is required for exempt goods");
+        assertErrorResponse(patch(owner, id, "{\"taxClassification\": \"REDUCED_RATED\", \"salesTaxRate\": 18,"
+                + " \"sroScheduleNo\": \"s\", \"sroItemSerialNo\": \"1\"}"), HttpStatus.BAD_REQUEST);
+        assertThat(productRepository.findById(id).orElseThrow().getTaxClassification())
+                .isEqualTo(TaxClassification.STANDARD_RATED);
     }
 
     @Test
@@ -203,8 +199,8 @@ class UpdateProductApiTests extends ProductApiTestBase {
             "{\"name\": \"\"}", "{\"name\": \"   \"}", "{\"sku\": \" \"}", "{\"barCode\": \"\"}",
             "{\"pctCode\": \"\"}", "{\"name\": 123456}x", "{\"unitPrice\": -1}", "{\"unitPrice\": 1.999}",
             "{\"unitPrice\": \"abc\"}", "{\"status\": \"DELETED\"}", "{\"status\": \"IN_ACTIVE\"}",
-            "{\"status\": 1}", "{\"unitOfMeasureId\": \"nope\"}", "{\"taxCategoryIds\": [null]}",
-            "{\"taxCategoryIds\": \"abc\"}", "{\"description\": 12}x", "not json", "[]"})
+            "{\"status\": 1}", "{\"unitOfMeasureId\": \"nope\"}", "{\"taxCategoryIds\": []}",
+            "{\"taxClassification\": \"NOPE\"}", "{\"salesTaxRate\": 1.12345}", "{\"description\": 12}x", "not json", "[]"})
     void shouldRejectInvalidBodies(final String body) {
         final StoreOwner owner = createStore();
         final UUID id = createProduct(owner.token(), seedUnit(true).getId());
@@ -244,10 +240,6 @@ class UpdateProductApiTests extends ProductApiTestBase {
                 HttpStatus.NOT_FOUND, "Unit of measure not found");
         assertErrorMessage(patch(owner, id, "{\"unitOfMeasureId\": \"%s\"}".formatted(seedInactiveUnit().getId())),
                 HttpStatus.BAD_REQUEST, "Unit of measure is not active");
-        for (final UUID bad : List.of(UUID.randomUUID(), seedTaxCategory(1, false).getId())) {
-            assertErrorMessage(patch(owner, id, "{\"taxCategoryIds\": [\"%s\"]}".formatted(bad)),
-                    HttpStatus.NOT_FOUND, "Tax category not found");
-        }
     }
 
     @Test
@@ -286,9 +278,9 @@ class UpdateProductApiTests extends ProductApiTestBase {
         final UUID id = createProduct(owner.token(), seedUnit(true).getId());
 
         assertErrorMessage(patch(owner, id, "{\"taxBasis\": \"RETAIL_PRICE\"}"), HttpStatus.BAD_REQUEST,
-                "retailPrice must be greater than zero when taxBasis is RETAIL_PRICE");
+                "retailPrice (printed retail price) must be greater than zero for 3rd Schedule goods");
         assertErrorMessage(patch(owner, id, "{\"taxBasis\": \"RETAIL_PRICE\", \"retailPrice\": 0.0}"), HttpStatus.BAD_REQUEST,
-                "retailPrice must be greater than zero when taxBasis is RETAIL_PRICE");
+                "retailPrice (printed retail price) must be greater than zero for 3rd Schedule goods");
     }
 
     @Test

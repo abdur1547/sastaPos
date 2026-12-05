@@ -199,6 +199,7 @@ public abstract class AuthApiTestBase {
         stockMovementRepository.deleteAll();
         saleItemRepository.deleteAll();
         paymentRepository.deleteAll();
+        productRepository.deleteAllTaxCategoryLinks();
         productRepository.deleteAll();
         // Clean up test-created tax categories, tax rules, and units (preserving statutory baseline)
         taxCategoryRepository.findAll().stream()

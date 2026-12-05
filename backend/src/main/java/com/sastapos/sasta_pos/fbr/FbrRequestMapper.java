@@ -1,5 +1,7 @@
 package com.sastapos.sasta_pos.fbr;
 
+import com.sastapos.sasta_pos.product.SalesTaxTreatment;
+import com.sastapos.sasta_pos.product.TaxClassification;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -42,10 +44,7 @@ public class FbrRequestMapper {
             "g", "Gram",
             "l", "Liter",
             "pack", "Packs",
-            "dz", "Dozen",
-            "bag", "Bag",
-            "box", "Pieces",
-            "ctn", "Pieces"
+            "dz", "Dozen"
     );
 
     public record MappedRequest(
@@ -157,6 +156,9 @@ public class FbrRequestMapper {
                 scenarioId = configNode.get("scenarioId").asText();
             } else if (root.has("scenarioId") && !root.get("scenarioId").isNull()) {
                 scenarioId = root.get("scenarioId").asText();
+            } else if ("SANDBOX".equalsIgnoreCase(document.getEnvironment())) {
+                // FBR's sandbox requires one scenario per invoice; production must not send one.
+                scenarioId = sandboxScenario(root.get("items"));
             }
 
             // 7. Items
@@ -195,10 +197,12 @@ public class FbrRequestMapper {
                             getDecimal(item, "totalValues", taxableAmount.add(salesTaxAmount).add(furtherTax).add(extraTax).add(fedPayable)))
                             .setScale(2, RoundingMode.HALF_UP);
 
-                    final String rateDesc = formatRateDesc(item);
+                    final TaxClassification classification = classificationOf(item);
+                    final String rateDesc = formatRateDesc(item, classification);
                     final String uomDesc = formatUom(item);
                     final String saleType = item.has("saleType") && !item.get("saleType").isNull()
-                            ? item.get("saleType").asText() : "Goods at standard rate";
+                            && !item.get("saleType").asText().isBlank()
+                            ? item.get("saleType").asText() : SalesTaxTreatment.fbrSaleType(classification);
                     final String sroScheduleNo = item.has("sroScheduleNo") && !item.get("sroScheduleNo").isNull()
                             ? item.get("sroScheduleNo").asText() : "";
                     final String sroItemSerialNo = item.has("sroItemSerialNo") && !item.get("sroItemSerialNo").isNull()
@@ -293,9 +297,32 @@ public class FbrRequestMapper {
         return "Pieces";
     }
 
-    private String formatRateDesc(final JsonNode item) {
+    /**
+     * Sandbox scenario for a retail sale, chosen from its goods' treatment (SN026 standard, SN027 3rd
+     * Schedule, SN028 reduced). An invoice carries one scenario, so a mixed cart uses the first line's.
+     */
+    static String sandboxScenario(final JsonNode items) {
+        final JsonNode first = items != null && items.isArray() && !items.isEmpty() ? items.get(0) : null;
+        return SalesTaxTreatment.retailScenario(first == null ? TaxClassification.STANDARD_RATED : classificationOf(first));
+    }
+
+    private static TaxClassification classificationOf(final JsonNode item) {
+        if (item.has("taxClassification") && !item.get("taxClassification").isNull()) {
+            try {
+                return TaxClassification.valueOf(item.get("taxClassification").asText());
+            } catch (final IllegalArgumentException ignored) {
+                // Unknown value from an old snapshot: fall back to the default treatment.
+            }
+        }
+        return TaxClassification.STANDARD_RATED;
+    }
+
+    private String formatRateDesc(final JsonNode item, final TaxClassification classification) {
         if (item.has("rate") && !item.get("rate").isNull() && !item.get("rate").asText().isBlank()) {
             return item.get("rate").asText();
+        }
+        if (classification == TaxClassification.EXEMPT) {
+            return "Exempt";
         }
         if (item.has("salesTaxRate") && !item.get("salesTaxRate").isNull()) {
             final BigDecimal rate = new BigDecimal(item.get("salesTaxRate").asText());

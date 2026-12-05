@@ -45,12 +45,11 @@ class SaleCalculateApiTests extends SaleApiTestBase {
         storeRepository.save(store);
 
         unitId = seedUnit(false).getId();
-        final UUID tax18Id = seedTaxCategory(18.0).getId();
 
         // 1. Standard Rated Product (Transaction Value)
         standardProduct = createProduct(owner.token(), productJson(
                 "Standard Basmati Rice 25kg", null, null, "1006.3010",
-                "1000.00", "50", unitId, "[\"" + tax18Id + "\"]"));
+                "1000.00", "50", unitId, null));
 
         // 2. Third Schedule Product (Printed Retail Price MRP)
         final String soapJson = """
@@ -61,10 +60,9 @@ class SaleCalculateApiTests extends SaleApiTestBase {
                   "stockQuantity": 100.00,
                   "unitOfMeasureId": "%s",
                   "taxBasis": "RETAIL_PRICE",
-                  "retailPrice": 100.00,
-                  "taxCategoryIds": ["%s"]
+                  "retailPrice": 100.00
                 }
-                """.formatted(unitId, tax18Id);
+                """.formatted(unitId);
         thirdScheduleProduct = createProduct(owner.token(), soapJson);
     }
 
@@ -149,16 +147,15 @@ class SaleCalculateApiTests extends SaleApiTestBase {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         final String body = response.getBody();
 
-        // Derived exclusive unit price = 100.0000
-        // 5 units = 500.00 subtotal, 0 discount -> 500.00 taxable
-        // Anonymous customer -> Further Tax 4% = 20.00
-        // Sales Tax 18% = 90.00
-        // Total = 500.00 + 90.00 + 20.00 = 610.00
-        assertThat(decimal(body, "$.subtotal")).isEqualByComparingTo("500.00");
+        // Shelf price includes tax: 5 x 118.00 = 590.00 is what the customer pays.
+        // Sales tax inside it = 590.00 - 590.00 x 100 / 118 = 90.00, value excluding tax 500.00.
+        // No further tax is added on top of a tax-inclusive retail price.
+        assertThat(decimal(body, "$.subtotal")).isEqualByComparingTo("590.00");
+        assertThat(decimal(body, "$.taxableAmount")).isEqualByComparingTo("500.00");
         assertThat(decimal(body, "$.taxAmount")).isEqualByComparingTo("90.00");
-        assertThat(decimal(body, "$.furtherTaxAmount")).isEqualByComparingTo("20.00");
-        assertThat(decimal(body, "$.totalAmount")).isEqualByComparingTo("610.00");
-        assertThat(decimal(body, "$.lines[0].unitPrice")).isEqualByComparingTo("100.0000");
+        assertThat(decimal(body, "$.furtherTaxAmount")).isEqualByComparingTo("0.00");
+        assertThat(decimal(body, "$.totalAmount")).isEqualByComparingTo("590.00");
+        assertThat(decimal(body, "$.lines[0].unitPrice")).isEqualByComparingTo("118.00");
     }
 
     @Test

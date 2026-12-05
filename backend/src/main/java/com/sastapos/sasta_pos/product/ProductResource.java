@@ -48,7 +48,6 @@ public class ProductResource {
             @RequestParam(required = false) final String search,
             @RequestParam(required = false) final RowStatus status,
             @RequestParam(required = false) final UUID unitOfMeasureId,
-            @RequestParam(required = false) final UUID taxCategoryId,
             @RequestParam(required = false) final BigDecimal minStock,
             @RequestParam(required = false) final BigDecimal maxStock,
             @RequestParam(required = false) final BigDecimal minPrice,
@@ -58,7 +57,7 @@ public class ProductResource {
             @RequestParam(defaultValue = "name") final String sortBy,
             @RequestParam(defaultValue = "asc") final String sortDir) {
         final ProductService.ProductFilter filter = new ProductService.ProductFilter(search, status,
-                unitOfMeasureId, taxCategoryId, minStock, maxStock, minPrice, maxPrice);
+                unitOfMeasureId, minStock, maxStock, minPrice, maxPrice);
         return ResponseEntity.ok(productService.findAll(user, filter, page, size, sortBy, sortDir));
     }
 

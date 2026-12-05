@@ -37,8 +37,8 @@ public class CreateSaleRequestDTO extends StrictRequestDTO {
     private UUID customerId;
 
     @JsonAlias("tax_pricing_mode")
-    @Schema(description = "TAX_EXCLUSIVE (default) or TAX_INCLUSIVE", defaultValue = "TAX_EXCLUSIVE")
-    private com.sastapos.sasta_pos.sale.TaxPricingMode taxPricingMode = com.sastapos.sasta_pos.sale.TaxPricingMode.TAX_EXCLUSIVE;
+    @Schema(description = "TAX_INCLUSIVE (default: shelf prices include tax) or TAX_EXCLUSIVE", defaultValue = "TAX_INCLUSIVE")
+    private com.sastapos.sasta_pos.sale.TaxPricingMode taxPricingMode = com.sastapos.sasta_pos.sale.TaxPricingMode.TAX_INCLUSIVE;
 
     @DecimalMin("0.00")
     @Digits(integer = 16, fraction = 2)

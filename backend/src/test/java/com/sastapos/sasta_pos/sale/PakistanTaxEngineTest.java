@@ -15,13 +15,11 @@ import com.sastapos.sasta_pos.sale.SaleCalculator.Totals;
 import com.sastapos.sasta_pos.sale.dto.CalculateSaleItemRequestDTO;
 import com.sastapos.sasta_pos.store.Store;
 import com.sastapos.sasta_pos.store.TaxpayerCategory;
-import com.sastapos.sasta_pos.tax_category.TaxCategory;
 import com.sastapos.sasta_pos.util.BadRequestException;
 import com.sastapos.sasta_pos.vendor.TaxRegistrationStatus;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -76,7 +74,17 @@ class PakistanTaxEngineTest {
         p.setStockQuantity(new BigDecimal("1000.00"));
         p.setTaxBasis(basis != null ? basis : TaxBasis.TRANSACTION_VALUE);
         p.setRetailPrice(retailPrice);
-        p.setTaxClassification(basis == TaxBasis.RETAIL_PRICE ? TaxClassification.THIRD_SCHEDULE : TaxClassification.STANDARD_RATED);
+        // One treatment per product: 18% is standard, other positive rates are reduced, none is exempt.
+        if (basis == TaxBasis.RETAIL_PRICE) {
+            p.setTaxClassification(TaxClassification.THIRD_SCHEDULE);
+        } else if (taxRate == null || taxRate == 0.0) {
+            p.setTaxClassification(TaxClassification.EXEMPT);
+        } else if (taxRate == 18.0) {
+            p.setTaxClassification(TaxClassification.STANDARD_RATED);
+        } else {
+            p.setTaxClassification(TaxClassification.REDUCED_RATED);
+            p.setSalesTaxRate(BigDecimal.valueOf(taxRate));
+        }
 
         final com.sastapos.sasta_pos.units_of_measure.UnitsOfMeasure uom = new com.sastapos.sasta_pos.units_of_measure.UnitsOfMeasure();
         uom.setId(UUID.randomUUID());
@@ -85,16 +93,6 @@ class PakistanTaxEngineTest {
         uom.setAllowsFraction(true);
         uom.setIsActive(true);
         p.setUnitsOfMeasure(uom);
-
-        if (taxRate != null) {
-            final TaxCategory tc = new TaxCategory();
-            tc.setId(UUID.randomUUID());
-            tc.setName("Tax " + taxRate);
-            tc.setRate(taxRate);
-            tc.setTaxType("SALES_TAX");
-            tc.setIsExempt(false);
-            p.setTaxCategories(Set.of(tc));
-        }
         return p;
     }
 
@@ -114,11 +112,9 @@ class PakistanTaxEngineTest {
     class PriceNormalizationTests {
 
         @Test
-        @DisplayName("Tax-inclusive pricing derives exclusive unit price with 4-decimal precision: round(quoted / (1 + r/100), 4)")
-        void inclusivePriceNormalizationFourDecimals() {
-            // Quoted price Rs 100 with 18% sales tax
-            // Exclusive unit price = 100 / 1.18 = 84.745762... -> 84.7458
-            // 10 units = 847.458 -> 847.46 lineSubtotal
+        @DisplayName("Tax-inclusive pricing: the shelf price is paid and tax is taken out of the line amount")
+        void inclusivePriceExtractsTaxFromLineAmount() {
+            // 10 x Rs 100 shelf price at 18%: value = 1000 / 1.18 = 847.457... -> 847.46, tax = 152.54
             final Product product = createProduct("Sugar 1kg", new BigDecimal("100.00"), 18.0, TaxBasis.TRANSACTION_VALUE, null);
             final CalculateSaleItemRequestDTO item = createItem(product, new BigDecimal("10.00"), new BigDecimal("100.00"), null, null, null);
 
@@ -127,13 +123,13 @@ class PakistanTaxEngineTest {
 
             assertThat(totals.lines()).hasSize(1);
             final SaleCalculator.Line line = totals.lines().get(0);
-            assertThat(line.unitPrice()).isEqualByComparingTo("84.7458");
-            assertThat(line.lineSubtotal()).isEqualByComparingTo("847.46");
-            assertThat(totals.subtotal()).isEqualByComparingTo("847.46");
+            assertThat(line.unitPrice()).isEqualByComparingTo("100.00");
+            assertThat(line.lineSubtotal()).isEqualByComparingTo("1000.00");
+            assertThat(line.taxable()).isEqualByComparingTo("847.46");
+            assertThat(line.tax()).isEqualByComparingTo("152.54");
+            assertThat(totals.subtotal()).isEqualByComparingTo("1000.00");
             assertThat(totals.taxable()).isEqualByComparingTo("847.46");
-            // Tax: 18% of 847.46 = 152.5428 -> 152.54
             assertThat(totals.salesTax()).isEqualByComparingTo("152.54");
-            // Total = 847.46 + 152.54 = 1000.00 (matches 10 x 100.00 quoted inclusive!)
             assertThat(totals.total()).isEqualByComparingTo("1000.00");
         }
 
@@ -161,7 +157,7 @@ class PakistanTaxEngineTest {
             final Totals totals = SaleCalculator.calculate(TaxPricingMode.TAX_INCLUSIVE, BigDecimal.ZERO,
                     List.of(item), Map.of(product.getId(), product), registeredStore, registeredCustomer);
 
-            assertThat(totals.lines().get(0).unitPrice()).isEqualByComparingTo("150.0000");
+            assertThat(totals.lines().get(0).unitPrice()).isEqualByComparingTo("150.00");
             assertThat(totals.subtotal()).isEqualByComparingTo("600.00");
             assertThat(totals.salesTax()).isEqualByComparingTo("0.00");
             assertThat(totals.total()).isEqualByComparingTo("600.00");
@@ -179,10 +175,10 @@ class PakistanTaxEngineTest {
             // Line 2: 1 unit @ 200.00 = 200.00
             // Line 3: 1 unit @ 300.00 = 300.00
             // Subtotal = 600.00. Invoice discount = 10.00
-            // Line 1 share: 10 * 100 / 600 = 1.666... -> 1.67
+            // Shares are truncated and the last line takes the remainder (same as the device):
+            // Line 1 share: 10 * 100 / 600 = 1.666... -> 1.66
             // Line 2 share: 10 * 200 / 600 = 3.333... -> 3.33
-            // Line 3 share: 10 * 300 / 600 = 5.000... -> 5.00
-            // Sum of shares = 1.67 + 3.33 + 5.00 = 10.00 exact!
+            // Line 3 share: 10 - 1.66 - 3.33 = 5.01
             final Product p1 = createProduct("Item 1", new BigDecimal("100.00"), 0.0, TaxBasis.TRANSACTION_VALUE, null);
             final Product p2 = createProduct("Item 2", new BigDecimal("200.00"), 0.0, TaxBasis.TRANSACTION_VALUE, null);
             final Product p3 = createProduct("Item 3", new BigDecimal("300.00"), 0.0, TaxBasis.TRANSACTION_VALUE, null);
@@ -204,9 +200,9 @@ class PakistanTaxEngineTest {
             final BigDecimal d3 = totals.lines().get(2).discountAmount();
 
             assertThat(d1.add(d2).add(d3)).isEqualByComparingTo("10.00");
-            assertThat(d1).isEqualByComparingTo("1.67");
+            assertThat(d1).isEqualByComparingTo("1.66");
             assertThat(d2).isEqualByComparingTo("3.33");
-            assertThat(d3).isEqualByComparingTo("5.00");
+            assertThat(d3).isEqualByComparingTo("5.01");
         }
 
         @Test
@@ -432,4 +428,81 @@ class PakistanTaxEngineTest {
             assertThat(totals.netPayable()).isEqualByComparingTo("10440.00");
         }
     }
+
+    @Nested
+    @DisplayName("9. One tax treatment per product, tax-inclusive shelf prices")
+    class TaxTreatmentInclusiveTests {
+
+        private Totals sell(final Product product, final String qty, final String discount) {
+            final CalculateSaleItemRequestDTO item = createItem(product, new BigDecimal(qty), product.getUnitPrice(), null, null, null);
+            return SaleCalculator.calculate(TaxPricingMode.TAX_INCLUSIVE, new BigDecimal(discount),
+                    List.of(item), Map.of(product.getId(), product), registeredStore, null);
+        }
+
+        @Test
+        @DisplayName("Standard rate: Rs 1,180 shelf price is value 1,000.00 + tax 180.00")
+        void standardRate() {
+            final Totals totals = sell(createProduct("Kettle", new BigDecimal("1180.00"), 18.0, null, null), "1", "0");
+            assertThat(totals.taxable()).isEqualByComparingTo("1000.00");
+            assertThat(totals.salesTax()).isEqualByComparingTo("180.00");
+            assertThat(totals.total()).isEqualByComparingTo("1180.00");
+        }
+
+        @Test
+        @DisplayName("3rd Schedule: tax comes from the printed retail price even when sold for less")
+        void thirdScheduleTaxedOnPrintedPrice() {
+            // Printed Rs 120, sold for Rs 110: tax = 120 - 120/1.18 = 18.31; value = 110 - 18.31 = 91.69
+            final Totals totals = sell(createProduct("Juice", new BigDecimal("110.00"), 18.0, TaxBasis.RETAIL_PRICE,
+                    new BigDecimal("120.00")), "1", "0");
+            assertThat(totals.salesTax()).isEqualByComparingTo("18.31");
+            assertThat(totals.taxable()).isEqualByComparingTo("91.69");
+            assertThat(totals.total()).isEqualByComparingTo("110.00");
+            assertThat(totals.lines().get(0).taxBase()).isEqualByComparingTo("120.00");
+        }
+
+        @Test
+        @DisplayName("Reduced rate uses the product's own rate")
+        void reducedRate() {
+            // Rs 110 at 10%: value = 100.00, tax = 10.00
+            final Totals totals = sell(createProduct("Tractor part", new BigDecimal("110.00"), 10.0, null, null), "1", "0");
+            assertThat(totals.lines().get(0).salesTaxRate()).isEqualByComparingTo("10.0000");
+            assertThat(totals.salesTax()).isEqualByComparingTo("10.00");
+            assertThat(totals.taxable()).isEqualByComparingTo("100.00");
+        }
+
+        @Test
+        @DisplayName("Exempt and zero-rated goods carry no tax")
+        void exemptAndZeroRated() {
+            final Product exempt = createProduct("Fresh milk", new BigDecimal("200.00"), null, null, null);
+            final Product zero = createProduct("Export good", new BigDecimal("300.00"), 18.0, null, null);
+            zero.setTaxClassification(TaxClassification.ZERO_RATED);
+            assertThat(sell(exempt, "1", "0").salesTax()).isEqualByComparingTo("0.00");
+            assertThat(sell(zero, "1", "0").salesTax()).isEqualByComparingTo("0.00");
+            assertThat(sell(zero, "1", "0").total()).isEqualByComparingTo("300.00");
+        }
+
+        @Test
+        @DisplayName("Invoice discount lowers the amount paid before tax is taken out")
+        void discountBeforeTax() {
+            // 1,180 - 118 = 1,062 paid; value = 1062 / 1.18 = 900.00; tax = 162.00
+            final Totals totals = sell(createProduct("Kettle", new BigDecimal("1180.00"), 18.0, null, null), "1", "118.00");
+            assertThat(totals.subtotal()).isEqualByComparingTo("1180.00");
+            assertThat(totals.discount()).isEqualByComparingTo("118.00");
+            assertThat(totals.taxable()).isEqualByComparingTo("900.00");
+            assertThat(totals.salesTax()).isEqualByComparingTo("162.00");
+            assertThat(totals.total()).isEqualByComparingTo("1062.00");
+        }
+
+        @Test
+        @DisplayName("Unregistered store charges no sales tax")
+        void unregisteredStoreHasNoTax() {
+            final Product p = createProduct("Kettle", new BigDecimal("1180.00"), 18.0, null, null);
+            final CalculateSaleItemRequestDTO item = createItem(p, BigDecimal.ONE, p.getUnitPrice(), null, null, null);
+            final Totals totals = SaleCalculator.calculate(TaxPricingMode.TAX_INCLUSIVE, BigDecimal.ZERO,
+                    List.of(item), Map.of(p.getId(), p), unregisteredStore, null);
+            assertThat(totals.salesTax()).isEqualByComparingTo("0.00");
+            assertThat(totals.total()).isEqualByComparingTo("1180.00");
+        }
+    }
+
 }

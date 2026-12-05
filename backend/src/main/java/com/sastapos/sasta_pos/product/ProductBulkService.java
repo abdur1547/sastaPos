@@ -4,9 +4,12 @@ import com.sastapos.sasta_pos.bulk.AbstractBulkEntityService;
 import com.sastapos.sasta_pos.bulk.BulkColumn;
 import com.sastapos.sasta_pos.bulk.BulkRejection;
 import com.sastapos.sasta_pos.bulk.BulkTable;
+import com.sastapos.sasta_pos.bulk.BulkValidationException;
 import com.sastapos.sasta_pos.bulk.BulkWriter;
 import com.sastapos.sasta_pos.stock_movement.CostStatus;
 import com.sastapos.sasta_pos.store.RowStatus;
+import com.sastapos.sasta_pos.util.BadRequestException;
+import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +42,9 @@ public class ProductBulkService extends AbstractBulkEntityService {
             BulkColumn.text("tax_basis").oneOf(TaxBasis.class).defaultTo(TaxBasis.TRANSACTION_VALUE.name()),
             BulkColumn.numeric("retail_price", 2),
             BulkColumn.text("tax_classification").oneOf(TaxClassification.class).defaultTo(TaxClassification.STANDARD_RATED.name()),
+            BulkColumn.numeric("sales_tax_rate", 4),
             BulkColumn.text("sro_schedule_no"),
+            BulkColumn.text("sro_item_serial_no"),
             BulkColumn.bool("fed_applicable").defaultTo(false),
             BulkColumn.numeric("fed_rate", 4).defaultTo(0),
             BulkColumn.text("fed_calculation_type").oneOf(FedCalculationType.class).defaultTo(FedCalculationType.PERCENTAGE_OF_VALUE.name()),
@@ -55,6 +60,21 @@ public class ProductBulkService extends AbstractBulkEntityService {
     protected void normalize(final Map<String, Object> values, final boolean insert) {
         if (insert && values.get("cost_status") == null) {
             values.put("cost_status", CostStatus.UNKNOWN.name());
+        }
+        if (insert) {
+            // A new product must carry the fields its sales tax treatment needs (the device form
+            // enforces the same rules). Updates only send changed columns, so they are not re-checked.
+            final Object raw = values.get("tax_classification");
+            final TaxClassification classification = raw == null
+                    ? TaxClassification.STANDARD_RATED : TaxClassification.valueOf(raw.toString());
+            try {
+                SalesTaxTreatment.validate(classification, (BigDecimal) values.get("sales_tax_rate"),
+                        (BigDecimal) values.get("retail_price"), (String) values.get("sro_schedule_no"),
+                        (String) values.get("sro_item_serial_no"));
+            } catch (final BadRequestException e) {
+                throw new BulkValidationException(e.getMessage());
+            }
+            values.put("tax_basis", SalesTaxTreatment.taxBasis(classification).name());
         }
     }
 

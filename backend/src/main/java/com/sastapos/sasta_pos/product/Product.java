@@ -5,9 +5,7 @@ import com.sastapos.sasta_pos.stock_movement.CostStatus;
 import com.sastapos.sasta_pos.stock_movement.StockMovement;
 import com.sastapos.sasta_pos.store.RowStatus;
 import com.sastapos.sasta_pos.store.Store;
-import com.sastapos.sasta_pos.tax_category.TaxCategory;
 import com.sastapos.sasta_pos.units_of_measure.UnitsOfMeasure;
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -90,8 +88,15 @@ public class Product {
     @Enumerated(EnumType.STRING)
     private TaxClassification taxClassification = TaxClassification.STANDARD_RATED;
 
+    /** Percent (e.g. 10.0000); only used by REDUCED_RATED goods, see {@link SalesTaxTreatment}. */
+    @Column(precision = 18, scale = 4)
+    private BigDecimal salesTaxRate;
+
     @Column(length = 100)
     private String sroScheduleNo;
+
+    @Column(length = 100)
+    private String sroItemSerialNo;
 
     @Column(nullable = false)
     private Boolean fedApplicable = false;
@@ -106,9 +111,6 @@ public class Product {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "units_of_measure_id", nullable = false)
     private UnitsOfMeasure unitsOfMeasure;
-
-    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
-    private Set<ProductTaxCategory> taxCategoryLinks = new HashSet<>();
 
     @OneToMany(mappedBy = "product")
     private Set<SaleItem> saleItems = new HashSet<>();
@@ -127,18 +129,5 @@ public class Product {
     @LastModifiedDate
     @Column(nullable = false)
     private OffsetDateTime lastUpdated;
-
-    public Set<TaxCategory> getTaxCategories() {
-        final Set<TaxCategory> result = new HashSet<>();
-        taxCategoryLinks.forEach(link -> result.add(link.getTaxCategory()));
-        return result;
-    }
-
-    public void setTaxCategories(final Set<TaxCategory> taxCategories) {
-        taxCategoryLinks.removeIf(link -> !taxCategories.contains(link.getTaxCategory()));
-        final Set<TaxCategory> existing = getTaxCategories();
-        taxCategories.stream().filter(tc -> !existing.contains(tc))
-                .forEach(tc -> taxCategoryLinks.add(new ProductTaxCategory(this, tc)));
-    }
 
 }

@@ -8,8 +8,10 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 
 public interface ProductRepository extends JpaRepository<Product, UUID>,
@@ -45,6 +47,16 @@ public interface ProductRepository extends JpaRepository<Product, UUID>,
     boolean existsByStoreIdAndPctCodeIgnoreCaseAndIdNot(UUID storeId, String pctCode, UUID id);
 
     boolean existsByUnitsOfMeasureId(UUID unitOfMeasureId);
+
+    /** Legacy tax-category links (no longer used for tax) must go before a product is deleted. */
+    @Modifying
+    @Query(value = "DELETE FROM product_tax_categories WHERE product_id = :productId", nativeQuery = true)
+    void deleteTaxCategoryLinks(@Param("productId") UUID productId);
+
+    @Transactional
+    @Modifying
+    @Query(value = "DELETE FROM product_tax_categories", nativeQuery = true)
+    void deleteAllTaxCategoryLinks();
 
     long countByStoreIdAndStatus(UUID storeId, com.sastapos.sasta_pos.store.RowStatus status);
 

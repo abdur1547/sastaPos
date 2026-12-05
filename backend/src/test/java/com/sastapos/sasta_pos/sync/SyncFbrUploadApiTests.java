@@ -101,7 +101,7 @@ class SyncFbrUploadApiTests extends ProductApiTestBase {
         // Upload atomic batch: sales, sale_items, fbr_reporting_intents
         final ResponseEntity<String> response = upload(owner.token(), List.of(
                 op("sales", "PUT", saleId, """
-                        {"invoice_number":"INV-5001","sale_type":"DEBIT","subtotal":"1000.00","discount_amount":"0.00",
+                        {"invoice_number":"INV-5001","sale_type":"DEBIT","subtotal":"1180.00","discount_amount":"0.00",
                         "taxable_amount":"1000.00","tax_amount":"180.00","total_amount":"1180.00","currency_code":"PKR",
                         "sold_at":"2026-11-02T10:00:00Z","status":"COMPLETED","total_paid":"1180.00","remaining":"0.00",
                         "customer_id":"%s","user_id":"%s","store_id":"%s"}"""
@@ -280,7 +280,7 @@ class SyncFbrUploadApiTests extends ProductApiTestBase {
 
         final ResponseEntity<String> response = upload(owner.token(), List.of(
                 op("sales", "PUT", saleId, """
-                        {"invoice_number":"INV-8001","sale_type":"DEBIT","subtotal":"200.00","discount_amount":"0.00",
+                        {"invoice_number":"INV-8001","sale_type":"DEBIT","subtotal":"236.00","discount_amount":"0.00",
                         "taxable_amount":"200.00","tax_amount":"36.00","total_amount":"236.00","currency_code":"PKR",
                         "sold_at":"2026-11-02T10:00:00Z","status":"COMPLETED","total_paid":"236.00","remaining":"0.00",
                         "user_id":"%s","store_id":"%s"}"""
@@ -373,7 +373,7 @@ class SyncFbrUploadApiTests extends ProductApiTestBase {
                 .formatted(invoiceNumber);
         final ResponseEntity<String> response = upload(owner.token(), List.of(
                 op("sales", "PUT", saleId, """
-                        {"invoice_number":"%s","sale_type":"DEBIT","subtotal":"100.00","discount_amount":"0.00",
+                        {"invoice_number":"%s","sale_type":"DEBIT","subtotal":"118.00","discount_amount":"0.00",
                         "taxable_amount":"100.00","tax_amount":"18.00","total_amount":"118.00","currency_code":"PKR",
                         "sold_at":"2026-11-02T10:00:00Z","status":"COMPLETED","total_paid":"118.00","remaining":"0.00",
                         "user_id":"%s","store_id":"%s"}"""

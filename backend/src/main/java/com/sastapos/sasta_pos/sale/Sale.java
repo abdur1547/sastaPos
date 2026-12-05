@@ -86,7 +86,7 @@ public class Sale {
 
     @Column(nullable = false, length = 50)
     @Enumerated(EnumType.STRING)
-    private TaxPricingMode taxPricingMode = TaxPricingMode.TAX_EXCLUSIVE;
+    private TaxPricingMode taxPricingMode = TaxPricingMode.TAX_INCLUSIVE;
 
     @Column(nullable = false, length = 50)
     @Enumerated(EnumType.STRING)

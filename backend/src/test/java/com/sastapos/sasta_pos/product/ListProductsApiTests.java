@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.jayway.jsonpath.JsonPath;
 import com.sastapos.sasta_pos.auth.support.TestDataFactory;
 import com.sastapos.sasta_pos.product.support.ProductApiTestBase;
-import com.sastapos.sasta_pos.tax_category.TaxCategory;
 import com.sastapos.sasta_pos.units_of_measure.UnitsOfMeasure;
 import java.util.List;
 import java.util.UUID;
@@ -78,7 +77,7 @@ class ListProductsApiTests extends ProductApiTestBase {
 
     @ParameterizedTest
     @ValueSource(strings = {"status=IN_ACTIVE", "status=active", "status=DELETED",
-            "unitOfMeasureId=abc", "taxCategoryId=abc", "minPrice=abc", "maxStock=x", "page=abc", "size=abc"})
+            "unitOfMeasureId=abc", "minPrice=abc", "maxStock=x", "page=abc", "size=abc"})
     void shouldRejectInvalidFilterValues(final String query) {
         final StoreOwner owner = createStore();
 
@@ -114,22 +113,16 @@ class ListProductsApiTests extends ProductApiTestBase {
     }
 
     @Test
-    void shouldFilterByUnitOfMeasureAndTaxCategory() {
+    void shouldFilterByUnitOfMeasure() {
         final StoreOwner owner = createStore();
         final UnitsOfMeasure kg = seedUnit(true);
         final UnitsOfMeasure piece = seedUnit(false);
-        final TaxCategory gst = seedTaxCategory(18);
-        final TaxCategory fed = seedTaxCategory(5);
-        add(owner, "A", null, null, "p1", "1", null, kg, "[\"%s\", \"%s\"]".formatted(gst.getId(), fed.getId()));
-        add(owner, "B", null, null, "p2", "1", null, piece, "[\"%s\"]".formatted(gst.getId()));
+        add(owner, "A", null, null, "p1", "1", null, kg, null);
+        add(owner, "B", null, null, "p2", "1", null, piece, null);
         add(owner, "C", null, null, "p3", "1", null, piece, null);
 
         assertThat(names(list(owner, "unitOfMeasureId=" + piece.getId()))).containsExactly("B", "C");
-        assertThat(names(list(owner, "taxCategoryId=" + gst.getId()))).containsExactly("A", "B");
-        assertThat(names(list(owner, "taxCategoryId=" + fed.getId()))).containsExactly("A");
-        assertThat(names(list(owner, "taxCategoryId=" + gst.getId() + "&unitOfMeasureId=" + piece.getId())))
-                .containsExactly("B");
-        assertThat(names(list(owner, "taxCategoryId=" + UUID.randomUUID()))).isEmpty();
+        assertThat(names(list(owner, "unitOfMeasureId=" + UUID.randomUUID()))).isEmpty();
     }
 
     @Test

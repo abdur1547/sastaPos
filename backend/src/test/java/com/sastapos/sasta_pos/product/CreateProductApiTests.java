@@ -8,7 +8,6 @@ import com.sastapos.sasta_pos.product.support.ProductApiTestBase;
 import com.sastapos.sasta_pos.stock_movement.StockMovement;
 import com.sastapos.sasta_pos.stock_movement.StockMovementType;
 import com.sastapos.sasta_pos.store.RowStatus;
-import com.sastapos.sasta_pos.tax_category.TaxCategory;
 import com.sastapos.sasta_pos.units_of_measure.UnitsOfMeasure;
 import java.util.List;
 import java.util.Map;
@@ -54,7 +53,7 @@ class CreateProductApiTests extends ProductApiTestBase {
                 .containsEntry("fedCalculationType", "PERCENTAGE_OF_VALUE")
                 .containsEntry("unitOfMeasureId", unit.getId().toString())
                 .containsEntry("storeId", owner.storeId().toString());
-        assertThat((List<?>) product.get("taxCategoryIds")).isEmpty();
+        assertThat(product).containsEntry("salesTaxRate", null).containsEntry("sroItemSerialNo", null);
         assertDecimal(response.getBody(), "$.unitPrice", "10.50");
         assertDecimal(response.getBody(), "$.stockQuantity", "0");
         assertDecimal(response.getBody(), "$.fedRate", "0.0000");
@@ -66,16 +65,15 @@ class CreateProductApiTests extends ProductApiTestBase {
     void shouldCreateProductWithAllFieldsAndRecordInitialStockMovement() {
         final StoreOwner owner = createStore();
         final UnitsOfMeasure unit = seedUnit(true);
-        final TaxCategory gst = seedTaxCategory(18.0);
-        final TaxCategory fed = seedTaxCategory(5.0);
         final String sku = uniqueSku();
 
         final ResponseEntity<String> response = postJson(PRODUCTS_URL, """
                 {"name": "  Padded Name  ", "sku": "%s", "barCode": "8901234567890",
                  "pctCode": "  2106.9090 ", "description": "Cold drink", "unitPrice": 99.99,
                  "stockQuantity": 12.5, "unitOfMeasureId": "%s",
-                 "taxCategoryIds": ["%s", "%s", "%s"]}"""
-                .formatted(sku, unit.getId(), gst.getId(), fed.getId(), gst.getId()), owner.token());
+                 "taxClassification": "REDUCED_RATED", "salesTaxRate": 10, "sroScheduleNo": "EIGHTH SCHEDULE Table 1",
+                 "sroItemSerialNo": " 82 "}"""
+                .formatted(sku, unit.getId()), owner.token());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         final Map<String, Object> product = JsonPath.read(response.getBody(), "$");
@@ -87,8 +85,12 @@ class CreateProductApiTests extends ProductApiTestBase {
                 .containsEntry("description", "Cold drink");
         assertDecimal(response.getBody(), "$.unitPrice", "99.99");
         assertDecimal(response.getBody(), "$.stockQuantity", "12.5");
-        assertThat((List<String>) product.get("taxCategoryIds"))
-                .containsExactlyInAnyOrder(gst.getId().toString(), fed.getId().toString());
+        assertThat(product)
+                .containsEntry("taxClassification", "REDUCED_RATED")
+                .containsEntry("taxBasis", "TRANSACTION_VALUE")
+                .containsEntry("sroScheduleNo", "EIGHTH SCHEDULE Table 1")
+                .containsEntry("sroItemSerialNo", "82");
+        assertDecimal(response.getBody(), "$.salesTaxRate", "10.0000");
 
         final List<StockMovement> movements = stockMovementRepository.findAll();
         assertThat(movements).hasSize(1);
@@ -103,24 +105,33 @@ class CreateProductApiTests extends ProductApiTestBase {
     }
 
     @Test
-    void shouldRequireTaxCategoryForFbrRegisteredStore() {
+    void shouldRequireTheFieldsEachTaxTreatmentNeeds() {
         final StoreOwner owner = createStore();
-        markFbrRegistered(owner.storeId());
         final UnitsOfMeasure unit = seedUnit(true);
-        final TaxCategory gst = seedTaxCategory(18.0);
 
-        final ResponseEntity<String> missing = postJson(PRODUCTS_URL, productJson(productName(), null, null,
-                uniquePct(), "1.00", "0", unit.getId(), null), owner.token());
-        assertThat(missing.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(missing.getBody()).contains("taxCategoryIds");
+        assertErrorMessage(postJson(PRODUCTS_URL, productJson(productName(), null, null, uniquePct(), "1.00",
+                null, unit.getId(), "\"taxClassification\": \"EXEMPT\""), owner.token()),
+                HttpStatus.BAD_REQUEST, "sroScheduleNo is required for exempt goods");
+        assertErrorMessage(postJson(PRODUCTS_URL, productJson(productName(), null, null, uniquePct(), "1.00",
+                null, unit.getId(), "\"taxClassification\": \"ZERO_RATED\", \"sroScheduleNo\": \"5th Schedule\""),
+                owner.token()), HttpStatus.BAD_REQUEST, "sroItemSerialNo is required for zero-rated goods");
+        for (final String rate : List.of("0", "18", "25")) {
+            assertErrorResponse(postJson(PRODUCTS_URL, productJson(productName(), null, null, uniquePct(), "1.00",
+                    null, unit.getId(), """
+                    "taxClassification": "REDUCED_RATED", "salesTaxRate": %s, "sroScheduleNo": "s",
+                    "sroItemSerialNo": "1"
+                    """.formatted(rate)), owner.token()), HttpStatus.BAD_REQUEST);
+        }
+        assertThat(productRepository.count()).isZero();
 
-        final ResponseEntity<String> empty = postJson(PRODUCTS_URL, productJson(productName(), null, null,
-                uniquePct(), "1.00", "0", unit.getId(), "[]"), owner.token());
-        assertThat(empty.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-
-        final ResponseEntity<String> withTax = postJson(PRODUCTS_URL, productJson(productName(), null, null,
-                uniquePct(), "1.00", "0", unit.getId(), "[\"%s\"]".formatted(gst.getId())), owner.token());
-        assertThat(withTax.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        final ResponseEntity<String> exempt = postJson(PRODUCTS_URL, productJson(productName(), null, null,
+                uniquePct(), "1.00", null, unit.getId(), """
+                "taxClassification": "EXEMPT", "sroScheduleNo": "6th Schd Table I", "sroItemSerialNo": "5",
+                "salesTaxRate": 5, "retailPrice": 9
+                """), owner.token());
+        assertThat(exempt.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        // Fields the treatment does not use are not kept.
+        assertThat((Object) JsonPath.read(exempt.getBody(), "$.salesTaxRate")).isNull();
         assertThat(productRepository.count()).isEqualTo(1);
     }
 
@@ -287,20 +298,12 @@ class CreateProductApiTests extends ProductApiTestBase {
 
         assertBadRequest(owner, """
                 {"name": "n", "pctCode": "p", "unitPrice": 1, "unitOfMeasureId": "not-a-uuid"}""");
-        assertBadRequest(owner, productJson("n", null, null, "p", "1", null, unit.getId(), "[\"not-a-uuid\"]"));
-        assertBadRequest(owner, productJson("n", null, null, "p", "1", null, unit.getId(), "[null]"));
-        assertBadRequest(owner, productJson("n", null, null, "p", "1", null, unit.getId(), "\"abc\""));
-    }
-
-    @Test
-    void shouldRejectTooManyTaxCategories() {
-        final StoreOwner owner = createStore();
-        final UnitsOfMeasure unit = seedUnit(true);
-        final String ids = java.util.stream.IntStream.range(0, 51)
-                .mapToObj(i -> "\"" + UUID.randomUUID() + "\"")
-                .collect(java.util.stream.Collectors.joining(",", "[", "]"));
-
-        assertBadRequest(owner, productJson("n", null, null, "p", "1", null, unit.getId(), ids));
+        assertBadRequest(owner, productJson("n", null, null, uniquePct(), "1", null, unit.getId(),
+                "\"taxClassification\": \"NOPE\""));
+        assertBadRequest(owner, productJson("n", null, null, uniquePct(), "1", null, unit.getId(),
+                "\"salesTaxRate\": \"abc\""));
+        assertBadRequest(owner, productJson("n", null, null, uniquePct(), "1", null, unit.getId(),
+                "\"taxCategoryIds\": []"));
     }
 
     @Test
@@ -359,22 +362,6 @@ class CreateProductApiTests extends ProductApiTestBase {
     }
 
     @Test
-    void shouldReturnNotFoundForUnknownOrInactiveTaxCategory() {
-        final StoreOwner owner = createStore();
-        final UnitsOfMeasure unit = seedUnit(true);
-        final TaxCategory inactive = seedTaxCategory(5.0, false);
-        final TaxCategory valid = seedTaxCategory(5.0);
-
-        for (final UUID bad : List.of(UUID.randomUUID(), inactive.getId())) {
-            final ResponseEntity<String> response = postJson(PRODUCTS_URL, productJson("n", null, null,
-                    uniquePct(), "1", null, unit.getId(), "[\"%s\", \"%s\"]".formatted(valid.getId(), bad)),
-                    owner.token());
-            assertErrorMessage(response, HttpStatus.NOT_FOUND, "Tax category not found");
-        }
-        assertThat(productRepository.count()).isZero();
-    }
-
-    @Test
     void shouldRejectDuplicateSkuBarCodeAndPctCodeWithinStoreIgnoringCase() {
         final StoreOwner owner = createStore();
         final UnitsOfMeasure unit = seedUnit(true);
@@ -403,12 +390,12 @@ class CreateProductApiTests extends ProductApiTestBase {
         assertErrorMessage(postJson(PRODUCTS_URL, """
                 {"name": "Juice", "pctCode": "%s", "unitPrice": 100.0, "unitOfMeasureId": "%s",
                  "taxBasis": "RETAIL_PRICE"}""".formatted(uniquePct(), unit.getId()), owner.token()),
-                HttpStatus.BAD_REQUEST, "retailPrice must be greater than zero when taxBasis is RETAIL_PRICE");
+                HttpStatus.BAD_REQUEST, "retailPrice (printed retail price) must be greater than zero for 3rd Schedule goods");
 
         assertErrorMessage(postJson(PRODUCTS_URL, """
                 {"name": "Juice", "pctCode": "%s", "unitPrice": 100.0, "unitOfMeasureId": "%s",
                  "taxBasis": "RETAIL_PRICE", "retailPrice": 0.00}""".formatted(uniquePct(), unit.getId()), owner.token()),
-                HttpStatus.BAD_REQUEST, "retailPrice must be greater than zero when taxBasis is RETAIL_PRICE");
+                HttpStatus.BAD_REQUEST, "retailPrice (printed retail price) must be greater than zero for 3rd Schedule goods");
     }
 
     @Test
@@ -467,8 +454,8 @@ class CreateProductApiTests extends ProductApiTestBase {
         final StoreOwner owner = createStore();
         final UnitsOfMeasure unit = seedUnit(true);
 
-        postJson(PRODUCTS_URL, productJson("n", null, null, "p", "1", "10", unit.getId(),
-                "[\"%s\"]".formatted(UUID.randomUUID())), owner.token());
+        postJson(PRODUCTS_URL, productJson("n", null, null, uniquePct(), "1", "10", unit.getId(),
+                "\"taxClassification\": \"EXEMPT\""), owner.token());
 
         assertThat(productRepository.count()).isZero();
         assertThat(stockMovementRepository.count()).isZero();

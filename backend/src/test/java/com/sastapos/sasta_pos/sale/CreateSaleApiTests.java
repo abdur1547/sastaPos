@@ -73,22 +73,24 @@ class CreateSaleApiTests extends SaleApiTestBase {
         store.setStrn("1234567890123");
         storeRepository.save(store);
 
-        final UUID taxId = seedTaxCategory(10.0).getId();
         final UUID taxed = createProduct(owner.token(), productJson(productName(), null, null, uniquePct(),
-                "100.00", "10", seedUnit(false).getId(), "[\"" + taxId + "\"]"));
+                "100.00", "10", seedUnit(false).getId(), """
+                "taxClassification": "REDUCED_RATED", "salesTaxRate": 10, "sroScheduleNo": "EIGHTH SCHEDULE Table 1",
+                "sroItemSerialNo": "1\""""));
         final UUID cust = newCustomer(owner.token());
         final Customer customer = customerRepository.findById(cust).orElseThrow();
         customer.setSalesTaxRegistrationStatus(TaxRegistrationStatus.REGISTERED);
         customer.setStrn("3210987654321");
         customerRepository.save(customer);
 
-        // subtotal 100, discount 10 -> taxable 90; sales tax is 10% of taxable (90) = 9.00; total 99.00
-        final ResponseEntity<String> r = post(saleJson("DEBIT", cust, "10.00", null, "1", "99.00", "99.00",
-                item(taxed, "1", "100.00"), payment("99.00", "CASH")));
+        // Shelf price 100 includes 10% tax; discount 10 -> customer pays 90.00, of which
+        // 90 - 90 x 100 / 110 = 8.18 is sales tax and 81.82 the value excluding tax.
+        final ResponseEntity<String> r = post(saleJson("DEBIT", cust, "10.00", null, "1", "90.00", "90.00",
+                item(taxed, "1", "100.00"), payment("90.00", "CASH")));
         assertThat(r.getStatusCode()).as(r.getBody()).isEqualTo(HttpStatus.CREATED);
-        assertThat(decimal(r.getBody(), "$.taxableAmount")).isEqualByComparingTo("90.00");
-        assertThat(decimal(r.getBody(), "$.taxAmount")).isEqualByComparingTo("9.00");
-        assertThat(decimal(r.getBody(), "$.totalAmount")).isEqualByComparingTo("99.00");
+        assertThat(decimal(r.getBody(), "$.taxableAmount")).isEqualByComparingTo("81.82");
+        assertThat(decimal(r.getBody(), "$.taxAmount")).isEqualByComparingTo("8.18");
+        assertThat(decimal(r.getBody(), "$.totalAmount")).isEqualByComparingTo("90.00");
     }
 
     @Test

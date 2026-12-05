@@ -121,7 +121,7 @@ public abstract class ProductApiTestBase extends StoreApiTestBase {
 
     protected static String productJson(final String name, final String sku, final String barCode,
             final String pctCode, final String unitPrice, final String stockQuantity,
-            final UUID unitId, final String taxCategoryIdsJson) {
+            final UUID unitId, final String extraFieldsJson) {
         final StringBuilder json = new StringBuilder("{");
         json.append("\"name\": \"").append(name).append("\"");
         if (sku != null) {
@@ -136,8 +136,8 @@ public abstract class ProductApiTestBase extends StoreApiTestBase {
             json.append(", \"stockQuantity\": ").append(stockQuantity);
         }
         json.append(", \"unitOfMeasureId\": \"").append(unitId).append("\"");
-        if (taxCategoryIdsJson != null) {
-            json.append(", \"taxCategoryIds\": ").append(taxCategoryIdsJson);
+        if (extraFieldsJson != null) {
+            json.append(", ").append(extraFieldsJson);
         }
         return json.append("}").toString();
     }
@@ -175,7 +175,7 @@ public abstract class ProductApiTestBase extends StoreApiTestBase {
         assertThat(product.keySet()).containsExactlyInAnyOrder("id", "name", "sku", "barCode",
                 "pctCode", "description", "unitPrice", "stockQuantity", "status", "taxBasis",
                 "retailPrice", "taxClassification", "sroScheduleNo", "fedApplicable", "fedRate",
-                "fedCalculationType", "unitOfMeasureId", "taxCategoryIds", "storeId", "createdAt", "lastUpdated");
+                "fedCalculationType", "salesTaxRate", "sroItemSerialNo", "unitOfMeasureId", "storeId", "createdAt", "lastUpdated");
     }
 
     protected static BigDecimal decimal(final String json, final String path) {

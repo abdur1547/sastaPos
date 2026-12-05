@@ -33,7 +33,7 @@ public class SaleBulkService extends AbstractBulkEntityService {
             BulkColumn.numeric("income_tax_withheld_amount", 2).defaultTo(0),
             BulkColumn.numeric("total_amount", 2).required().nonNegative(),
             BulkColumn.numeric("net_payable_amount", 2),
-            BulkColumn.text("tax_pricing_mode").oneOf(TaxPricingMode.class).defaultTo(TaxPricingMode.TAX_EXCLUSIVE.name()),
+            BulkColumn.text("tax_pricing_mode").oneOf(TaxPricingMode.class).defaultTo(TaxPricingMode.TAX_INCLUSIVE.name()),
             BulkColumn.text("customer_registration_status_snapshot").oneOf(TaxRegistrationStatus.class).defaultTo(TaxRegistrationStatus.UNREGISTERED.name()),
             BulkColumn.text("customer_strn_snapshot"),
             BulkColumn.text("customer_ntn_cnic_snapshot"),
@@ -69,7 +69,14 @@ public class SaleBulkService extends AbstractBulkEntityService {
         final BigDecimal total = (BigDecimal) values.get("total_amount");
         final BigDecimal paid = (BigDecimal) values.get("total_paid");
         final BigDecimal remaining = (BigDecimal) values.get("remaining");
-        if (subtotal.subtract(discount).compareTo(taxable) != 0
+        // Tax-inclusive sales (shelf prices include tax): subtotal - discount is what the customer
+        // pays, and tax is the part of it that is sales tax. Exclusive sales add tax on top.
+        final boolean inclusive = TaxPricingMode.TAX_INCLUSIVE.name().equals(values.get("tax_pricing_mode"));
+        final BigDecimal afterDiscount = subtotal.subtract(discount);
+        final boolean amountsAddUp = inclusive
+                ? afterDiscount.compareTo(total) == 0
+                : afterDiscount.compareTo(taxable) == 0;
+        if (!amountsAddUp
                 || taxable.add(tax).compareTo(total) != 0
                 || total.subtract(paid).compareTo(remaining) != 0) {
             throw new BulkValidationException("sale totals are inconsistent");

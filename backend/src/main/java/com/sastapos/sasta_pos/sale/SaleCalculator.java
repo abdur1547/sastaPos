@@ -6,6 +6,7 @@ import com.sastapos.sasta_pos.customer.Customer;
 import com.sastapos.sasta_pos.payment.PaymentMethod;
 import com.sastapos.sasta_pos.product.FedCalculationType;
 import com.sastapos.sasta_pos.product.Product;
+import com.sastapos.sasta_pos.product.SalesTaxTreatment;
 import com.sastapos.sasta_pos.product.TaxBasis;
 import com.sastapos.sasta_pos.product.TaxClassification;
 import com.sastapos.sasta_pos.sale.dto.CalculateSaleItemRequestDTO;
@@ -14,7 +15,6 @@ import com.sastapos.sasta_pos.sale.dto.SaleItemRequestDTO;
 import com.sastapos.sasta_pos.sale.dto.SalePaymentRequestDTO;
 import com.sastapos.sasta_pos.store.Store;
 import com.sastapos.sasta_pos.store.TaxpayerCategory;
-import com.sastapos.sasta_pos.tax_category.TaxCategory;
 import com.sastapos.sasta_pos.util.BadRequestException;
 import com.sastapos.sasta_pos.util.ConflictException;
 import com.sastapos.sasta_pos.vendor.TaxRegistrationStatus;
@@ -124,7 +124,7 @@ public final class SaleCalculator {
                 i.getRetailPrice(),
                 i.getItemTotal()
         )).toList();
-        final TaxPricingMode mode = request.getTaxPricingMode() != null ? request.getTaxPricingMode() : TaxPricingMode.TAX_EXCLUSIVE;
+        final TaxPricingMode mode = request.getTaxPricingMode() != null ? request.getTaxPricingMode() : TaxPricingMode.TAX_INCLUSIVE;
         return calculate(mode, request.getDiscount(), calcItems, payments, products, store, customer);
     }
 
@@ -147,7 +147,8 @@ public final class SaleCalculator {
             final List<CalculationItem> items, final List<SalePaymentRequestDTO> payments,
             final Map<UUID, Product> products, final Store store, final Customer customer) {
 
-        final TaxPricingMode mode = pricingMode != null ? pricingMode : TaxPricingMode.TAX_EXCLUSIVE;
+        // Shelf prices include tax (Phase 2): inclusive unless a caller explicitly asks otherwise.
+        final TaxPricingMode mode = pricingMode != null ? pricingMode : TaxPricingMode.TAX_INCLUSIVE;
         final boolean isStoreRegistered = store != null
                 && store.getSalesTaxRegistrationStatus() == TaxRegistrationStatus.REGISTERED;
 
@@ -189,13 +190,10 @@ public final class SaleCalculator {
             final BigDecimal lineSubtotal;
 
             if (mode == TaxPricingMode.TAX_INCLUSIVE) {
-                if (r.signum() > 0) {
-                    final BigDecimal divisor = BigDecimal.ONE.add(r.divide(HUNDRED, 6, RoundingMode.HALF_UP));
-                    exclusiveUnitPrice = quotedUnitPrice.divide(divisor, 4, RoundingMode.HALF_UP);
-                } else {
-                    exclusiveUnitPrice = quotedUnitPrice.setScale(4, RoundingMode.HALF_UP);
-                }
-                lineSubtotal = exclusiveUnitPrice.multiply(quantity).setScale(2, RoundingMode.HALF_UP);
+                // The shelf price is what the customer pays; tax is taken out of it per line below,
+                // after discounts, exactly like the device (sale-calculator.ts).
+                exclusiveUnitPrice = quotedUnitPrice.setScale(2, RoundingMode.HALF_UP);
+                lineSubtotal = quotedUnitPrice.multiply(quantity).setScale(2, RoundingMode.HALF_UP);
             } else {
                 exclusiveUnitPrice = quotedUnitPrice.setScale(2, RoundingMode.HALF_UP);
                 lineSubtotal = exclusiveUnitPrice.multiply(quantity).setScale(2, RoundingMode.HALF_UP);
@@ -258,8 +256,9 @@ public final class SaleCalculator {
         } else {
             BigDecimal accumulated = ZERO;
             for (int i = 0; i < n - 1; i++) {
+                // Truncated, remainder on the last line: same split as the device's allocateDiscount.
                 final BigDecimal alloc = invoiceDiscount.multiply(netLineValues.get(i))
-                        .divide(sumNetLineValue, 2, RoundingMode.HALF_UP);
+                        .divide(sumNetLineValue, 2, RoundingMode.DOWN);
                 allocatedDiscounts.add(alloc);
                 accumulated = accumulated.add(alloc);
             }
@@ -288,11 +287,11 @@ public final class SaleCalculator {
             final BigDecimal exclusiveUnitPrice = exclusiveUnitPrices.get(i);
             final BigDecimal lineSubtotal = lineSubtotals.get(i);
             final BigDecimal itemDiscountAmount = lineDiscounts.get(i).add(allocatedDiscounts.get(i));
-            final BigDecimal taxableAmount = lineSubtotal.subtract(itemDiscountAmount);
+            final BigDecimal netLineAmount = lineSubtotal.subtract(itemDiscountAmount);
 
-            // Third Schedule
+            // Third Schedule goods are taxed on the printed retail price
             final TaxBasis taxBasis = item.taxBasis() != null ? item.taxBasis()
-                    : (product.getTaxBasis() != null ? product.getTaxBasis() : TaxBasis.TRANSACTION_VALUE);
+                    : SalesTaxTreatment.taxBasis(product.getTaxClassification());
             final BigDecimal retailPrice = item.retailPrice() != null ? item.retailPrice() : product.getRetailPrice();
             final BigDecimal taxBase;
             if (taxBasis == TaxBasis.RETAIL_PRICE) {
@@ -301,11 +300,12 @@ public final class SaleCalculator {
                 }
                 taxBase = retailPrice.multiply(quantity).setScale(2, RoundingMode.HALF_UP);
             } else {
-                taxBase = taxableAmount;
+                taxBase = netLineAmount;
             }
 
-            // FED
-            final boolean fedApplicable = Boolean.TRUE.equals(product.getFedApplicable());
+            // FED is charged by manufacturers/importers; a retailer's tax-inclusive shelf price never adds it.
+            final boolean fedApplicable = mode == TaxPricingMode.TAX_EXCLUSIVE
+                    && Boolean.TRUE.equals(product.getFedApplicable());
             final BigDecimal fedRate = (fedApplicable && product.getFedRate() != null)
                     ? product.getFedRate().setScale(4, RoundingMode.HALF_UP)
                     : BigDecimal.ZERO.setScale(4);
@@ -318,10 +318,23 @@ public final class SaleCalculator {
                 fedAmount = fedBase.multiply(fedRate).divide(HUNDRED, 2, RoundingMode.HALF_UP);
             }
 
-            // Duty mode compounding into sales tax base
-            final BigDecimal stTaxBase = taxBase.add(fedAmount);
             final BigDecimal salesTaxRate = salesTaxRates.get(i);
-            final BigDecimal salesTaxAmount = stTaxBase.multiply(salesTaxRate).divide(HUNDRED, 2, RoundingMode.HALF_UP);
+            final BigDecimal salesTaxAmount;
+            final BigDecimal taxableAmount;
+            if (mode == TaxPricingMode.TAX_INCLUSIVE) {
+                // Tax is inside the amount paid (or inside the printed retail price for 3rd Schedule goods).
+                salesTaxAmount = includedTax(taxBase, salesTaxRate);
+                taxableAmount = netLineAmount.subtract(salesTaxAmount);
+                if (taxableAmount.signum() < 0) {
+                    throw new BadRequestException("Discount on '" + product.getName()
+                            + "' leaves less than the sales tax on its printed retail price");
+                }
+            } else {
+                // Duty mode compounding into sales tax base
+                final BigDecimal stTaxBase = taxBase.add(fedAmount);
+                salesTaxAmount = stTaxBase.multiply(salesTaxRate).divide(HUNDRED, 2, RoundingMode.HALF_UP);
+                taxableAmount = netLineAmount;
+            }
 
             // Further Tax
             final boolean notThirdScheduleOrExemptOrZero = (taxBasis != TaxBasis.RETAIL_PRICE
@@ -329,7 +342,10 @@ public final class SaleCalculator {
                     && product.getTaxClassification() != TaxClassification.EXEMPT
                     && product.getTaxClassification() != TaxClassification.ZERO_RATED);
 
-            final boolean furtherTaxAppliesToLine = isStoreRegistered
+            // Like FED, further tax is never added on top of a tax-inclusive shelf price: retail sales to
+            // end consumers (FBR SN026-SN028) carry none.
+            final boolean furtherTaxAppliesToLine = mode == TaxPricingMode.TAX_EXCLUSIVE
+                    && isStoreRegistered
                     && customerUnregistered
                     && notThirdScheduleOrExemptOrZero
                     && notEndConsumer;
@@ -373,10 +389,8 @@ public final class SaleCalculator {
                 incomeTaxWithheldAmount = taxableAmount.multiply(itRate).divide(HUNDRED, 2, RoundingMode.HALF_UP);
             }
 
-            final BigDecimal conv = (product.getUnitsOfMeasure() != null && product.getUnitsOfMeasure().getConversionFactor() != null)
-                    ? product.getUnitsOfMeasure().getConversionFactor()
-                    : BigDecimal.ONE;
-            final BigDecimal fbrQuantity = quantity.multiply(conv).setScale(4, RoundingMode.HALF_UP);
+            // Every unit is an FBR unit, so the FBR quantity is the sold quantity.
+            final BigDecimal fbrQuantity = quantity.setScale(4, RoundingMode.HALF_UP);
 
             final String taxDetailsJson = createTaxDetailsJson(taxBasis, taxBase, salesTaxRate, salesTaxAmount,
                     furtherTaxRate, furtherTaxAmount, extraTaxRate, extraTaxAmount, fedRate, fedAmount,
@@ -433,28 +447,17 @@ public final class SaleCalculator {
         if (!isStoreRegistered) {
             return BigDecimal.ZERO.setScale(4);
         }
-        if (product.getTaxClassification() == TaxClassification.EXEMPT
-                || product.getTaxClassification() == TaxClassification.ZERO_RATED) {
-            return BigDecimal.ZERO.setScale(4);
-        }
+        return SalesTaxTreatment.ratePercent(product.getTaxClassification(), product.getSalesTaxRate());
+    }
 
-        boolean hasExemptCategory = false;
-        BigDecimal sum = BigDecimal.ZERO;
-        for (final TaxCategory tc : product.getTaxCategories()) {
-            if (Boolean.TRUE.equals(tc.getIsExempt())) {
-                hasExemptCategory = true;
-                break;
-            }
-            if (tc.getTaxType() == null || "SALES_TAX".equalsIgnoreCase(tc.getTaxType())) {
-                if (tc.getRate() != null) {
-                    sum = sum.add(BigDecimal.valueOf(tc.getRate()));
-                }
-            }
+    /** Sales tax contained in a tax-inclusive amount: amount - amount x 100 / (100 + rate), half-up. */
+    static BigDecimal includedTax(final BigDecimal inclusiveAmount, final BigDecimal ratePercent) {
+        if (ratePercent.signum() <= 0) {
+            return ZERO;
         }
-        if (!hasExemptCategory && sum.signum() > 0) {
-            return sum.setScale(4, RoundingMode.HALF_UP);
-        }
-        return BigDecimal.ZERO.setScale(4);
+        final BigDecimal value = inclusiveAmount.multiply(HUNDRED)
+                .divide(HUNDRED.add(ratePercent), 2, RoundingMode.HALF_UP);
+        return inclusiveAmount.setScale(2, RoundingMode.HALF_UP).subtract(value);
     }
 
     private static String createTaxDetailsJson(final TaxBasis taxBasis, final BigDecimal taxBase,
@@ -490,7 +493,7 @@ public final class SaleCalculator {
             final boolean completing) {
         if (request.getTotalPrice().setScale(2, RoundingMode.HALF_UP).compareTo(totals.total()) != 0) {
             throw new BadRequestException("totalPrice must be " + totals.total().toPlainString()
-                    + " (subtotal - discount + tax) but was " + request.getTotalPrice().toPlainString());
+                    + " (taxable + tax) but was " + request.getTotalPrice().toPlainString());
         }
         if (request.getNetPayable() != null
                 && request.getNetPayable().setScale(2, RoundingMode.HALF_UP).compareTo(totals.netPayable()) != 0) {
