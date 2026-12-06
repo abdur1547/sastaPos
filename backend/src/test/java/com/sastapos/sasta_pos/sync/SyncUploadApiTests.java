@@ -1,6 +1,7 @@
 package com.sastapos.sasta_pos.sync;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.jayway.jsonpath.JsonPath;
 import com.sastapos.sasta_pos.customer.Customer;
@@ -12,14 +13,20 @@ import com.sastapos.sasta_pos.tax_category.TaxCategory;
 import com.sastapos.sasta_pos.units_of_measure.UnitsOfMeasure;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 
 /** PowerSync write path: POST /api/sync/upload. */
 class SyncUploadApiTests extends ProductApiTestBase {
 
     private static final String UPLOAD_URL = "/api/sync/upload";
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     private static String op(final String table, final String op, final UUID id, final String data) {
         return op(table, op, id.toString(), data);
@@ -138,6 +145,54 @@ class SyncUploadApiTests extends ProductApiTestBase {
         assertThat((int) JsonPath.read(response.getBody(), "$.applied")).isZero();
         assertThat((int) JsonPath.read(response.getBody(), "$.rejected.length()")).isEqualTo(2);
         assertThat(customerRepository.findById(bad)).isEmpty();
+    }
+
+    @Test
+    void shouldNormalizeTaxIdsAndRejectRowsThatDoNotFit() {
+        final StoreOwner owner = createStore();
+        final UUID good = UUID.randomUUID();
+        final UUID checkDigit = UUID.randomUUID();
+        final UUID shortStrn = UUID.randomUUID();
+        final UUID registeredNoStrn = UUID.randomUUID();
+
+        final ResponseEntity<String> response = upload(owner.token(),
+                op("customers", "PUT", good, """
+                        {"name":"Dashed","status":"ACTIVE","ntn":"123-4567",
+                         "cnic":"35202-1234567-1","strn":"17-00-3765-001-91"}"""),
+                op("customers", "PUT", checkDigit, "{\"name\":\"Check digit\",\"status\":\"ACTIVE\",\"ntn\":\"1234567-8\"}"),
+                op("customers", "PUT", shortStrn, "{\"name\":\"Short\",\"status\":\"ACTIVE\",\"strn\":\"1234567\"}"),
+                op("customers", "PUT", registeredNoStrn,
+                        "{\"name\":\"Registered\",\"status\":\"ACTIVE\",\"sales_tax_registration_status\":\"REGISTERED\"}"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat((int) JsonPath.read(response.getBody(), "$.applied")).isEqualTo(1);
+        assertThat((int) JsonPath.read(response.getBody(), "$.rejected.length()")).isEqualTo(3);
+        final Customer saved = customerRepository.findById(good).orElseThrow();
+        assertThat(saved.getNtn()).isEqualTo("1234567");
+        assertThat(saved.getCnic()).isEqualTo("3520212345671");
+        assertThat(saved.getStrn()).isEqualTo("1700376500191");
+        assertThat(customerRepository.findById(checkDigit)).isEmpty();
+        assertThat(customerRepository.findById(shortStrn)).isEmpty();
+        assertThat(customerRepository.findById(registeredNoStrn)).isEmpty();
+    }
+
+    @Test
+    void databaseRejectsTaxIdsThatBypassTheApplication() {
+        final StoreOwner owner = createStore();
+        final String insert = "INSERT INTO customers (id, name, ntn, strn, sales_tax_registration_status, status, "
+                + "store_id, date_created, last_updated) VALUES (?, ?, ?, ?, ?, 'ACTIVE', ?, now(), now())";
+
+        for (final String[] row : new String[][] {
+                {"1234567-8", null, "UNREGISTERED"},
+                {"12345678", null, "UNREGISTERED"},
+                {null, "17-00-3765-001-91", "UNREGISTERED"},
+                {null, null, "REGISTERED"}}) {
+            assertThatThrownBy(() -> jdbc.update(insert, UUID.randomUUID(),
+                            "Raw " + UUID.randomUUID(), row[0], row[1], row[2], owner.storeId()))
+                    .isInstanceOf(DataIntegrityViolationException.class);
+        }
+        assertThat(jdbc.update(insert, UUID.randomUUID(), "Raw ok", "3520212345671", "1700376500191",
+                "REGISTERED", owner.storeId())).isEqualTo(1);
     }
 
     @Test

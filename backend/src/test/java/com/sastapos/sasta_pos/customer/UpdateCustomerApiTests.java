@@ -21,11 +21,11 @@ class UpdateCustomerApiTests extends CustomerApiTestBase {
     @Test
     void shouldUpdateAllEditableFields() {
         final StoreOwner owner = createStore();
-        final UUID id = createCustomer(owner.token(), customerJson(uniqueName(), uniquePhone(), "1234567-8"));
+        final UUID id = createCustomer(owner.token(), customerJson(uniqueName(), uniquePhone(), "1234567"));
         final String phone = uniquePhone();
 
         final ResponseEntity<String> response = patchJson(customerUrl(id), """
-                {"name": "  New Name ", "phoneNumber": " %s ", "ntn": "7654321-0", "status": "INACTIVE",
+                {"name": "  New Name ", "phoneNumber": " %s ", "ntn": "7654321", "status": "INACTIVE",
                  "strn": "32-77-8761-234-56", "salesTaxRegistrationStatus": "REGISTERED",
                  "cnic": "35201-1234567-1", "buyerType": "BUSINESS", "isWithholdingAgent": true,
                  "atlStatus": "ACTIVE", "provinceCode": "SD", "address": "New Address"}"""
@@ -35,10 +35,10 @@ class UpdateCustomerApiTests extends CustomerApiTestBase {
         assertCustomerShape(JsonPath.read(response.getBody(), "$"));
         final Map<String, Object> customer = JsonPath.read(response.getBody(), "$");
         assertThat(customer).containsEntry("id", id.toString()).containsEntry("name", "New Name")
-                .containsEntry("phoneNumber", phone).containsEntry("ntn", "7654321-0")
-                .containsEntry("strn", "32-77-8761-234-56")
+                .containsEntry("phoneNumber", phone).containsEntry("ntn", "7654321")
+                .containsEntry("strn", "3277876123456")
                 .containsEntry("salesTaxRegistrationStatus", "REGISTERED")
-                .containsEntry("cnic", "35201-1234567-1")
+                .containsEntry("cnic", "3520112345671")
                 .containsEntry("buyerType", "BUSINESS")
                 .containsEntry("isWithholdingAgent", true)
                 .containsEntry("atlStatus", "ACTIVE")
@@ -51,14 +51,14 @@ class UpdateCustomerApiTests extends CustomerApiTestBase {
     void shouldLeaveOmittedFieldsUnchanged() {
         final StoreOwner owner = createStore();
         final String phone = uniquePhone();
-        final UUID id = createCustomer(owner.token(), customerJson("Keep Me", phone, "1234567-8"));
+        final UUID id = createCustomer(owner.token(), customerJson("Keep Me", phone, "1234567"));
 
-        final ResponseEntity<String> response = patchJson(customerUrl(id), "{\"ntn\": \"7654321-0\"}", owner.token());
+        final ResponseEntity<String> response = patchJson(customerUrl(id), "{\"ntn\": \"7654321\"}", owner.token());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat((Map<String, Object>) JsonPath.read(response.getBody(), "$"))
                 .containsEntry("name", "Keep Me").containsEntry("phoneNumber", phone)
-                .containsEntry("ntn", "7654321-0").containsEntry("status", "ACTIVE");
+                .containsEntry("ntn", "7654321").containsEntry("status", "ACTIVE");
     }
 
     @Test
@@ -76,7 +76,7 @@ class UpdateCustomerApiTests extends CustomerApiTestBase {
     void shouldClearPhoneAndNtnWithBlankValuesAndFreePhoneForReuse() {
         final StoreOwner owner = createStore();
         final String phone = uniquePhone();
-        final UUID id = createCustomer(owner.token(), customerJson(uniqueName(), phone, "1234567-8"));
+        final UUID id = createCustomer(owner.token(), customerJson(uniqueName(), phone, "1234567"));
 
         final ResponseEntity<String> response = patchJson(customerUrl(id),
                 "{\"phoneNumber\": \"\", \"ntn\": \"  \"}", owner.token());
@@ -221,7 +221,7 @@ class UpdateCustomerApiTests extends CustomerApiTestBase {
     @Test
     void shouldGetCustomerById() {
         final StoreOwner owner = createStore();
-        final UUID id = createCustomer(owner.token(), customerJson("Fetch Me", uniquePhone(), "1234567-8"));
+        final UUID id = createCustomer(owner.token(), customerJson("Fetch Me", uniquePhone(), "1234567"));
 
         final ResponseEntity<String> response = getJson(customerUrl(id), owner.token());
 
@@ -259,7 +259,7 @@ class UpdateCustomerApiTests extends CustomerApiTestBase {
 
         final ResponseEntity<String> response = patchJson(customerUrl(id),
                 "{\"cnic\": \"123\"}", owner.token());
-        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "CNIC must be exactly 13 numeric digits (e.g. 35202-1234567-1 or 3520212345671)");
+        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "CNIC must be 13 digits, got '123'");
     }
 
     @Test

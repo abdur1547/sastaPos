@@ -26,51 +26,65 @@ public final class TaxValidator {
         return upper;
     }
 
-    public static String validateNtn(final String ntn, final boolean required) {
-        if (!StringUtils.hasText(ntn)) {
-            if (required) {
-                throw new BadRequestException("ntn must not be blank");
-            }
+    /** NTN as FBR DI takes it: 7-digit NTN, or a 13-digit CNIC for an individual. Digits only. */
+    public static final String NTN_PATTERN = "^([0-9]{7}|[0-9]{13})$";
+    /** CNIC: 13 digits, stored without dashes. */
+    public static final String CNIC_PATTERN = "^[0-9]{13}$";
+    /** Sales tax registration number: 13 digits, stored without dashes. */
+    public static final String STRN_PATTERN = "^[0-9]{13}$";
+
+    public static final String NTN_MESSAGE = "must be 7 digits (NTN) or 13 digits (CNIC)";
+    public static final String CNIC_MESSAGE = "must be 13 digits";
+    public static final String STRN_MESSAGE = "must be 13 digits";
+
+    /** Removes the dashes and spaces people type in IDs; letters are kept so they fail the check. */
+    public static String stripSeparators(final String raw) {
+        if (!StringUtils.hasText(raw)) {
             return null;
         }
-        final String trimmed = ntn.trim();
-        // Standard Pakistan NTN is 7 numeric digits followed by optional hyphen and 1 check digit (e.g. 1234567-8),
-        // or up to 15 digits in corporate/system registrations.
-        final String digits = trimmed.replaceAll("[^0-9]", "");
-        if (digits.length() < 7 || digits.length() > 15 || !trimmed.matches("^[0-9A-Za-z-]{7,17}$")) {
-            throw new BadRequestException("Invalid NTN format '" + ntn + "'. Expected 7-8 numeric digits (e.g. 1234567-8)");
+        return raw.replaceAll("[\\s-]", "");
+    }
+
+    /**
+     * Normalizes a tax ID to digits and checks it, returning null when blank. Throws
+     * {@link IllegalArgumentException} with a user-facing message when the value does not fit.
+     */
+    public static String normalize(final String field, final String raw, final String pattern, final String message) {
+        final String value = stripSeparators(raw);
+        if (value == null) {
+            return null;
         }
-        return trimmed;
+        if (!value.matches(pattern)) {
+            throw new IllegalArgumentException(field + " " + message + ", got '" + raw.trim() + "'");
+        }
+        return value;
+    }
+
+    public static String validateNtn(final String ntn, final boolean required) {
+        return validate("NTN", ntn, required, "NTN is required", NTN_PATTERN, NTN_MESSAGE);
     }
 
     public static String validateStrn(final String strn, final boolean required) {
-        if (!StringUtils.hasText(strn)) {
-            if (required) {
-                throw new BadRequestException("STRN is required when salesTaxRegistrationStatus is REGISTERED");
-            }
-            return null;
-        }
-        final String trimmed = strn.trim();
-        final String digits = trimmed.replaceAll("[^0-9]", "");
-        if (digits.length() < 7 || digits.length() > 15 || !trimmed.matches("^[0-9-]{7,17}$")) {
-            throw new BadRequestException("Invalid STRN format '" + strn + "'. Expected 7 to 13 digits (e.g. 9876543-2 or 3277876123456)");
-        }
-        return trimmed;
+        return validate("STRN", strn, required, "STRN is required when salesTaxRegistrationStatus is REGISTERED",
+                STRN_PATTERN, STRN_MESSAGE);
     }
 
     public static String validateCnic(final String cnic, final boolean required) {
-        if (!StringUtils.hasText(cnic)) {
-            if (required) {
-                throw new BadRequestException("CNIC is required for unregistered wholesale buyers");
-            }
-            return null;
+        return validate("CNIC", cnic, required, "CNIC is required", CNIC_PATTERN, CNIC_MESSAGE);
+    }
+
+    private static String validate(final String field, final String raw, final boolean required,
+            final String requiredMessage, final String pattern, final String message) {
+        final String value;
+        try {
+            value = normalize(field, raw, pattern, message);
+        } catch (final IllegalArgumentException e) {
+            throw new BadRequestException(e.getMessage());
         }
-        final String trimmed = cnic.trim();
-        final String digits = trimmed.replaceAll("[^0-9]", "");
-        if (digits.length() != 13 || !trimmed.matches("^[0-9]{5}-?[0-9]{7}-?[0-9]$|^[0-9]{13}$")) {
-            throw new BadRequestException("CNIC must be exactly 13 numeric digits (e.g. 35202-1234567-1 or 3520212345671)");
+        if (value == null && required) {
+            throw new BadRequestException(requiredMessage);
         }
-        return trimmed;
+        return value;
     }
 
     public static String validatePctCode(final String pctCode) {

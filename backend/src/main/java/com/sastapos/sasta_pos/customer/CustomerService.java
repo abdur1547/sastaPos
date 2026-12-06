@@ -137,7 +137,7 @@ public class CustomerService {
                 ? request.getSalesTaxRegistrationStatus()
                 : TaxRegistrationStatus.UNREGISTERED;
 
-        final String ntn = trimToNull(request.getNtn());
+        final String ntn = TaxValidator.validateNtn(request.getNtn(), false);
         final String strn = TaxValidator.validateStrn(request.getStrn(), regStatus == TaxRegistrationStatus.REGISTERED);
         final String cnic = TaxValidator.validateCnic(request.getCnic(), false);
         final BuyerType buyerType = request.getBuyerType() != null
@@ -185,7 +185,7 @@ public class CustomerService {
             customer.setPhoneNumber(phone);
         }
         if (request.getNtn() != null) {
-            customer.setNtn(trimToNull(request.getNtn()));
+            customer.setNtn(TaxValidator.validateNtn(request.getNtn(), false));
         }
 
         final TaxRegistrationStatus targetRegStatus = request.getSalesTaxRegistrationStatus() != null
@@ -193,7 +193,7 @@ public class CustomerService {
                 : customer.getSalesTaxRegistrationStatus();
 
         final String targetStrn = request.getStrn() != null
-                ? trimToNull(request.getStrn())
+                ? TaxValidator.validateStrn(request.getStrn(), false)
                 : customer.getStrn();
 
         TaxValidator.validateStrn(targetStrn, targetRegStatus == TaxRegistrationStatus.REGISTERED);

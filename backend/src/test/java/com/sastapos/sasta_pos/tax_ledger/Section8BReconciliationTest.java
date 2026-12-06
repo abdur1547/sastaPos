@@ -38,7 +38,7 @@ class Section8BReconciliationTest {
         store = new Store();
         store.setId(storeId);
         store.setName("Wholesale Mart");
-        store.setNtn("1234567-8");
+        store.setNtn("1234567");
         store.setStrn("1234567890123");
     }
 

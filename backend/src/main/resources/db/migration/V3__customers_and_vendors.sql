@@ -1,4 +1,6 @@
 -- V3: customers and vendors with their taxpayer profiles.
+-- Tax IDs are digits only (see V1): NTN 7 or 13 digits, STRN and CNIC 13 digits; a REGISTERED
+-- party must have an STRN.
 
 CREATE TABLE customers (
     id                            uuid          NOT NULL,
@@ -19,6 +21,10 @@ CREATE TABLE customers (
     date_created                  timestamptz   NOT NULL,
     last_updated                  timestamptz   NOT NULL,
     PRIMARY KEY (id),
+    CONSTRAINT chk_customers_ntn_format CHECK (ntn ~ '^([0-9]{7}|[0-9]{13})$'),
+    CONSTRAINT chk_customers_strn_format CHECK (strn ~ '^[0-9]{13}$'),
+    CONSTRAINT chk_customers_cnic_format CHECK (cnic ~ '^[0-9]{13}$'),
+    CONSTRAINT chk_customers_registered_strn CHECK (sales_tax_registration_status <> 'REGISTERED' OR strn IS NOT NULL),
     FOREIGN KEY (store_id) REFERENCES stores (id)
 );
 
@@ -46,6 +52,9 @@ CREATE TABLE vendors (
     date_created                  timestamptz   NOT NULL,
     last_updated                  timestamptz   NOT NULL,
     PRIMARY KEY (id),
+    CONSTRAINT chk_vendors_ntn_format CHECK (ntn ~ '^([0-9]{7}|[0-9]{13})$'),
+    CONSTRAINT chk_vendors_strn_format CHECK (strn ~ '^[0-9]{13}$'),
+    CONSTRAINT chk_vendors_registered_strn CHECK (sales_tax_registration_status <> 'REGISTERED' OR strn IS NOT NULL),
     FOREIGN KEY (store_id) REFERENCES stores (id)
 );
 

@@ -62,6 +62,7 @@ CREATE TABLE fbr_reporting_intents (
     taxpayer_identity           varchar(255),
     created_at                  timestamptz  NOT NULL DEFAULT now(),
     PRIMARY KEY (id),
+    CONSTRAINT chk_fbr_reporting_intents_taxpayer_identity_format CHECK (taxpayer_identity ~ '^([0-9]{7}|[0-9]{13})$'),
     FOREIGN KEY (store_id) REFERENCES stores (id),
     FOREIGN KEY (sale_id) REFERENCES sales (id),
     FOREIGN KEY (original_actor_id) REFERENCES users (id),
@@ -107,6 +108,7 @@ CREATE TABLE fbr_documents (
     created_at              timestamptz  NOT NULL DEFAULT now(),
     updated_at              timestamptz  NOT NULL DEFAULT now(),
     PRIMARY KEY (id),
+    CONSTRAINT chk_fbr_documents_taxpayer_identity_format CHECK (taxpayer_identity ~ '^([0-9]{7}|[0-9]{13})$'),
     UNIQUE (intent_id),
     FOREIGN KEY (store_id) REFERENCES stores (id),
     FOREIGN KEY (intent_id) REFERENCES fbr_reporting_intents (id),
@@ -168,6 +170,7 @@ CREATE TABLE fbr_credential_bindings (
     created_at         timestamptz  NOT NULL DEFAULT now(),
     updated_at         timestamptz  NOT NULL DEFAULT now(),
     PRIMARY KEY (id),
+    CONSTRAINT chk_fbr_credential_bindings_taxpayer_identity_format CHECK (taxpayer_identity ~ '^([0-9]{7}|[0-9]{13})$'),
     FOREIGN KEY (store_id) REFERENCES stores (id) ON DELETE CASCADE
 );
 
@@ -207,6 +210,7 @@ CREATE TABLE fbr_api_exchanges (
     normalized_errors_json     text,
     item_results_json          text,
     PRIMARY KEY (id),
+    CONSTRAINT chk_fbr_api_exchanges_taxpayer_identity_format CHECK (taxpayer_identity ~ '^([0-9]{7}|[0-9]{13})$'),
     FOREIGN KEY (store_id) REFERENCES stores (id) ON DELETE CASCADE,
     FOREIGN KEY (document_id) REFERENCES fbr_documents (id) ON DELETE CASCADE,
     FOREIGN KEY (job_id) REFERENCES fbr_submission_jobs (id) ON DELETE CASCADE,

@@ -14,6 +14,8 @@ CREATE TABLE business_settings (
 );
 
 -- A store may or may not be registered with FBR, so the NTN is optional (UNIQUE allows many NULLs).
+-- Tax IDs are stored as digits only, the form FBR DI takes: NTN is 7 digits or a 13-digit CNIC
+-- (individuals), STRN and CNIC are 13 digits. The same rules apply to every tax-ID column.
 -- fbr_registered: completed FBR digital invoicing activation; permanent, pausing reporting does not
 -- change it. fbr_reporting_enabled / fbr_environment mirror store_fbr_settings (the source of truth,
 -- and the only place they are edited) so devices can snapshot them offline at checkout.
@@ -37,6 +39,9 @@ CREATE TABLE stores (
     date_created                  timestamptz  NOT NULL,
     last_updated                  timestamptz  NOT NULL,
     PRIMARY KEY (id),
+    CONSTRAINT chk_stores_ntn_format CHECK (ntn ~ '^([0-9]{7}|[0-9]{13})$'),
+    CONSTRAINT chk_stores_strn_format CHECK (strn ~ '^[0-9]{13}$'),
+    CONSTRAINT chk_stores_registered_strn CHECK (sales_tax_registration_status <> 'REGISTERED' OR strn IS NOT NULL),
     UNIQUE (ntn),
     UNIQUE (store_settings_id),
     FOREIGN KEY (store_settings_id) REFERENCES business_settings (id)
@@ -88,7 +93,8 @@ CREATE TABLE pos_info (
     is_active           boolean      NOT NULL DEFAULT true,
     date_created        timestamptz  NOT NULL,
     last_updated        timestamptz  NOT NULL,
-    PRIMARY KEY (id)
+    PRIMARY KEY (id),
+    CONSTRAINT chk_pos_info_vendor_ntn_format CHECK (vendor_ntn ~ '^([0-9]{7}|[0-9]{13})$')
 );
 
 -- Enforce a single global row.

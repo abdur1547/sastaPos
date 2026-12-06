@@ -334,7 +334,7 @@ class FbrBackendIntegrationEngineTests extends StoreApiTestBase {
     void testOutboxWorkerSuccessfulSubmission() {
         mockTransport.reset();
         final StoreOwner owner = createStore();
-        final String taxpayerNtn = "9988776-5";
+        final String taxpayerNtn = "9988775";
 
         // Bind bearer token in encrypted vault
         credentialVault.bindCredential(owner.storeId(), taxpayerNtn, "SANDBOX", "live-bearer-token-12345", OffsetDateTime.now().plusMonths(6));
@@ -385,7 +385,7 @@ class FbrBackendIntegrationEngineTests extends StoreApiTestBase {
         mockTransport.reset();
         mockTransport.setScenario("REJECTED");
         final StoreOwner owner = createStore();
-        final String taxpayerNtn = "9988776-6";
+        final String taxpayerNtn = "9988776";
 
         credentialVault.bindCredential(owner.storeId(), taxpayerNtn, "SANDBOX", "live-bearer-token-12345", OffsetDateTime.now().plusMonths(6));
         final FbrDocument doc = createTestDocumentAndJob(owner.storeId(), taxpayerNtn, FbrDocumentState.READY);
@@ -416,7 +416,7 @@ class FbrBackendIntegrationEngineTests extends StoreApiTestBase {
         mockTransport.reset();
         mockTransport.setScenario("MIXED_UNKNOWN");
         final StoreOwner owner = createStore();
-        final String taxpayerNtn = "9988776-7";
+        final String taxpayerNtn = "9988777";
 
         credentialVault.bindCredential(owner.storeId(), taxpayerNtn, "SANDBOX", "live-bearer-token-12345", OffsetDateTime.now().plusMonths(6));
         final FbrDocument doc = createTestDocumentAndJob(owner.storeId(), taxpayerNtn, FbrDocumentState.READY);
@@ -440,7 +440,7 @@ class FbrBackendIntegrationEngineTests extends StoreApiTestBase {
     void testOutboxWorkerMissingCredentialInVault() {
         mockTransport.reset();
         final StoreOwner owner = createStore();
-        final String taxpayerNtn = "9988776-8";
+        final String taxpayerNtn = "9988778";
 
         // DO NOT bind any credential in vault!
         final FbrDocument doc = createTestDocumentAndJob(owner.storeId(), taxpayerNtn, FbrDocumentState.READY);
@@ -461,7 +461,7 @@ class FbrBackendIntegrationEngineTests extends StoreApiTestBase {
     @DisplayName("Transactional row locking: claimPendingJobsForUpdate skips locked rows")
     void testRowLockingClaimJob() {
         final StoreOwner owner = createStore();
-        final String taxpayerNtn = "9988776-9";
+        final String taxpayerNtn = "9988779";
         credentialVault.bindCredential(owner.storeId(), taxpayerNtn, "SANDBOX", "token-lock-test", OffsetDateTime.now().plusMonths(6));
 
         final FbrDocument doc = createTestDocumentAndJob(owner.storeId(), taxpayerNtn, FbrDocumentState.READY);
@@ -477,7 +477,7 @@ class FbrBackendIntegrationEngineTests extends StoreApiTestBase {
     void workerSendsSaleSavedWithReportingOnEvenAfterPause() {
         mockTransport.reset();
         final StoreOwner owner = createStore();
-        final String taxpayerNtn = "9988776-1";
+        final String taxpayerNtn = "9988771";
         credentialVault.bindCredential(owner.storeId(), taxpayerNtn, "SANDBOX", "token-pause", OffsetDateTime.now().plusMonths(6));
         final FbrDocument doc = createTestDocumentAndJob(owner.storeId(), taxpayerNtn, FbrDocumentState.READY);
 
@@ -496,7 +496,7 @@ class FbrBackendIntegrationEngineTests extends StoreApiTestBase {
     void workerNeverSendsRecordsPostedWithReportingOff() {
         mockTransport.reset();
         final StoreOwner owner = createStore();
-        final String taxpayerNtn = "9988776-2";
+        final String taxpayerNtn = "9988772";
         credentialVault.bindCredential(owner.storeId(), taxpayerNtn, "SANDBOX", "token-off", OffsetDateTime.now().plusMonths(6));
         final FbrDocument doc = createTestDocumentAndJob(owner.storeId(), taxpayerNtn, FbrDocumentState.READY);
         final FbrReportingIntent intent = intentRepository.findById(doc.getId()).orElseThrow();
@@ -515,7 +515,7 @@ class FbrBackendIntegrationEngineTests extends StoreApiTestBase {
     void workerSendsSalesTaxAmountAndPakistanDate() {
         mockTransport.reset();
         final StoreOwner owner = createStore();
-        final String taxpayerNtn = "9988776-3";
+        final String taxpayerNtn = "9988773";
         credentialVault.bindCredential(owner.storeId(), taxpayerNtn, "SANDBOX", "token-map", OffsetDateTime.now().plusMonths(6));
         createTestDocumentAndJob(owner.storeId(), taxpayerNtn, FbrDocumentState.READY);
 

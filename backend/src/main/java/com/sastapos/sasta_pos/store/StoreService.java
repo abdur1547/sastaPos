@@ -53,12 +53,7 @@ public class StoreService {
 
         final TaxRegistrationStatus regStatus = request.getSalesTaxRegistrationStatus() != null
                 ? request.getSalesTaxRegistrationStatus() : TaxRegistrationStatus.UNREGISTERED;
-        final String strn = StringUtils.hasText(request.getStrn()) ? request.getStrn().trim() : null;
-        if (regStatus == TaxRegistrationStatus.REGISTERED) {
-            TaxValidator.validateStrn(strn, true);
-        } else if (strn != null) {
-            TaxValidator.validateStrn(strn, false);
-        }
+        final String strn = TaxValidator.validateStrn(request.getStrn(), regStatus == TaxRegistrationStatus.REGISTERED);
 
         final TaxpayerCategory taxpayerCategory = request.getTaxpayerCategory() != null
                 ? request.getTaxpayerCategory() : TaxpayerCategory.INDIVIDUAL;
@@ -137,14 +132,9 @@ public class StoreService {
                 ? request.getSalesTaxRegistrationStatus()
                 : store.getSalesTaxRegistrationStatus();
         final String targetStrn = request.getStrn() != null
-                ? (StringUtils.hasText(request.getStrn()) ? request.getStrn().trim() : null)
+                ? TaxValidator.validateStrn(request.getStrn(), false)
                 : store.getStrn();
-
-        if (targetRegStatus == TaxRegistrationStatus.REGISTERED) {
-            TaxValidator.validateStrn(targetStrn, true);
-        } else if (targetStrn != null) {
-            TaxValidator.validateStrn(targetStrn, false);
-        }
+        TaxValidator.validateStrn(targetStrn, targetRegStatus == TaxRegistrationStatus.REGISTERED);
 
         if (request.getSalesTaxRegistrationStatus() != null) {
             store.setSalesTaxRegistrationStatus(targetRegStatus);

@@ -22,7 +22,7 @@ class UpdateVendorApiTests extends VendorApiTestBase {
                 {
                     "name": "Updated Supplier",
                     "phoneNumber": "%s",
-                    "ntn": "7654321-0",
+                    "ntn": "7654321",
                     "address": "456 Side St"
                 }
                 """.formatted(newPhone);
@@ -33,7 +33,7 @@ class UpdateVendorApiTests extends VendorApiTestBase {
         final Map<String, Object> vendor = JsonPath.read(response.getBody(), "$");
         assertThat(vendor).containsEntry("name", "Updated Supplier")
                 .containsEntry("phoneNumber", newPhone)
-                .containsEntry("ntn", "7654321-0")
+                .containsEntry("ntn", "7654321")
                 .containsEntry("address", "456 Side St");
     }
 
@@ -125,7 +125,7 @@ class UpdateVendorApiTests extends VendorApiTestBase {
         final UUID vendorId = createVendor(owner.token());
 
         final ResponseEntity<String> response = patchJson(vendorUrl(vendorId), "{\"ntn\": \"BAD\"}", owner.token());
-        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "Invalid NTN format 'BAD'. Expected 7-8 numeric digits (e.g. 1234567-8)");
+        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "NTN must be 7 digits (NTN) or 13 digits (CNIC), got 'BAD'");
     }
 
     @Test
@@ -134,7 +134,7 @@ class UpdateVendorApiTests extends VendorApiTestBase {
         final UUID vendorId = createVendor(owner.token());
 
         final ResponseEntity<String> response = patchJson(vendorUrl(vendorId), "{\"strn\": \"BAD\"}", owner.token());
-        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "Invalid STRN format 'BAD'. Expected 7 to 13 digits (e.g. 9876543-2 or 3277876123456)");
+        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "STRN must be 13 digits, got 'BAD'");
     }
 
 }

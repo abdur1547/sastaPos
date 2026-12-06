@@ -51,12 +51,12 @@ class CreateCustomerApiTests extends CustomerApiTestBase {
         final String phone = uniquePhone();
 
         final ResponseEntity<String> response = postJson(CUSTOMERS_URL,
-                customerJson("  Padded Name  ", "  " + phone + " ", " 1234567-8 "), owner.token());
+                customerJson("  Padded Name  ", "  " + phone + " ", " 123-4567 "), owner.token());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         final Map<String, Object> customer = JsonPath.read(response.getBody(), "$");
         assertThat(customer).containsEntry("name", "Padded Name").containsEntry("phoneNumber", phone)
-                .containsEntry("ntn", "1234567-8");
+                .containsEntry("ntn", "1234567");
     }
 
     @Test
@@ -188,7 +188,7 @@ class CreateCustomerApiTests extends CustomerApiTestBase {
                     "name": "Wholesale Buyer Ltd",
                     "salesTaxRegistrationStatus": "REGISTERED",
                     "strn": "32-77-8761-234-56",
-                    "ntn": "1234567-8",
+                    "ntn": "1234567",
                     "cnic": "35201-1234567-1",
                     "buyerType": "BUSINESS",
                     "isWithholdingAgent": true,
@@ -203,9 +203,9 @@ class CreateCustomerApiTests extends CustomerApiTestBase {
         assertCustomerShape(customer);
         assertThat(customer).containsEntry("name", "Wholesale Buyer Ltd")
                 .containsEntry("salesTaxRegistrationStatus", "REGISTERED")
-                .containsEntry("strn", "32-77-8761-234-56")
-                .containsEntry("ntn", "1234567-8")
-                .containsEntry("cnic", "35201-1234567-1")
+                .containsEntry("strn", "3277876123456")
+                .containsEntry("ntn", "1234567")
+                .containsEntry("cnic", "3520112345671")
                 .containsEntry("buyerType", "BUSINESS")
                 .containsEntry("isWithholdingAgent", true)
                 .containsEntry("atlStatus", "ACTIVE")
@@ -228,7 +228,7 @@ class CreateCustomerApiTests extends CustomerApiTestBase {
         final String body = """
                 {"name": "Bad Cnic", "cnic": "12345"}""";
         final ResponseEntity<String> response = postJson(CUSTOMERS_URL, body, owner.token());
-        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "CNIC must be exactly 13 numeric digits (e.g. 35202-1234567-1 or 3520212345671)");
+        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "CNIC must be 13 digits, got '12345'");
     }
 
     @Test

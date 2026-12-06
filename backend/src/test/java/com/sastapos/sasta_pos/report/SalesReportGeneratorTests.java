@@ -23,7 +23,7 @@ class SalesReportGeneratorTests {
     @DisplayName("SalesReportCsvGenerator generates valid CSV content")
     void testSalesReportCsvGenerator() {
         final SalesReportDTO.StoreHeaderDTO store = new SalesReportDTO.StoreHeaderDTO(
-                "Test Store", "1234567-8", "987654321", "Lahore, Pakistan", "PKR", "Asia/Karachi"
+                "Test Store", "1234567", "987654321", "Lahore, Pakistan", "PKR", "Asia/Karachi"
         );
         final SalesReportDTO.SalesReportSummaryDTO summary = new SalesReportDTO.SalesReportSummaryDTO(
                 1, 2, new BigDecimal("1000.00"), new BigDecimal("50.00"), new BigDecimal("180.00"),
@@ -61,7 +61,7 @@ class SalesReportGeneratorTests {
     @DisplayName("SalesReportPdfGenerator generates valid PDF bytes")
     void testSalesReportPdfGenerator() {
         final SalesReportDTO.StoreHeaderDTO store = new SalesReportDTO.StoreHeaderDTO(
-                "Test Store", "1234567-8", "987654321", "Lahore, Pakistan", "PKR", "Asia/Karachi"
+                "Test Store", "1234567", "987654321", "Lahore, Pakistan", "PKR", "Asia/Karachi"
         );
         final SalesReportDTO.SalesReportSummaryDTO summary = new SalesReportDTO.SalesReportSummaryDTO(
                 1, 1, new BigDecimal("1000.00"), BigDecimal.ZERO, new BigDecimal("180.00"),
@@ -82,10 +82,10 @@ class SalesReportGeneratorTests {
     @DisplayName("CustomerStatementCsvGenerator generates valid statement CSV")
     void testCustomerStatementCsvGenerator() {
         final CustomerStatementDTO.StoreHeaderDTO store = new CustomerStatementDTO.StoreHeaderDTO(
-                "Test Store", "1234567-8", null, "Lahore", "PKR"
+                "Test Store", "1234567", null, "Lahore", "PKR"
         );
         final CustomerStatementDTO.CustomerHeaderDTO customer = new CustomerStatementDTO.CustomerHeaderDTO(
-                UUID.randomUUID(), "Ali Traders", "03001234567", "9876543-1", "Lahore", new BigDecimal("5000.00")
+                UUID.randomUUID(), "Ali Traders", "03001234567", "9876541", "Lahore", new BigDecimal("5000.00")
         );
         final CustomerStatementDTO.StatementSummaryDTO summary = new CustomerStatementDTO.StatementSummaryDTO(
                 new BigDecimal("2000.00"), new BigDecimal("5000.00"), new BigDecimal("4000.00"),
@@ -113,10 +113,10 @@ class SalesReportGeneratorTests {
     @DisplayName("CustomerStatementPdfGenerator generates valid statement PDF")
     void testCustomerStatementPdfGenerator() {
         final CustomerStatementDTO.StoreHeaderDTO store = new CustomerStatementDTO.StoreHeaderDTO(
-                "Test Store", "1234567-8", null, "Lahore", "PKR"
+                "Test Store", "1234567", null, "Lahore", "PKR"
         );
         final CustomerStatementDTO.CustomerHeaderDTO customer = new CustomerStatementDTO.CustomerHeaderDTO(
-                UUID.randomUUID(), "Ali Traders", "03001234567", "9876543-1", "Lahore", new BigDecimal("0.00")
+                UUID.randomUUID(), "Ali Traders", "03001234567", "9876541", "Lahore", new BigDecimal("0.00")
         );
         final CustomerStatementDTO.StatementSummaryDTO summary = new CustomerStatementDTO.StatementSummaryDTO(
                 BigDecimal.ZERO, BigDecimal.ZERO, new BigDecimal("1000.00"),

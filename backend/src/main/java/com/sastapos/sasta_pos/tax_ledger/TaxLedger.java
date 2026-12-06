@@ -1,6 +1,7 @@
 package com.sastapos.sasta_pos.tax_ledger;
 
 import com.sastapos.sasta_pos.store.Store;
+import com.sastapos.sasta_pos.util.TaxValidator;
 import com.sastapos.sasta_pos.vendor.TaxRegistrationStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -15,6 +16,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.Pattern;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -72,12 +74,15 @@ public class TaxLedger {
     private String partyName;
 
     @Column(name = "party_ntn", length = 50)
+    @Pattern(regexp = TaxValidator.NTN_PATTERN, message = "partyNtn " + TaxValidator.NTN_MESSAGE)
     private String partyNtn;
 
     @Column(name = "party_strn", length = 50)
+    @Pattern(regexp = TaxValidator.STRN_PATTERN, message = "partyStrn " + TaxValidator.STRN_MESSAGE)
     private String partyStrn;
 
     @Column(name = "party_cnic", length = 50)
+    @Pattern(regexp = TaxValidator.CNIC_PATTERN, message = "partyCnic " + TaxValidator.CNIC_MESSAGE)
     private String partyCnic;
 
     @Enumerated(EnumType.STRING)

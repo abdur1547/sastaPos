@@ -2,6 +2,7 @@ package com.sastapos.sasta_pos.vendor;
 
 import com.sastapos.sasta_pos.store.RowStatus;
 import com.sastapos.sasta_pos.store.Store;
+import com.sastapos.sasta_pos.util.TaxValidator;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -13,6 +14,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.Pattern;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -42,8 +44,10 @@ public class Vendor {
 
     private String phoneNumber;
 
+    @Pattern(regexp = TaxValidator.NTN_PATTERN, message = "ntn " + TaxValidator.NTN_MESSAGE)
     private String ntn;
 
+    @Pattern(regexp = TaxValidator.STRN_PATTERN, message = "strn " + TaxValidator.STRN_MESSAGE)
     private String strn;
 
     @Column(nullable = false)

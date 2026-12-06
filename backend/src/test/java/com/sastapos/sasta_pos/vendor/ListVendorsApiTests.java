@@ -33,7 +33,7 @@ class ListVendorsApiTests extends VendorApiTestBase {
     void shouldFilterBySearch() {
         final StoreOwner owner = createStore();
         final String phone = uniquePhone();
-        createVendor(owner.token(), vendorJson("Alpha Ltd", phone, "1122334-5", "3277876123456", "REGISTERED", null));
+        createVendor(owner.token(), vendorJson("Alpha Ltd", phone, "1122334", "3277876123456", "REGISTERED", null));
         createVendor(owner.token(), vendorJson("Beta Traders"));
 
         final ResponseEntity<String> response = restTemplate.exchange(

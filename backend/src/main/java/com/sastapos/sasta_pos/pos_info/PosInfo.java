@@ -1,11 +1,13 @@
 package com.sastapos.sasta_pos.pos_info;
 
+import com.sastapos.sasta_pos.util.TaxValidator;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.Pattern;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 import lombok.Getter;
@@ -48,6 +50,7 @@ public class PosInfo {
     private String vendorName;
 
     @Column
+    @Pattern(regexp = TaxValidator.NTN_PATTERN, message = "vendorNtn " + TaxValidator.NTN_MESSAGE)
     private String vendorNtn;
 
     @Column(nullable = false)

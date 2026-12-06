@@ -27,7 +27,7 @@ class FbrCredentialVaultIntegrationTests extends StoreApiTestBase {
     void testCredentialVaultEncryptionAndResolution() {
         final StoreOwner owner = createStore();
         final String rawToken = "pral-bearer-live-sandbox-secret-token-9988";
-        final String taxpayerNtn = "1234567-8";
+        final String taxpayerNtn = "1234567";
 
         // 1. Bind credential in vault
         final FbrCredentialBinding binding = credentialVault.bindCredential(
@@ -73,7 +73,7 @@ class FbrCredentialVaultIntegrationTests extends StoreApiTestBase {
     @DisplayName("Credential Vault: re-binding credential deactivates prior binding preserving uniqueness")
     void testCredentialRebindingDeactivatesOld() {
         final StoreOwner owner = createStore();
-        final String taxpayerNtn = "7654321-0";
+        final String taxpayerNtn = "7654321";
 
         // Bind first credential
         final FbrCredentialBinding first = credentialVault.bindCredential(

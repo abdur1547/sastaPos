@@ -5,6 +5,7 @@ import com.sastapos.sasta_pos.product.Product;
 import com.sastapos.sasta_pos.sale.Sale;
 import com.sastapos.sasta_pos.stock_movement.StockMovement;
 import com.sastapos.sasta_pos.user.User;
+import com.sastapos.sasta_pos.util.TaxValidator;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -18,6 +19,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.Pattern;
 import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.Set;
@@ -49,6 +51,7 @@ public class Store {
 
     /** Optional: stores that are not registered with FBR have no NTN. */
     @Column(unique = true)
+    @Pattern(regexp = TaxValidator.NTN_PATTERN, message = "ntn " + TaxValidator.NTN_MESSAGE)
     private String ntn;
 
     @Column(columnDefinition = "text")
@@ -65,6 +68,7 @@ public class Store {
     private RowStatus status;
 
     @Column
+    @Pattern(regexp = TaxValidator.STRN_PATTERN, message = "strn " + TaxValidator.STRN_MESSAGE)
     private String strn;
 
     @Column(nullable = false)

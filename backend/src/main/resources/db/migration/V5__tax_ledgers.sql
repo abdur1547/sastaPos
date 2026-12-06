@@ -32,6 +32,9 @@ CREATE TABLE tax_ledgers (
     date_created              timestamptz   NOT NULL,
     last_updated              timestamptz   NOT NULL,
     PRIMARY KEY (id),
+    CONSTRAINT chk_tax_ledgers_party_ntn_format CHECK (party_ntn ~ '^([0-9]{7}|[0-9]{13})$'),
+    CONSTRAINT chk_tax_ledgers_party_strn_format CHECK (party_strn ~ '^[0-9]{13}$'),
+    CONSTRAINT chk_tax_ledgers_party_cnic_format CHECK (party_cnic ~ '^[0-9]{13}$'),
     FOREIGN KEY (store_id) REFERENCES stores (id),
     FOREIGN KEY (reversal_of_tax_entry_id) REFERENCES tax_ledgers (id)
 );

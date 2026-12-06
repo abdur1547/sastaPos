@@ -5,6 +5,7 @@ import com.sastapos.sasta_pos.payment.Payment;
 import com.sastapos.sasta_pos.sale_item.SaleItem;
 import com.sastapos.sasta_pos.store.Store;
 import com.sastapos.sasta_pos.user.User;
+import com.sastapos.sasta_pos.util.TaxValidator;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,6 +20,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.Pattern;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -93,9 +95,11 @@ public class Sale {
     private com.sastapos.sasta_pos.vendor.TaxRegistrationStatus customerRegistrationStatusSnapshot = com.sastapos.sasta_pos.vendor.TaxRegistrationStatus.UNREGISTERED;
 
     @Column
+    @Pattern(regexp = TaxValidator.STRN_PATTERN, message = "customerStrnSnapshot " + TaxValidator.STRN_MESSAGE)
     private String customerStrnSnapshot;
 
     @Column
+    @Pattern(regexp = TaxValidator.NTN_PATTERN, message = "customerNtnCnicSnapshot " + TaxValidator.NTN_MESSAGE)
     private String customerNtnCnicSnapshot;
 
     @Column(nullable = false, length = 50)
@@ -103,6 +107,7 @@ public class Sale {
     private com.sastapos.sasta_pos.vendor.TaxRegistrationStatus storeRegistrationStatusSnapshot = com.sastapos.sasta_pos.vendor.TaxRegistrationStatus.UNREGISTERED;
 
     @Column
+    @Pattern(regexp = TaxValidator.STRN_PATTERN, message = "storeStrnSnapshot " + TaxValidator.STRN_MESSAGE)
     private String storeStrnSnapshot;
 
     @Column(nullable = false)

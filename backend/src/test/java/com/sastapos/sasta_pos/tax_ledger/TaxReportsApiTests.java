@@ -41,7 +41,7 @@ public class TaxReportsApiTests extends SaleApiTestBase {
         // Configure store with STRN and NTN
         final Store store = storeRepository.findById(owner.storeId()).orElseThrow();
         store.setStrn("1234567890123");
-        store.setNtn("1234567-8");
+        store.setNtn("1234567");
         store.setSalesTaxRegistrationStatus(TaxRegistrationStatus.REGISTERED);
         store.setTaxpayerCategory(TaxpayerCategory.INDIVIDUAL);
         storeRepository.saveAndFlush(store);
@@ -58,7 +58,7 @@ public class TaxReportsApiTests extends SaleApiTestBase {
                 {
                     "name": "Alpha Corp",
                     "phoneNumber": "+923001112233",
-                    "ntn": "2345678-9",
+                    "ntn": "2345678",
                     "strn": "3277876111111",
                     "salesTaxRegistrationStatus": "REGISTERED",
                     "buyerType": "BUSINESS",
@@ -180,7 +180,7 @@ public class TaxReportsApiTests extends SaleApiTestBase {
         taxLedgerService.recordInputTax(
                 store, TAX_PERIOD, TaxLedgerTransactionType.PURCHASE, UUID.randomUUID(), null,
                 "SUPP-INV-101", PartyType.VENDOR, UUID.randomUUID(), "Habib Rice Mills",
-                "1122334-4", "0302870400282", TaxRegistrationStatus.REGISTERED,
+                "1122334", "0302870400282", TaxRegistrationStatus.REGISTERED,
                 "1006.30.10", new BigDecimal("18.0000"), new BigDecimal("100000.00"),
                 new BigDecimal("18000.00"), true, false, null, OffsetDateTime.now(ZoneOffset.UTC)
         );
@@ -199,7 +199,7 @@ public class TaxReportsApiTests extends SaleApiTestBase {
         taxLedgerService.recordInputTax(
                 store, TAX_PERIOD, TaxLedgerTransactionType.PURCHASE, UUID.randomUUID(), null,
                 "SUPP-INV-103", PartyType.VENDOR, UUID.randomUUID(), "Lahore Packaging",
-                "9988776-5", "3277876999999", TaxRegistrationStatus.REGISTERED,
+                "9988775", "3277876999999", TaxRegistrationStatus.REGISTERED,
                 "4819.10.00", new BigDecimal("18.0000"), new BigDecimal("60000.00"),
                 new BigDecimal("10800.00"), false, true, "Cash payment > 50,000 violates Section 73",
                 OffsetDateTime.now(ZoneOffset.UTC)
@@ -368,7 +368,7 @@ public class TaxReportsApiTests extends SaleApiTestBase {
         stw.setInvoiceNumber("INV-STW-1");
         stw.setPartyType(PartyType.CUSTOMER);
         stw.setPartyName("Govt Department");
-        stw.setPartyNtn("0000001-9");
+        stw.setPartyNtn("0000001");
         stw.setPartyRegistrationStatus(TaxRegistrationStatus.REGISTERED);
         stw.setTaxType("SALES_TAX_WITHHELD");
         stw.setTaxRate(new BigDecimal("3.6000"));
@@ -387,7 +387,7 @@ public class TaxReportsApiTests extends SaleApiTestBase {
         itw.setInvoiceNumber("INV-ITW-1");
         itw.setPartyType(PartyType.CUSTOMER);
         itw.setPartyName("Govt Department");
-        itw.setPartyNtn("0000001-9");
+        itw.setPartyNtn("0000001");
         itw.setPartyRegistrationStatus(TaxRegistrationStatus.REGISTERED);
         itw.setTaxType("INCOME_TAX_WITHHELD");
         itw.setTaxRate(new BigDecimal("5.0000"));

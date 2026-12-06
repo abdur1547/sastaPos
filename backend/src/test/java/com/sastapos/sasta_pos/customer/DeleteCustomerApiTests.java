@@ -76,7 +76,7 @@ class DeleteCustomerApiTests extends CustomerApiTestBase {
     void shouldOnlyChangeStatusOnSoftDelete() {
         final StoreOwner owner = createStore();
         final String phone = uniquePhone();
-        final UUID id = createCustomer(owner.token(), customerJson("Intact", phone, "ntn"));
+        final UUID id = createCustomer(owner.token(), customerJson("Intact", phone, "1234567"));
         recordSaleFor(owner.storeId(), id);
 
         deleteJson(customerUrl(id), owner.token());
@@ -84,7 +84,7 @@ class DeleteCustomerApiTests extends CustomerApiTestBase {
         final var customer = requireCustomerById(id);
         assertThat(customer.getName()).isEqualTo("Intact");
         assertThat(customer.getPhoneNumber()).isEqualTo(phone);
-        assertThat(customer.getNtn()).isEqualTo("ntn");
+        assertThat(customer.getNtn()).isEqualTo("1234567");
     }
 
     @Test

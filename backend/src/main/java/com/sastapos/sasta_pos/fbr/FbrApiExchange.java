@@ -1,6 +1,7 @@
 package com.sastapos.sasta_pos.fbr;
 
 import com.sastapos.sasta_pos.store.Store;
+import com.sastapos.sasta_pos.util.TaxValidator;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -8,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.Pattern;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 import lombok.Getter;
@@ -49,6 +51,7 @@ public class FbrApiExchange {
     private String environment = "SANDBOX";
 
     @Column(nullable = false)
+    @Pattern(regexp = TaxValidator.NTN_PATTERN, message = "taxpayerIdentity " + TaxValidator.NTN_MESSAGE)
     private String taxpayerIdentity;
 
     @Column(nullable = false, length = 10)

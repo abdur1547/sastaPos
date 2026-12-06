@@ -18,7 +18,7 @@ class FbrMapperTest {
         final FbrDocument doc = new FbrDocument();
         doc.setId(UUID.randomUUID());
         doc.setSourceKind(FbrSourceKind.SALE);
-        doc.setTaxpayerIdentity("12345678");
+        doc.setTaxpayerIdentity("1234567");
         doc.setEnvironment("SANDBOX");
         doc.setSourceSnapshotJson("""
                 {
@@ -27,7 +27,7 @@ class FbrMapperTest {
                     "soldAt": "2026-11-02T14:30:00Z",
                     "seller": {
                         "name": "Al-Madina Cash & Carry",
-                        "ntn": "1234567-8",
+                        "ntn": "1234567",
                         "strn": "1234567890123",
                         "province": "PB",
                         "address": "Shop 4, Commercial Market, Rawalpindi"
@@ -35,7 +35,7 @@ class FbrMapperTest {
                     "buyer": {
                         "name": "Gulberg Wholesale Store",
                         "registrationType": "REGISTERED",
-                        "ntnCnic": "7654321-0",
+                        "ntnCnic": "7654321",
                         "province": "Punjab",
                         "address": "Main Boulevard, Lahore"
                     },
@@ -74,12 +74,12 @@ class FbrMapperTest {
         final FbrDiV112Request req = mapped.requestObject();
         assertThat(req.invoiceType()).isEqualTo("Sale Invoice");
         assertThat(req.invoiceDate()).isEqualTo("2026-11-02");
-        assertThat(req.sellerNTNCNIC()).isEqualTo("12345678");
+        assertThat(req.sellerNTNCNIC()).isEqualTo("1234567");
         assertThat(req.sellerBusinessName()).isEqualTo("Al-Madina Cash & Carry");
         assertThat(req.sellerProvince()).isEqualTo("Punjab");
         assertThat(req.sellerAddress()).isEqualTo("Shop 4, Commercial Market, Rawalpindi");
         assertThat(req.buyerRegistrationType()).isEqualTo("Registered");
-        assertThat(req.buyerNTNCNIC()).isEqualTo("76543210");
+        assertThat(req.buyerNTNCNIC()).isEqualTo("7654321");
         assertThat(req.buyerBusinessName()).isEqualTo("Gulberg Wholesale Store");
         assertThat(req.buyerProvince()).isEqualTo("Punjab");
         assertThat(req.buyerAddress()).isEqualTo("Main Boulevard, Lahore");
@@ -110,14 +110,14 @@ class FbrMapperTest {
         final FbrDocument doc = new FbrDocument();
         doc.setId(UUID.randomUUID());
         doc.setSourceKind(FbrSourceKind.SALE);
-        doc.setTaxpayerIdentity("1234567-8");
+        doc.setTaxpayerIdentity("1234567");
         doc.setEnvironment("PRODUCTION");
         // Shape written by the desktop checkout (sale.repository.ts, snapshot schema 2).
         doc.setSourceSnapshotJson("""
                 {
                     "invoiceNumber": "INV-123",
                     "soldAt": "2026-10-13T20:30:00.000Z",
-                    "seller": {"name": "Al-Madina Traders", "ntn": "1234567-8", "province": "SD", "address": "Saddar, Karachi"},
+                    "seller": {"name": "Al-Madina Traders", "ntn": "1234567", "province": "SD", "address": "Saddar, Karachi"},
                     "buyer": {"name": "Walk-in Customer", "registrationType": "UNREGISTERED", "province": "SD"},
                     "items": [{
                         "productName": "Cooking Oil 1L", "pctCode": "15171090", "quantity": "2.00",
@@ -134,7 +134,7 @@ class FbrMapperTest {
 
         // 01:30 on 14 Oct in Karachi is 20:30 on 13 Oct UTC: FBR must see the local date.
         assertThat(req.invoiceDate()).isEqualTo("2026-10-14");
-        assertThat(req.sellerNTNCNIC()).isEqualTo("12345678");
+        assertThat(req.sellerNTNCNIC()).isEqualTo("1234567");
         assertThat(req.sellerProvince()).isEqualTo("Sindh");
         assertThat(req.buyerProvince()).isEqualTo("Sindh");
 
@@ -171,7 +171,7 @@ class FbrMapperTest {
         doc.setId(UUID.randomUUID());
         doc.setSourceKind(FbrSourceKind.SALE_RETURN);
         doc.setOriginalDocument(orig);
-        doc.setTaxpayerIdentity("12345678");
+        doc.setTaxpayerIdentity("1234567");
         doc.setEnvironment("SANDBOX");
         doc.setSourceSnapshotJson("""
                 {

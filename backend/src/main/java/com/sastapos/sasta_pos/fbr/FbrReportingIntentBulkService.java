@@ -5,6 +5,7 @@ import com.sastapos.sasta_pos.bulk.BulkColumn;
 import com.sastapos.sasta_pos.bulk.BulkRejection;
 import com.sastapos.sasta_pos.bulk.BulkTable;
 import com.sastapos.sasta_pos.bulk.BulkValidationException;
+import com.sastapos.sasta_pos.bulk.TaxIdColumns;
 import com.sastapos.sasta_pos.bulk.BulkWriter;
 import java.util.List;
 import java.util.Map;
@@ -83,6 +84,7 @@ public class FbrReportingIntentBulkService extends AbstractBulkEntityService {
 
     @Override
     protected void normalize(final Map<String, Object> values, final boolean insert) {
+        TaxIdColumns.ntn(values, "taxpayer_identity");
         if (!insert) {
             return;
         }

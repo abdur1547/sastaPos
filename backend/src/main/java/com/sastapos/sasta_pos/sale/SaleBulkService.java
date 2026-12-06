@@ -5,6 +5,7 @@ import com.sastapos.sasta_pos.bulk.BulkColumn;
 import com.sastapos.sasta_pos.bulk.BulkRejection;
 import com.sastapos.sasta_pos.bulk.BulkTable;
 import com.sastapos.sasta_pos.bulk.BulkValidationException;
+import com.sastapos.sasta_pos.bulk.TaxIdColumns;
 import com.sastapos.sasta_pos.bulk.BulkWriter;
 import com.sastapos.sasta_pos.vendor.TaxRegistrationStatus;
 import java.math.BigDecimal;
@@ -59,6 +60,9 @@ public class SaleBulkService extends AbstractBulkEntityService {
 
     @Override
     protected void normalize(final Map<String, Object> values, final boolean insert) {
+        TaxIdColumns.ntn(values, "customer_ntn_cnic_snapshot");
+        TaxIdColumns.strn(values, "customer_strn_snapshot");
+        TaxIdColumns.strn(values, "store_strn_snapshot");
         if (!insert) {
             return;
         }

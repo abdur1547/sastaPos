@@ -45,16 +45,16 @@ class CreateVendorApiTests extends VendorApiTestBase {
         final StoreOwner owner = createStore();
         final String phone = uniquePhone();
 
-        final String body = vendorJson("  Super Supplier  ", "  " + phone + "  ", " 1234567-8 ",
-                " 9876543-2 ", "REGISTERED", " 123 Main St ");
+        final String body = vendorJson("  Super Supplier  ", "  " + phone + "  ", " 123-4567 ",
+                " 98-76-5432-109-87 ", "REGISTERED", " 123 Main St ");
         final ResponseEntity<String> response = postJson(VENDORS_URL, body, owner.token());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         final Map<String, Object> vendor = JsonPath.read(response.getBody(), "$");
         assertThat(vendor).containsEntry("name", "Super Supplier")
                 .containsEntry("phoneNumber", phone)
-                .containsEntry("ntn", "1234567-8")
-                .containsEntry("strn", "9876543-2")
+                .containsEntry("ntn", "1234567")
+                .containsEntry("strn", "9876543210987")
                 .containsEntry("salesTaxRegistrationStatus", "REGISTERED")
                 .containsEntry("address", "123 Main St");
     }
@@ -129,7 +129,7 @@ class CreateVendorApiTests extends VendorApiTestBase {
                     "name": "Unilever Pakistan",
                     "salesTaxRegistrationStatus": "REGISTERED",
                     "strn": "01-01-9805-001-91",
-                    "ntn": "0801234-5",
+                    "ntn": "0801234",
                     "isWithholdingAgent": true,
                     "atlStatus": "ACTIVE",
                     "vendorType": "MANUFACTURER",
@@ -143,8 +143,8 @@ class CreateVendorApiTests extends VendorApiTestBase {
         assertVendorShape(vendor);
         assertThat(vendor).containsEntry("name", "Unilever Pakistan")
                 .containsEntry("salesTaxRegistrationStatus", "REGISTERED")
-                .containsEntry("strn", "01-01-9805-001-91")
-                .containsEntry("ntn", "0801234-5")
+                .containsEntry("strn", "0101980500191")
+                .containsEntry("ntn", "0801234")
                 .containsEntry("isWithholdingAgent", true)
                 .containsEntry("atlStatus", "ACTIVE")
                 .containsEntry("vendorType", "MANUFACTURER")
@@ -157,7 +157,7 @@ class CreateVendorApiTests extends VendorApiTestBase {
         final String body = """
                 {"name": "Bad Ntn", "ntn": "123"}""";
         final ResponseEntity<String> response = postJson(VENDORS_URL, body, owner.token());
-        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "Invalid NTN format '123'. Expected 7-8 numeric digits (e.g. 1234567-8)");
+        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "NTN must be 7 digits (NTN) or 13 digits (CNIC), got '123'");
     }
 
     @Test
@@ -166,7 +166,7 @@ class CreateVendorApiTests extends VendorApiTestBase {
         final String body = """
                 {"name": "Bad Strn", "strn": "123"}""";
         final ResponseEntity<String> response = postJson(VENDORS_URL, body, owner.token());
-        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "Invalid STRN format '123'. Expected 7 to 13 digits (e.g. 9876543-2 or 3277876123456)");
+        assertErrorMessage(response, HttpStatus.BAD_REQUEST, "STRN must be 13 digits, got '123'");
     }
 
     @Test

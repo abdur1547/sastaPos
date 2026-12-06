@@ -4,7 +4,9 @@ import com.sastapos.sasta_pos.bulk.AbstractBulkEntityService;
 import com.sastapos.sasta_pos.bulk.BulkColumn;
 import com.sastapos.sasta_pos.bulk.BulkTable;
 import com.sastapos.sasta_pos.bulk.BulkWriter;
+import com.sastapos.sasta_pos.bulk.TaxIdColumns;
 import com.sastapos.sasta_pos.vendor.TaxRegistrationStatus;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 
@@ -43,6 +45,13 @@ public class TaxLedgerBulkService extends AbstractBulkEntityService {
 
     public TaxLedgerBulkService(final BulkWriter writer, final PlatformTransactionManager transactionManager) {
         super(TABLE, writer, transactionManager);
+    }
+
+    @Override
+    protected void normalize(final Map<String, Object> values, final boolean insert) {
+        TaxIdColumns.ntn(values, "party_ntn");
+        TaxIdColumns.strn(values, "party_strn");
+        TaxIdColumns.cnic(values, "party_cnic");
     }
 }
 

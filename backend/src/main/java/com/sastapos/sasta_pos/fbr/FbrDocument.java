@@ -3,6 +3,7 @@ package com.sastapos.sasta_pos.fbr;
 import com.sastapos.sasta_pos.sale.Sale;
 import com.sastapos.sasta_pos.store.Store;
 import com.sastapos.sasta_pos.user.User;
+import com.sastapos.sasta_pos.util.TaxValidator;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
@@ -14,6 +15,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.Pattern;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 import lombok.Getter;
@@ -89,6 +91,7 @@ public class FbrDocument {
     private String environment = "SANDBOX";
 
     @Column
+    @Pattern(regexp = TaxValidator.NTN_PATTERN, message = "taxpayerIdentity " + TaxValidator.NTN_MESSAGE)
     private String taxpayerIdentity;
 
     @Enumerated(EnumType.STRING)

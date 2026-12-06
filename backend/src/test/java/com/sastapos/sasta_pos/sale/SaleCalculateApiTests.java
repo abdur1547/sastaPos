@@ -202,7 +202,7 @@ class SaleCalculateApiTests extends SaleApiTestBase {
         final Customer customer = customerRepository.findById(custId).orElseThrow();
         customer.setSalesTaxRegistrationStatus(TaxRegistrationStatus.REGISTERED);
         customer.setStrn("9876543210987");
-        customer.setNtn("1234567-8");
+        customer.setNtn("1234567");
         customer.setBuyerType(BuyerType.BUSINESS);
         customer.setIsWithholdingAgent(true);
         customer.setAtlStatus(com.sastapos.sasta_pos.customer.AtlStatus.ACTIVE);
@@ -279,7 +279,7 @@ class SaleCalculateApiTests extends SaleApiTestBase {
         assertThat(savedSale.getStoreStrnSnapshot()).isEqualTo("1234567890123");
         assertThat(savedSale.getCustomerRegistrationStatusSnapshot()).isEqualTo(TaxRegistrationStatus.REGISTERED);
         assertThat(savedSale.getCustomerStrnSnapshot()).isEqualTo("9876543210987");
-        assertThat(savedSale.getCustomerNtnCnicSnapshot()).isEqualTo("1234567-8");
+        assertThat(savedSale.getCustomerNtnCnicSnapshot()).isEqualTo("1234567");
         assertThat(savedSale.getTaxAmount()).isEqualByComparingTo("360.00");
         assertThat(savedSale.getSalesTaxWithheldAmount()).isEqualByComparingTo("72.00");
         assertThat(savedSale.getIncomeTaxWithheldAmount()).isEqualByComparingTo("100.00");

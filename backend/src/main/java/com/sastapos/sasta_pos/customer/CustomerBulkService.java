@@ -5,11 +5,13 @@ import com.sastapos.sasta_pos.bulk.BulkColumn;
 import com.sastapos.sasta_pos.bulk.BulkRejection;
 import com.sastapos.sasta_pos.bulk.BulkTable;
 import com.sastapos.sasta_pos.bulk.BulkWriter;
+import com.sastapos.sasta_pos.bulk.TaxIdColumns;
 import com.sastapos.sasta_pos.store.RowStatus;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -44,6 +46,14 @@ public class CustomerBulkService extends AbstractBulkEntityService {
 
     public CustomerBulkService(final BulkWriter writer, final PlatformTransactionManager transactionManager) {
         super(TABLE, writer, transactionManager);
+    }
+
+    @Override
+    protected void normalize(final Map<String, Object> values, final boolean insert) {
+        TaxIdColumns.ntn(values, "ntn");
+        TaxIdColumns.strn(values, "strn");
+        TaxIdColumns.cnic(values, "cnic");
+        TaxIdColumns.requireStrnWhenRegistered(values, "sales_tax_registration_status", "strn", insert);
     }
 
     @Override

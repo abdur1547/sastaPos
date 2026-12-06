@@ -93,7 +93,7 @@ class CreateStoreApiTests extends StoreApiTestBase {
         final String token = signupAndGetToken(TestDataFactory.personName(),
                 TestDataFactory.uniqueEmail(), TestDataFactory.validPassword());
         final String name = TestDataFactory.storeName();
-        final String ntn = "1234567-8";
+        final String ntn = "1234567";
         final String strn = "3277876123456";
 
         final ResponseEntity<String> response = postJson(STORE_URL, """
@@ -118,7 +118,7 @@ class CreateStoreApiTests extends StoreApiTestBase {
         final String token = signupAndGetToken(TestDataFactory.personName(),
                 TestDataFactory.uniqueEmail(), TestDataFactory.validPassword());
         final String name = TestDataFactory.storeName();
-        final String ntn = "1234567-8";
+        final String ntn = "1234567";
 
         final ResponseEntity<String> response = postJson(STORE_URL, """
                 {"name": "%s", "ntn": "%s", "salesTaxRegistrationStatus": "REGISTERED"}"""
@@ -132,7 +132,7 @@ class CreateStoreApiTests extends StoreApiTestBase {
         final String token = signupAndGetToken(TestDataFactory.personName(),
                 TestDataFactory.uniqueEmail(), TestDataFactory.validPassword());
         final String name = TestDataFactory.storeName();
-        final String ntn = "1234567-8";
+        final String ntn = "1234567";
 
         final ResponseEntity<String> response = postJson(STORE_URL, """
                 {"name": "%s", "ntn": "%s", "salesTaxRegistrationStatus": "REGISTERED", "strn": "   "}"""
@@ -146,7 +146,7 @@ class CreateStoreApiTests extends StoreApiTestBase {
         final String token = signupAndGetToken(TestDataFactory.personName(),
                 TestDataFactory.uniqueEmail(), TestDataFactory.validPassword());
         final String name = TestDataFactory.storeName();
-        final String ntn = "1234567-8";
+        final String ntn = "1234567";
 
         final ResponseEntity<String> response = postJson(STORE_URL, """
                 {"name": "%s", "ntn": "%s", "sellerProvinceCode": "INVALID"}"""

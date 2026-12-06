@@ -192,7 +192,8 @@ public class VendorService {
                 ? request.getSalesTaxRegistrationStatus()
                 : vendor.getSalesTaxRegistrationStatus();
 
-        final String targetStrn = request.getStrn() != null ? trimToNull(request.getStrn()) : vendor.getStrn();
+        final String targetStrn = request.getStrn() != null
+                ? TaxValidator.validateStrn(request.getStrn(), false) : vendor.getStrn();
 
         TaxValidator.validateStrn(targetStrn, targetRegStatus == TaxRegistrationStatus.REGISTERED);
 

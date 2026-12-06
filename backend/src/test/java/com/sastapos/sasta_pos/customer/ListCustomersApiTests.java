@@ -72,12 +72,12 @@ class ListCustomersApiTests extends CustomerApiTestBase {
     @Test
     void shouldSearchAcrossNamePhoneAndNtnCaseInsensitively() {
         final StoreOwner owner = createStore();
-        createCustomer(owner.token(), customerJson("Hamza Store", "03001112222", "NTN-777"));
-        createCustomer(owner.token(), customerJson("Other", "03339998888", "ABC"));
+        createCustomer(owner.token(), customerJson("Hamza Store", "03001112222", "7770001"));
+        createCustomer(owner.token(), customerJson("Other", "03339998888", "1110002"));
 
         assertThat(names(getJson(CUSTOMERS_URL + "?search=hAMZa", owner.token()))).containsExactly("Hamza Store");
         assertThat(names(getJson(CUSTOMERS_URL + "?search=0333999", owner.token()))).containsExactly("Other");
-        assertThat(names(getJson(CUSTOMERS_URL + "?search=ntn-7", owner.token()))).containsExactly("Hamza Store");
+        assertThat(names(getJson(CUSTOMERS_URL + "?search=777000", owner.token()))).containsExactly("Hamza Store");
         assertThat(names(getJson(CUSTOMERS_URL + "?search=nomatch", owner.token()))).isEmpty();
         assertThat(names(getJson(CUSTOMERS_URL + "?search=  ", owner.token()))).hasSize(2);
     }
