@@ -2,7 +2,7 @@
   "name": "mock-fbr-api",
   "version": "1.0.0",
   "private": true,
-  "description": "Dev-only mock of the FBR Digital Invoicing PostInvoiceData_v1 API. Performs no validation.",
+  "description": "Dev-only mock of FBR Digital Invoicing API v1.12 with validation and fault injection.",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",

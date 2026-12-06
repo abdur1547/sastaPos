@@ -41,7 +41,7 @@ Source observations, not verification of a deployed DB:
 | Void | [local void repository](../frontend/src/app/features/sales/data/sale-void.repository.ts) reverses local effects only | Add backend fiscal authorization before fiscal-managed void can change business effects |
 | Receipts | [native immutable snapshots](../frontend/src-tauri/src/receipt-schema.sql) | Download fiscal addenda/acceptance; do not rewrite financial receipt snapshot |
 | Replication | [streams](../powersync/sync-config.yaml), [publication](../powersync/postgres-init.sh) | Allowlisted safe projections only; raw audit/jobs/secrets must be excluded at DB privileges/publication as well as query level |
-| Mock | [legacy mock](../mock-fbr-api/README.md) always returns obsolete success | Replace with current contract/fault fixtures for backend tests |
+| Mock | [DI v1.12 mock](../mock-fbr-api/README.md) validates fields with FBR error codes and injects 401/500/timeout/drop/mixed faults | Dev stand-in only; real sandbox certification still required |
 
 Forward migrations follow the actual deployed latest version (checked-in migrations currently through V8). Documentation is not a claim these foundations already work.
 
