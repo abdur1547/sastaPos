@@ -26,6 +26,11 @@ import {
   CustomerPage,
   CustomerPageRequest,
 } from "./customer-query.model";
+import {
+  normalizeTaxId,
+  TaxIdKind,
+  taxIdError,
+} from "../../shared/tax/tax-ids";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -139,7 +144,7 @@ export class CustomerService {
       id: globalThis.crypto.randomUUID(),
       name: requiredText(input.name, "name", 255),
       phoneNumber: optionalText(input.phoneNumber, "phoneNumber", 255),
-      ntn: optionalText(input.ntn, "ntn", 255),
+      ntn: optionalTaxId(input.ntn, "ntn"),
       accountBalance: "0.00",
       status: "ACTIVE",
       storeId,
@@ -163,7 +168,7 @@ export class CustomerService {
       changes.phoneNumber = optionalText(input.phoneNumber, "phoneNumber", 255);
     }
     if (input.ntn !== undefined) {
-      changes.ntn = optionalText(input.ntn, "ntn", 255);
+      changes.ntn = optionalTaxId(input.ntn, "ntn");
     }
     if (input.status !== undefined) {
       if (!ROW_STATUSES.has(input.status)) {
@@ -244,6 +249,25 @@ function optionalText(
     return null;
   }
   return requiredText(value, field, maxLength);
+}
+
+/** Optional tax ID: dashes/spaces removed, then checked against FBR's format. */
+function optionalTaxId(
+  value: string | null | undefined,
+  kind: TaxIdKind,
+): string | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  const normalized = normalizeTaxId(value);
+  if (!normalized) {
+    throw new CustomerValidationError(`${kind} is required.`);
+  }
+  const error = taxIdError(kind, normalized);
+  if (error) {
+    throw new CustomerValidationError(error);
+  }
+  return normalized;
 }
 
 function requireUuid(value: string, field: string): string {

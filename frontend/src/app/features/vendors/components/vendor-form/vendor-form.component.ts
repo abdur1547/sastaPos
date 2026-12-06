@@ -33,6 +33,7 @@ import {
   vendorBalanceLabel,
 } from "../../vendor.model";
 import { vendorBalanceInWords } from "../../../../shared/utils/number-to-words";
+import { normalizeTaxId, taxIdValidator } from "../../../../shared/tax/tax-ids";
 
 export interface VendorFormValue {
   readonly name: string;
@@ -80,8 +81,8 @@ export class VendorFormComponent implements OnInit {
     name: ["", [Validators.required, Validators.maxLength(255)]],
     phoneNumber: ["", [Validators.maxLength(255)]],
     salesTaxRegistrationStatus: ["UNREGISTERED" as TaxRegistrationStatus],
-    strn: ["", [Validators.maxLength(255)]],
-    ntn: ["", [Validators.maxLength(255)]],
+    strn: ["", [taxIdValidator("strn")]],
+    ntn: ["", [taxIdValidator("ntn")]],
     address: ["", [Validators.maxLength(500)]],
     status: [true], // true = ACTIVE, false = INACTIVE
   });
@@ -115,12 +116,9 @@ export class VendorFormComponent implements OnInit {
   private updateStrnValidation(registered: boolean): void {
     const strnControl = this.form.controls.strn;
     if (registered) {
-      strnControl.setValidators([
-        Validators.required,
-        Validators.maxLength(255),
-      ]);
+      strnControl.setValidators([Validators.required, taxIdValidator("strn")]);
     } else {
-      strnControl.setValidators([Validators.maxLength(255)]);
+      strnControl.setValidators([taxIdValidator("strn")]);
     }
     strnControl.updateValueAndValidity();
   }
@@ -144,8 +142,8 @@ export class VendorFormComponent implements OnInit {
     this.saved.emit({
       name: val.name.trim(),
       phoneNumber: val.phoneNumber.trim(),
-      ntn: val.ntn.trim(),
-      strn: val.strn.trim(),
+      ntn: normalizeTaxId(val.ntn),
+      strn: normalizeTaxId(val.strn),
       salesTaxRegistrationStatus: val.salesTaxRegistrationStatus,
       address: val.address.trim(),
       status: val.status ? "ACTIVE" : "INACTIVE",
@@ -158,6 +156,7 @@ export class VendorFormComponent implements OnInit {
     if (control.errors["maxlength"]) {
       return `Must be at most ${control.errors["maxlength"].requiredLength} characters.`;
     }
+    if (control.errors["taxId"]) return control.errors["taxId"] as string;
     return "Invalid input.";
   }
 }

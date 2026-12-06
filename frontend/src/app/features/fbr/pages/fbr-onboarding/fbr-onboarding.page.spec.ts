@@ -17,7 +17,7 @@ import { FbrOnboardingPage } from "./fbr-onboarding.page";
 const MOCK_STORE: Store = {
   id: "store-uuid-1",
   name: "Lahore Central Wholesale",
-  ntn: "1234567-8",
+  ntn: "1234567",
   address: "Shop 12, Main Market, Lahore",
   currencyCode: "PKR",
   timezone: "Asia/Karachi",
@@ -164,21 +164,21 @@ describe("FbrOnboardingPage", () => {
   it("saves legal profile and advances from step 2 to step 3 when valid", async () => {
     page.currentStep.set(2);
     page.legalForm.controls.name.setValue("Updated Store Name");
-    page.legalForm.controls.ntn.setValue("7654321-0");
+    page.legalForm.controls.ntn.setValue("765-4321");
     page.legalForm.controls.address.setValue("Mall Road, Lahore");
     page.legalForm.controls.sellerProvinceCode.setValue("PB");
     page.legalForm.controls.salesTaxRegistrationStatus.setValue("REGISTERED");
-    page.legalForm.controls.strn.setValue("1234567-8");
+    page.legalForm.controls.strn.setValue("01-02-0304-050-61");
 
     await page.saveAndContinue();
 
     expect(storeApi.updateStore).toHaveBeenCalledWith(
       expect.objectContaining({
         name: "Updated Store Name",
-        ntn: "7654321-0",
+        ntn: "7654321",
         address: "Mall Road, Lahore",
         salesTaxRegistrationStatus: "REGISTERED",
-        strn: "1234567-8",
+        strn: "0102030405061",
       }),
     );
     expect(fbrApi.updateSettings).toHaveBeenCalledWith({

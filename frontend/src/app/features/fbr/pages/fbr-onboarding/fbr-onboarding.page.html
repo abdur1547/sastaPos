@@ -386,13 +386,13 @@
         <input
           matInput
           formControlName="strn"
-          placeholder="e.g. 1234567-8 or 3277876123456"
+          placeholder="13 digits, e.g. 3277876123456"
         />
         <mat-hint>Required by FBR for all digital invoicing submissions.</mat-hint>
         @if (legalForm.controls.strn.hasError('required')) {
         <mat-error>STRN is strictly required for FBR Digital Invoicing.</mat-error>
-        } @if (legalForm.controls.strn.hasError('pattern')) {
-        <mat-error>Invalid STRN format. Expected 7 to 15 digits (e.g. 1234567-8).</mat-error>
+        } @if (legalForm.controls.strn.hasError('taxId')) {
+        <mat-error>{{ legalForm.controls.strn.getError('taxId') }}</mat-error>
         }
       </mat-form-field>
     </form>

@@ -77,13 +77,14 @@
           [required]="isRegistered()"
           autocomplete="off"
         />
-        <mat-hint>Required when status is Registered</mat-hint>
+        <mat-hint>13 digits. Required when status is Registered</mat-hint>
         <mat-error>{{ fieldError(form.controls.strn) }}</mat-error>
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="span-2 md:col-span-2">
         <mat-label>NTN (National Tax Number)</mat-label>
         <input matInput formControlName="ntn" autocomplete="off" />
+        <mat-hint>7-digit NTN or 13-digit CNIC</mat-hint>
         <mat-error>{{ fieldError(form.controls.ntn) }}</mat-error>
       </mat-form-field>
     </div>

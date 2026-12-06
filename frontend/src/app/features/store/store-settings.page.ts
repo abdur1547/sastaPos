@@ -49,6 +49,7 @@ import {
   UpdateStoreRequest,
   UpdateStoreSettingsRequest,
 } from "./store.model";
+import { normalizeTaxId, taxIdValidator } from "../../shared/tax/tax-ids";
 
 export type StoreSettingsSection = "details" | "invoices" | "fbr" | "updates";
 
@@ -102,7 +103,7 @@ export class StoreSettingsPage implements OnInit {
     }),
     ntn: new FormControl("", {
       nonNullable: true,
-      validators: [Validators.maxLength(255)],
+      validators: [taxIdValidator("ntn")],
     }),
     address: new FormControl("", {
       nonNullable: true,
@@ -313,7 +314,7 @@ export class StoreSettingsPage implements OnInit {
       const values = this.profileForm.getRawValue();
       const request: UpdateStoreRequest = {
         ...(controls.name.dirty ? { name: values.name } : {}),
-        ...(controls.ntn.dirty ? { ntn: values.ntn } : {}),
+        ...(controls.ntn.dirty ? { ntn: normalizeTaxId(values.ntn) } : {}),
         ...(controls.address.dirty ? { address: values.address } : {}),
         ...(controls.currencyCode.dirty
           ? { currencyCode: values.currencyCode }

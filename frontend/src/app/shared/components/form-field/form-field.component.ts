@@ -27,6 +27,7 @@ const ERROR_MESSAGES: Record<string, (error: unknown) => string> = {
   maxlength: (error) =>
     `Must be at most ${(error as { requiredLength: number }).requiredLength} characters.`,
   mismatch: () => "Passwords do not match.",
+  taxId: (error) => String(error),
   server: (error) => String(error),
 };
 

@@ -15,7 +15,7 @@ import { Store, StoreSettings } from "./store.model";
 const STORE: Store = {
   id: "store-1",
   name: "Downtown",
-  ntn: "123",
+  ntn: "1234567",
   address: null,
   currencyCode: "PKR",
   timezone: "Asia/Karachi",
@@ -99,7 +99,7 @@ describe("StoreSettingsPage", () => {
   it("loads existing server values and starts with clean forms", () => {
     expect(page.profile.getRawValue()).toEqual({
       name: "Downtown",
-      ntn: "123",
+      ntn: "1234567",
       address: "",
       currencyCode: "PKR",
       timezone: "Asia/Karachi",
@@ -321,7 +321,6 @@ describe("StoreSettingsPage", () => {
   it("enforces Swagger string limits and accepts their exact boundaries", () => {
     for (const [control, maximum] of [
       [page.profile.controls.name, 255],
-      [page.profile.controls.ntn, 255],
       [page.profile.controls.address, 1000],
       [page.profile.controls.currencyCode, 10],
       [page.profile.controls.timezone, 100],
@@ -335,6 +334,18 @@ describe("StoreSettingsPage", () => {
     }
     page.invoices.controls.invoiceNumberStart.setValue(2147483647);
     expect(page.invoices.controls.invoiceNumberStart.valid).toBe(true);
+  });
+
+  it("accepts only a 7-digit NTN or 13-digit CNIC", () => {
+    const ntn = page.profile.controls.ntn;
+    for (const valid of ["", "1234567", "123-4567", "35202-1234567-1"]) {
+      ntn.setValue(valid);
+      expect(ntn.valid).toBe(true);
+    }
+    for (const invalid of ["123", "1234567-8", "ABC1234"]) {
+      ntn.setValue(invalid);
+      expect(ntn.hasError("taxId")).toBe(true);
+    }
   });
 
   it("keeps edits on network failure and retries the same request successfully", async () => {

@@ -30,6 +30,11 @@ import {
   RecordVendorPaymentInput,
 } from "./vendor-payment.model";
 import { VendorPaymentRepository } from "./vendor-payment.repository";
+import {
+  normalizeTaxId,
+  TaxIdKind,
+  taxIdError,
+} from "../../shared/tax/tax-ids";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -123,7 +128,7 @@ export class VendorService {
 
     const name = requiredText(input.name, "name", 255);
     const phoneNumber = optionalText(input.phoneNumber, "phoneNumber", 255);
-    const ntn = optionalText(input.ntn, "ntn", 255);
+    const ntn = optionalTaxId(input.ntn, "ntn");
     const regStatus = input.salesTaxRegistrationStatus ?? "UNREGISTERED";
     if (!TAX_REGISTRATION_STATUSES.has(regStatus)) {
       throw new VendorValidationError(
@@ -131,7 +136,7 @@ export class VendorService {
       );
     }
 
-    const strn = optionalText(input.strn, "strn", 255);
+    const strn = optionalTaxId(input.strn, "strn");
     if (regStatus === "REGISTERED" && !strn) {
       throw new VendorValidationError(
         "STRN is required when sales tax registration status is REGISTERED.",
@@ -176,7 +181,7 @@ export class VendorService {
       changes.phoneNumber = optionalText(input.phoneNumber, "phoneNumber", 255);
     }
     if (input.ntn !== undefined) {
-      changes.ntn = optionalText(input.ntn, "ntn", 255);
+      changes.ntn = optionalTaxId(input.ntn, "ntn");
     }
 
     const targetRegStatus =
@@ -191,7 +196,7 @@ export class VendorService {
     }
 
     if (input.strn !== undefined) {
-      changes.strn = optionalText(input.strn, "strn", 255);
+      changes.strn = optionalTaxId(input.strn, "strn");
     }
 
     const effectiveStrn =
@@ -341,6 +346,25 @@ function optionalText(
     return null;
   }
   return requiredText(value, field, maxLength);
+}
+
+/** Optional tax ID: dashes/spaces removed, then checked against FBR's format. */
+function optionalTaxId(
+  value: string | null | undefined,
+  kind: TaxIdKind,
+): string | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  const normalized = normalizeTaxId(value);
+  if (!normalized) {
+    throw new VendorValidationError(`${kind} is required.`);
+  }
+  const error = taxIdError(kind, normalized);
+  if (error) {
+    throw new VendorValidationError(error);
+  }
+  return normalized;
 }
 
 function requireUuid(value: string, field: string): string {

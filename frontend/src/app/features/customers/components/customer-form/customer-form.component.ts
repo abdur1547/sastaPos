@@ -23,6 +23,7 @@ import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatSlideToggleModule } from "@angular/material/slide-toggle";
 
 import { FormAlertComponent } from "../../../../shared/components/form-alert/form-alert.component";
+import { normalizeTaxId, taxIdValidator } from "../../../../shared/tax/tax-ids";
 import { Customer } from "../../customer.model";
 import { CustomerFormValue } from "./customer-form.model";
 
@@ -69,7 +70,7 @@ export class CustomerFormComponent {
   protected readonly form = this.formBuilder.group({
     name: ["", [Validators.required, Validators.maxLength(MAX_TEXT)]],
     phoneNumber: ["", Validators.maxLength(MAX_TEXT)],
-    ntn: ["", Validators.maxLength(MAX_TEXT)],
+    ntn: ["", taxIdValidator("ntn")],
     status: [true],
   });
 
@@ -98,6 +99,7 @@ export class CustomerFormComponent {
     const value = this.form.getRawValue();
     this.submitted.emit({
       ...value,
+      ntn: normalizeTaxId(value.ntn),
       status: value.status ? "ACTIVE" : "INACTIVE",
     });
   }
@@ -126,6 +128,9 @@ export class CustomerFormComponent {
     }
     if (errors["maxlength"]) {
       return `Must be at most ${errors["maxlength"].requiredLength} characters.`;
+    }
+    if (errors["taxId"]) {
+      return errors["taxId"] as string;
     }
     return "This value is invalid.";
   }

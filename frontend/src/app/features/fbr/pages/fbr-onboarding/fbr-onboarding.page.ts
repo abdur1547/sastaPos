@@ -30,6 +30,7 @@ import {
   UpdateStoreFbrSettingsRequest,
 } from "../../models/fbr-settings.model";
 import { FbrSettingsApiService } from "../../services/fbr-settings-api.service";
+import { normalizeTaxId, taxIdValidator } from "../../../../shared/tax/tax-ids";
 
 export interface WizardStepInfo {
   readonly number: number;
@@ -117,18 +118,11 @@ export class FbrOnboardingPage implements OnInit {
   // Forms for wizard steps
   readonly legalForm = this.fb.nonNullable.group({
     name: ["", [Validators.required, Validators.maxLength(255)]],
-    ntn: ["", [Validators.required, Validators.maxLength(50)]],
+    ntn: ["", [Validators.required, taxIdValidator("ntn")]],
     address: ["", [Validators.required, Validators.maxLength(1000)]],
     sellerProvinceCode: ["PB", [Validators.required]],
     salesTaxRegistrationStatus: ["REGISTERED", [Validators.required]],
-    strn: [
-      "",
-      [
-        Validators.required,
-        Validators.maxLength(50),
-        Validators.pattern(/^[0-9-]{7,17}$/),
-      ],
-    ],
+    strn: ["", [Validators.required, taxIdValidator("strn")]],
   });
 
   readonly profileForm = this.fb.nonNullable.group({
@@ -318,10 +312,10 @@ export class FbrOnboardingPage implements OnInit {
           const updatedStore = await firstValueFrom(
             this.storeApi.updateStore({
               name: legalVal.name,
-              ntn: legalVal.ntn,
+              ntn: normalizeTaxId(legalVal.ntn),
               address: legalVal.address,
               salesTaxRegistrationStatus: "REGISTERED",
-              strn: legalVal.strn,
+              strn: normalizeTaxId(legalVal.strn),
               sellerProvinceCode: legalVal.sellerProvinceCode,
               ...(currentStore.currencyCode
                 ? { currencyCode: currentStore.currencyCode }
