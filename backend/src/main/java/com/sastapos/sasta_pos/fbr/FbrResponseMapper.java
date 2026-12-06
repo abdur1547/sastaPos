@@ -108,7 +108,10 @@ public class FbrResponseMapper {
             final String topError = valNode != null && valNode.has("error") && !valNode.get("error").isNull()
                     ? valNode.get("error").asText().trim() : "";
 
-            final JsonNode itemsNode = root.get("invoiceStatuses");
+            // DI v1.12 nests invoiceStatuses inside validationResponse (sections 4.1.3-4.1.5); accept top level too.
+            final JsonNode nestedItems = valNode != null ? valNode.get("invoiceStatuses") : null;
+            final JsonNode itemsNode = nestedItems != null && !nestedItems.isNull()
+                    ? nestedItems : root.get("invoiceStatuses");
             final List<String> errors = new ArrayList<>();
             if (!topError.isBlank()) {
                 errors.add(topError);

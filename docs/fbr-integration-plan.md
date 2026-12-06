@@ -590,7 +590,7 @@ Backend serializer emits numeric JSON tokens losslessly, exact body text persist
 
 Response algorithm:
 
-1. Store raw HTTP body/status/headers then parse `validationResponse.statusCode/status/errorCode/error` and `invoiceStatuses[]` (`itemSNo/statusCode/status/invoiceNo/errorCode/error`).
+1. Store raw HTTP body/status/headers then parse `validationResponse.statusCode/status/errorCode/error` and `validationResponse.invoiceStatuses[]` (nested, per PDF §4.1.3; `itemSNo` is a string) (`itemSNo/statusCode/status/invoiceNo/errorCode/error`).
 2. ACCEPTED requires nonempty string top-level invoiceNumber, top-level `"00"`/Valid without contradictions and complete valid `"00"` issued item results exactly once per submitted ordinal. Status text casing may normalize, IDs/codes remain strings.
 3. Consistent Invalid with no issued header/item IDs -> REJECTED, even if top-level `"00"`; mixed issuance/error, missing/duplicate ordinals or partial body -> OUTCOME_UNKNOWN, no whole-invoice blind resend.
 4. `dated` sample lacks timezone. Preserve raw string and received-at UTC; normalize only after FBR timezone confirmation.

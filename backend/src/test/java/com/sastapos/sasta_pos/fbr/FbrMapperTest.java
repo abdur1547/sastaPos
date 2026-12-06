@@ -254,6 +254,78 @@ class FbrMapperTest {
     }
 
     @Test
+    @DisplayName("ResponseMapper: DI v1.12 PDF samples with invoiceStatuses nested in validationResponse")
+    void testResponseMapperOfficialNestedSamples() {
+        // Section 4.1.3 Sample JSON Valid Response, verbatim.
+        final String valid = """
+                {
+                    "invoiceNumber": "7000007DI1747119701593",
+                    "dated": "2025-05-13 12:01:41",
+                    "validationResponse": {
+                        "statusCode": "00",
+                        "status": "Valid",
+                        "error": "",
+                        "invoiceStatuses": [
+                            {
+                                "itemSNo": "1",
+                                "statusCode": "00",
+                                "status": "Valid",
+                                "invoiceNo": "7000007DI1747119701593-1",
+                                "errorCode": "",
+                                "error": ""
+                            }
+                        ]
+                    }
+                }
+                """;
+        final FbrResponseMapper.MappedResponse accepted = responseMapper.mapResponse(200, valid, 1);
+        assertThat(accepted.outcome()).isEqualTo(FbrDocumentState.ACCEPTED);
+        assertThat(accepted.fbrInvoiceId()).isEqualTo("7000007DI1747119701593");
+
+        // Section 4.1.4 Sample JSON Invalid Response 1 (header error).
+        final String headerInvalid = """
+                {
+                    "dated": "2025-05-13 13:09:05",
+                    "validationResponse": {
+                        "statusCode": "01",
+                        "status": "Invalid",
+                        "errorCode": "0052",
+                        "error": "Provide proper HS Code with invoice no. null",
+                        "invoiceStatuses": null
+                    }
+                }
+                """;
+        final FbrResponseMapper.MappedResponse rejected = responseMapper.mapResponse(200, headerInvalid, 1);
+        assertThat(rejected.outcome()).isEqualTo(FbrDocumentState.REJECTED);
+        assertThat(rejected.actionableErrorMessage()).contains("Provide proper HS Code");
+
+        // Section 4.1.5 Sample JSON Invalid Response 2 (item error under a top-level "00").
+        final String itemInvalid = """
+                {
+                    "dated": "2025-05-13 13:10:00",
+                    "validationResponse": {
+                        "statusCode": "00",
+                        "status": "invalid",
+                        "error": "",
+                        "invoiceStatuses": [
+                            {
+                                "itemSNo": "1",
+                                "statusCode": "01",
+                                "status": "Invalid",
+                                "invoiceNo": null,
+                                "errorCode": "0046",
+                                "error": "Provide rate."
+                            }
+                        ]
+                    }
+                }
+                """;
+        final FbrResponseMapper.MappedResponse itemRejected = responseMapper.mapResponse(200, itemInvalid, 1);
+        assertThat(itemRejected.outcome()).isEqualTo(FbrDocumentState.REJECTED);
+        assertThat(itemRejected.actionableErrorMessage()).contains("Provide rate.");
+    }
+
+    @Test
     @DisplayName("ResponseMapper: mixed valid and invalid item statuses map to OUTCOME_UNKNOWN")
     void testResponseMapperMixedOutcomeUnknown() {
         final String rawResponse = """
