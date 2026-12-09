@@ -38,7 +38,7 @@
     "@powersync/common": "2.0.0",
     "@powersync/tauri-plugin": "^0.0.6",
     "@tailwindcss/postcss": "^4.3.3",
-    "@tauri-apps/api": "^2.11.1",
+    "@tauri-apps/api": "~2.12.5",
     "@tauri-apps/plugin-process": "^2.4.0",
     "@tauri-apps/plugin-updater": "^2.14.1",
     "postcss": "^8.5.26",
