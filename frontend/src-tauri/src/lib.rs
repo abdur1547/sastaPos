@@ -31,6 +31,9 @@ fn powersync_endpoint_from_env() -> String {
     .ok()
     .map(|value| value.trim().to_string())
     .filter(|value| !value.is_empty())
+    // Release builds have no .env next to them: fall back to the endpoint baked in at compile time.
+    .or_else(|| option_env!("POWERSYNC_ENDPOINT").map(|value| value.trim().to_string()))
+    .filter(|value| !value.is_empty())
     .unwrap_or_else(|| DEFAULT_POWERSYNC_ENDPOINT.to_string())
 }
 

@@ -18,6 +18,9 @@ pub fn api_base_url_from_env() -> String {
     .ok()
     .map(|value| value.trim().trim_end_matches('/').to_string())
     .filter(|value| !value.is_empty())
+    // Release builds have no .env next to them: fall back to the URL baked in at compile time.
+    .or_else(|| option_env!("API_BASE_URL").map(|value| value.trim().trim_end_matches('/').to_string()))
+    .filter(|value| !value.is_empty())
     .unwrap_or_else(|| DEFAULT_API_BASE_URL.to_string())
 }
 
