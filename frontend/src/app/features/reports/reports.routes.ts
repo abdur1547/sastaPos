@@ -7,7 +7,6 @@ import { AnnexureAPage } from "./pages/annexure-a/annexure-a.page";
 import { AnnexureCPage } from "./pages/annexure-c/annexure-c.page";
 import { TaxSummaryPage } from "./pages/tax-summary/tax-summary.page";
 import { WithholdingStatementPage } from "./pages/withholding-statement/withholding-statement.page";
-import { InventoryPage } from "../inventory/pages/inventory/inventory.page";
 import { FbrRegistrationService } from "../store/fbr-registration.service";
 
 /** FBR tax reports exist only for stores registered with FBR. */
@@ -22,14 +21,11 @@ export const fbrRegisteredGuard: CanActivateFn = () => {
 export const REPORT_ROUTES: Routes = [
   { path: "", pathMatch: "full", redirectTo: "/sales" },
   { path: "sales", redirectTo: "/sales" },
-  {
-    path: "inventory",
-    component: InventoryPage,
-    title: "Inventory & Stocktake Reports | Counter",
-  },
+  // Inventory lives at /inventory; keep the old report URLs working.
+  { path: "inventory", redirectTo: "/inventory", pathMatch: "full" },
   {
     path: "stocktake-audit",
-    redirectTo: () => "/reports/inventory?view=audit",
+    redirectTo: () => "/inventory?view=audit",
     pathMatch: "full",
   },
   {

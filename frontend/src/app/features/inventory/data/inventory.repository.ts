@@ -596,6 +596,7 @@ export class InventoryRepository {
           }
           const total = Number(rows[0]["total_count"] ?? 0);
           const reasonLabels: Record<StockMovementReason, string> = {
+            RESTOCK: "Restock",
             OPENING_STOCK: "Opening Stock",
             STOCKTAKE: "Stocktake Count",
             DAMAGE: "Damage / Spoilage",

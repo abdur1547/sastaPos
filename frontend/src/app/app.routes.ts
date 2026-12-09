@@ -77,15 +77,13 @@ export const routes: Routes = [
             (m) => m.PRODUCT_ROUTES,
           ),
       },
-      // [DEFERRED_BETA_RETAIL] Inventory movements & stocktake deferred for beta retail
-      // {
-      //   path: "inventory",
-      //   loadChildren: () =>
-      //     import("./features/inventory/inventory.routes").then(
-      //       (m) => m.INVENTORY_ROUTES,
-      //     ),
-      // },
-      { path: "inventory", redirectTo: "sell" },
+      {
+        path: "inventory",
+        loadChildren: () =>
+          import("./features/inventory/inventory.routes").then(
+            (m) => m.INVENTORY_ROUTES,
+          ),
+      },
       {
         path: "users",
         loadChildren: () =>

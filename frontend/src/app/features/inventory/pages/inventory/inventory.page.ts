@@ -96,7 +96,11 @@ const EMPTY_PAGE: InventoryPageModel = { items: [], total: 0 };
     InventoryTableComponent,
   ],
   templateUrl: "./inventory.page.html",
-  host: { class: "flex flex-col gap-4 w-full max-w-full min-w-0 box-border" },
+  // Fixed height, like the product list: the table scrolls, not the page.
+  host: {
+    class:
+      "flex flex-col gap-4 w-full max-w-full min-w-0 box-border min-h-[640px] h-[calc(100dvh-76px-88px)] max-[720px]:h-auto",
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InventoryPage implements OnInit {

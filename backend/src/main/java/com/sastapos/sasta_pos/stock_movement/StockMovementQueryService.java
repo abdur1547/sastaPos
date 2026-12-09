@@ -366,6 +366,9 @@ public class StockMovementQueryService {
             return "Purchase";
         }
         if (type == StockMovementType.ADJUSTMENT_IN) {
+            if (movement.getReason() == StockMovementReason.RESTOCK) {
+                return "Restock";
+            }
             if (movement.getReason() == StockMovementReason.OPENING_STOCK) {
                 return "Opening stock";
             }

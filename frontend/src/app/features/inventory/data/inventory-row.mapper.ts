@@ -63,6 +63,7 @@ export function resolveMovementLabel(
     case "PURCHASE_RETURN":
       return isReversal ? "Purchase void reversal" : "Purchase return";
     case "ADJUSTMENT_IN":
+      if (reason === "RESTOCK") return "Restock";
       if (reason === "OPENING_STOCK") return "Opening stock";
       if (reason === "STOCKTAKE") return "Stocktake (+)";
       return "Adjustment in";

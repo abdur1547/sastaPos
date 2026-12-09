@@ -14,6 +14,7 @@ import { MatButtonToggleModule } from "@angular/material/button-toggle";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
 import { MatInputModule } from "@angular/material/input";
+import { MatSelectModule } from "@angular/material/select";
 import { debounceTime, map, startWith } from "rxjs";
 
 import { SearchSelectComponent } from "../../../../shared/components/search-select/search-select.component";
@@ -37,6 +38,7 @@ const LOW_STOCK_THRESHOLD = "5";
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatSelectModule,
     SearchSelectComponent,
   ],
   templateUrl: "./product-filters.component.html",

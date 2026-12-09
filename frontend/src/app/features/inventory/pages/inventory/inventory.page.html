@@ -120,7 +120,7 @@
   }
 
   <app-inventory-table
-    class="table"
+    class="flex-1 min-h-[200px] min-w-0"
     [movements]="items()"
     [loading]="loading()"
     [sort]="state.sort()"
@@ -269,6 +269,7 @@
         <mat-label>Adjustment Reason</mat-label>
         <mat-select [value]="auditFilters().reason" (selectionChange)="onAuditReasonChange($event.value)">
           <mat-option value="ALL">All reasons</mat-option>
+          <mat-option value="RESTOCK">Restock</mat-option>
           <mat-option value="OPENING_STOCK">Opening Stock</mat-option>
           <mat-option value="STOCKTAKE">Stocktake Count</mat-option>
           <mat-option value="DAMAGE">Damage / Spoilage</mat-option>
@@ -330,6 +331,8 @@
                 [class.badge-stocktake]="item.reason === 'STOCKTAKE'"
                 [class.bg-blue-100]="item.reason === 'STOCKTAKE'"
                 [class.text-blue-700]="item.reason === 'STOCKTAKE'"
+                [class.bg-lime-100]="item.reason === 'RESTOCK'"
+                [class.text-lime-800]="item.reason === 'RESTOCK'"
                 [class.badge-opening]="item.reason === 'OPENING_STOCK'"
                 [class.bg-teal-100]="item.reason === 'OPENING_STOCK'"
                 [class.text-teal-800]="item.reason === 'OPENING_STOCK'"

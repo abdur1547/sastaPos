@@ -5,6 +5,7 @@ import {
   inject,
   signal,
 } from "@angular/core";
+import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import {
   FormControl,
   FormGroup,
@@ -23,11 +24,44 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatInputModule } from "@angular/material/input";
 import { MatSelectModule } from "@angular/material/select";
 
+import { SearchSelectComponent } from "../../../../shared/components/search-select/search-select.component";
+import { SearchSelectOption } from "../../../../shared/components/search-select/search-select.model";
+
 import {
   NewStockAdjustment,
   ProductOption,
   StockMovementReason,
 } from "../../models/inventory.model";
+
+type AdjustmentType = "ADJUSTMENT_IN" | "ADJUSTMENT_OUT";
+
+interface ReasonOption {
+  readonly value: StockMovementReason;
+  readonly label: string;
+}
+
+const REASONS: Record<AdjustmentType, readonly ReasonOption[]> = {
+  ADJUSTMENT_IN: [
+    { value: "RESTOCK", label: "Restock (goods received)" },
+    { value: "OPENING_STOCK", label: "Opening stock" },
+    { value: "STOCKTAKE", label: "Stocktake correction" },
+    { value: "OTHER", label: "Other" },
+  ],
+  ADJUSTMENT_OUT: [
+    { value: "STOCKTAKE", label: "Stocktake correction" },
+    { value: "DAMAGE", label: "Damaged goods" },
+    { value: "LOSS", label: "Loss / shrinkage" },
+    { value: "OTHER", label: "Other" },
+  ],
+};
+
+const NOTE_PLACEHOLDERS: Partial<Record<StockMovementReason, string>> = {
+  RESTOCK: "e.g. Delivery from supplier, bill #1234",
+  OPENING_STOCK: "e.g. Stock on hand when we started using the POS",
+  STOCKTAKE: "e.g. Monthly shelf count",
+  DAMAGE: "e.g. Broken in storage",
+  LOSS: "e.g. Missing after count",
+};
 
 export interface AdjustmentDialogData {
   readonly products: readonly ProductOption[];
@@ -45,6 +79,7 @@ export interface AdjustmentDialogData {
     MatButtonModule,
     MatButtonToggleModule,
     MatIconModule,
+    SearchSelectComponent,
   ],
   templateUrl: "./inventory-adjustment-dialog.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,13 +91,13 @@ export class InventoryAdjustmentDialogComponent {
   protected readonly data = inject<AdjustmentDialogData>(MAT_DIALOG_DATA);
 
   protected readonly errorMessage = signal("");
-  protected readonly saving = signal(false);
 
   protected readonly form = new FormGroup({
-    productId: new FormControl(this.data.preselectedProductId ?? "", [
-      Validators.required,
-    ]),
-    type: new FormControl<"ADJUSTMENT_IN" | "ADJUSTMENT_OUT">("ADJUSTMENT_IN", {
+    productId: new FormControl(this.data.preselectedProductId ?? "", {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
+    type: new FormControl<AdjustmentType>("ADJUSTMENT_IN", {
       nonNullable: true,
     }),
     quantity: new FormControl("", [
@@ -70,7 +105,7 @@ export class InventoryAdjustmentDialogComponent {
       Validators.pattern(/^\d+(\.\d{1,2})?$/),
     ]),
     unitCost: new FormControl("", [Validators.pattern(/^\d+(\.\d{1,6})?$/)]),
-    reason: new FormControl<StockMovementReason>("STOCKTAKE", [
+    reason: new FormControl<StockMovementReason>("RESTOCK", [
       Validators.required,
     ]),
     description: new FormControl("", [
@@ -79,8 +114,54 @@ export class InventoryAdjustmentDialogComponent {
     ]),
   });
 
+  // SKU and barcode are in the label so the search matches them too.
+  protected readonly productOptions: readonly SearchSelectOption[] =
+    this.data.products.map((p) => ({
+      value: p.id,
+      label: [
+        p.name,
+        p.sku,
+        p.barcode,
+        `${p.stockQuantity} ${p.unitCode} on hand`,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    }));
+
+  // Form values as a signal so the computed preview below re-runs on edits.
+  private readonly formValue = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
+
+  private readonly type = computed(
+    () => this.formValue().type ?? "ADJUSTMENT_IN",
+  );
+
+  protected readonly isAdd = computed(() => this.type() === "ADJUSTMENT_IN");
+
+  protected readonly reasonOptions = computed(() => REASONS[this.type()]);
+
+  protected readonly notePlaceholder = computed(
+    () =>
+      NOTE_PLACEHOLDERS[this.formValue().reason ?? "OTHER"] ??
+      "Why is stock changing?",
+  );
+
+  constructor() {
+    // Keep the reason valid for the chosen action: Restock only adds stock,
+    // Damage and Loss only reduce it.
+    this.form.controls.type.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((type) => {
+        const reason = this.form.controls.reason.value;
+        if (!REASONS[type].some((option) => option.value === reason)) {
+          this.form.controls.reason.setValue(REASONS[type][0].value);
+        }
+      });
+  }
+
   protected readonly selectedProduct = computed<ProductOption | null>(() => {
-    const pId = this.form.controls.productId.value;
+    const pId = this.formValue().productId;
     if (!pId) return null;
     return this.data.products.find((p) => p.id === pId) ?? null;
   });
@@ -89,12 +170,11 @@ export class InventoryAdjustmentDialogComponent {
     const prod = this.selectedProduct();
     if (!prod) return null;
 
-    const rawQty = this.form.controls.quantity.value;
+    const rawQty = this.formValue().quantity;
     const qty = Number(rawQty);
     if (!qty || qty <= 0 || Number.isNaN(qty)) return null;
 
-    const type = this.form.controls.type.value;
-    const isOut = type === "ADJUSTMENT_OUT";
+    const isOut = this.type() === "ADJUSTMENT_OUT";
     const currentQty = Number(prod.stockQuantity);
     const newQty = isOut ? currentQty - qty : currentQty + qty;
 
@@ -106,8 +186,9 @@ export class InventoryAdjustmentDialogComponent {
     let newAvgCost: number | null = null;
 
     if (!isOut) {
-      const enteredCost = Number(this.form.controls.unitCost.value);
-      if (enteredCost >= 0 && !Number.isNaN(enteredCost)) {
+      const rawCost = this.formValue().unitCost;
+      const enteredCost = Number(rawCost);
+      if (rawCost && enteredCost >= 0 && !Number.isNaN(enteredCost)) {
         valueChange = qty * enteredCost;
         if (currentVal !== null) {
           newInventoryValue = currentVal + valueChange;
@@ -149,10 +230,6 @@ export class InventoryAdjustmentDialogComponent {
     };
   });
 
-  protected isAdd(): boolean {
-    return this.form.controls.type.value === "ADJUSTMENT_IN";
-  }
-
   protected submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -176,12 +253,12 @@ export class InventoryAdjustmentDialogComponent {
     }
 
     if (this.isAdd() && !this.form.controls.unitCost.value) {
-      this.errorMessage.set("Unit cost is required for manual stock addition.");
+      this.errorMessage.set("Enter the unit cost of the stock you are adding.");
       return;
     }
 
     const adjustment: NewStockAdjustment = {
-      productId: this.form.controls.productId.value!,
+      productId: this.form.controls.productId.value,
       type: this.form.controls.type.value,
       quantity: this.form.controls.quantity.value!,
       reason: this.form.controls.reason.value!,

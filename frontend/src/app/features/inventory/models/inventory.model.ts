@@ -8,7 +8,12 @@ export type StockMovementType =
   | "ADJUSTMENT_OUT";
 
 export type StockMovementReason =
-  "OPENING_STOCK" | "STOCKTAKE" | "DAMAGE" | "LOSS" | "OTHER";
+  | "RESTOCK"
+  | "OPENING_STOCK"
+  | "STOCKTAKE"
+  | "DAMAGE"
+  | "LOSS"
+  | "OTHER";
 
 export type CostStatus = "KNOWN" | "UNKNOWN";
 

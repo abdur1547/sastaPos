@@ -9,9 +9,6 @@ import { OnlineService } from "../../core/network/online.service";
 import { TaxReportsRepository } from "./data/tax-reports.repository";
 import { REPORT_ROUTES } from "./reports.routes";
 import { TaxReportsApiService } from "./services/tax-reports-api.service";
-import { InventoryService } from "../inventory/inventory.service";
-import { InventoryApiService } from "../inventory/services/inventory-api.service";
-import { EMPTY_INVENTORY_SUMMARY } from "../inventory/models/inventory.model";
 import { FbrRegistrationService } from "../store/fbr-registration.service";
 
 jest.mock("../../core/powersync/powersync.service", () => ({
@@ -28,6 +25,7 @@ describe("REPORT_ROUTES", () => {
         provideRouter([
           { path: "reports", children: REPORT_ROUTES },
           { path: "sell", children: [] },
+          { path: "inventory", children: [] },
         ]),
         {
           provide: FbrRegistrationService,
@@ -131,42 +129,20 @@ describe("REPORT_ROUTES", () => {
           provide: FileExportService,
           useValue: { saveAndNotify: jest.fn() },
         },
-        {
-          provide: InventoryService,
-          useValue: {
-            watchProducts: () => of([]),
-            watchUnits: () => of([]),
-            watchPage: () => of({ items: [], total: 0 }),
-            watchSummary: () => of(EMPTY_INVENTORY_SUMMARY),
-            watchAuditPage: () => of({ items: [], total: 0 }),
-            watchAuditSummary: () => of(EMPTY_INVENTORY_SUMMARY),
-            recordAdjustment: jest.fn(),
-            exportCsv: jest.fn(),
-            exportAuditCsv: jest.fn(),
-            printReport: jest.fn(),
-            printAuditReport: jest.fn(),
-          },
-        },
-        {
-          provide: InventoryApiService,
-          useValue: {
-            downloadInventoryReport: jest.fn(),
-          },
-        },
       ],
     });
   });
 
-  it("navigates to inventory report", async () => {
+  it("redirects the old inventory report to the inventory page", async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl("/reports/inventory");
-    expect(TestBed.inject(Router).url).toBe("/reports/inventory");
+    expect(TestBed.inject(Router).url).toBe("/inventory");
   });
 
-  it("redirects stocktake audit to inventory report with audit view", async () => {
+  it("redirects stocktake audit to the inventory page audit view", async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl("/reports/stocktake-audit");
-    expect(TestBed.inject(Router).url).toBe("/reports/inventory?view=audit");
+    expect(TestBed.inject(Router).url).toBe("/inventory?view=audit");
   });
 
   it("navigates to annexure-c", async () => {

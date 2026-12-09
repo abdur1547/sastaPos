@@ -10,7 +10,7 @@ import {
   PricedLine,
   SaleTotals,
   computeTotals,
-  // requireStock,
+  requireStock,
   validateAgainstClient,
 } from "../domain/sale-calculator";
 import { fromScaled, toScaled } from "../domain/decimal";
@@ -132,10 +132,9 @@ export class SaleRepository {
 
     const totals = computeTotals(request, byId);
     validateAgainstClient(request, totals, completing);
-    // [DEFERRED_BETA_RETAIL] Stock tracking bypassed for retail beta (never block sales)
-    // if (completing) {
-    //   requireStock(totals.lines);
-    // }
+    if (completing) {
+      requireStock(totals.lines);
+    }
 
     const saleId = request.saleId ?? globalThis.crypto.randomUUID();
     const invoiceNumber = completing
@@ -153,7 +152,10 @@ export class SaleRepository {
       now,
       context,
     });
-    await this.writeItems(tx, saleId, totals.lines, now, completing);
+    await this.writeItems(tx, saleId, totals.lines, now, completing, {
+      invoiceNumber,
+      storeId: context.storeId,
+    });
     await this.writePayments(tx, saleId, request, now);
 
     if (completing && customer) {
@@ -355,6 +357,7 @@ export class SaleRepository {
     lines: readonly PricedLine[],
     now: string,
     completing: boolean,
+    stock: { invoiceNumber: string; storeId: string },
   ): Promise<void> {
     for (const line of lines) {
       const itemId = globalThis.crypto.randomUUID();
@@ -405,8 +408,6 @@ export class SaleRepository {
       if (!completing) {
         continue;
       }
-      // [DEFERRED_BETA_RETAIL] Stock movements and stock decrements deferred for beta retail
-      /*
       const before = toScaled(line.product.stockQuantity, 2);
       const sold = toScaled(line.quantity, 2);
       const after = fromScaled(before - sold, 2);
@@ -433,7 +434,6 @@ export class SaleRepository {
         "UPDATE products SET stock_quantity = ?, last_updated = ? WHERE id = ?",
         [after, now, line.product.id],
       );
-      */
     }
   }
 

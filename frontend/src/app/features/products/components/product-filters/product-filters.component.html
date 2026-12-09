@@ -31,7 +31,6 @@
   </div>
 
   <div class="filters-row flex flex-wrap items-center gap-3">
-    <!-- [DEFERRED_BETA_RETAIL] Stock filter deferred for beta retail
     <div class="field-group flex items-center gap-2">
       <mat-form-field
         appearance="outline"
@@ -61,7 +60,6 @@
         />
       </mat-form-field>
     </div>
-    -->
 
     <div class="field-group flex items-center gap-2">
       <mat-form-field
@@ -105,7 +103,6 @@
       [options]="unitOptions()"
     />
 
-    <!-- [DEFERRED_BETA_RETAIL] Stock quick filters deferred for beta retail
     <span
       class="quick-label text-ink-muted text-[11px] font-extrabold tracking-wider uppercase"
       >Quick filters</span
@@ -130,7 +127,6 @@
       <mat-icon>remove_shopping_cart</mat-icon>
       Out of stock
     </button>
-    -->
     @if (activeFilterCount() > 0) {
       <span class="active-count text-ink-muted text-[13px] font-bold"
         >{{ activeFilterCount() }} filter{{
