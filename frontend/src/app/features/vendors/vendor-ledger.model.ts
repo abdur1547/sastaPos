@@ -12,15 +12,15 @@ import {
 } from "../../shared/models/ledger.model";
 
 export {
-  LedgerDatePreset,
-  LedgerDateRange,
-  LedgerDirection,
-  LedgerEntryType,
-  LedgerPageRequest,
-  LedgerSort,
-  LedgerSortDirection,
-  LedgerSortField,
-  LedgerStatusFilter,
+  type LedgerDatePreset,
+  type LedgerDateRange,
+  type LedgerDirection,
+  type LedgerEntryType,
+  type LedgerPageRequest,
+  type LedgerSort,
+  type LedgerSortDirection,
+  type LedgerSortField,
+  type LedgerStatusFilter,
   ledgerTypeLabel,
 };
 

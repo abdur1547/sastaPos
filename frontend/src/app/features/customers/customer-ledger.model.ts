@@ -18,21 +18,21 @@ import {
 } from "../../shared/models/ledger.model";
 
 export {
-  DatePreset,
+  type DatePreset,
   DEFAULT_LEDGER_PAGE_SIZE,
   DEFAULT_LEDGER_SORT,
   LEDGER_DATE_PRESET_LABELS,
   LEDGER_PAGE_SIZE_OPTIONS,
   LEDGER_TYPE_LABELS,
-  LedgerDatePreset,
-  LedgerDateRange,
-  LedgerDirection,
-  LedgerEntryType,
-  LedgerPageRequest,
-  LedgerSort,
-  LedgerSortDirection,
-  LedgerSortField,
-  LedgerStatusFilter,
+  type LedgerDatePreset,
+  type LedgerDateRange,
+  type LedgerDirection,
+  type LedgerEntryType,
+  type LedgerPageRequest,
+  type LedgerSort,
+  type LedgerSortDirection,
+  type LedgerSortField,
+  type LedgerStatusFilter,
   ledgerTypeLabel,
 };
 
