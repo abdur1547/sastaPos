@@ -48,6 +48,10 @@
                 {
                   "replace": "src/app/features/hardware/hardware.routes.ts",
                   "with": "src/app/features/hardware/hardware.routes.prod.ts"
+                },
+                {
+                  "replace": "src/app/core/dev/dev-tools.providers.ts",
+                  "with": "src/app/core/dev/dev-tools.providers.prod.ts"
                 }
               ],
               "optimization": true,

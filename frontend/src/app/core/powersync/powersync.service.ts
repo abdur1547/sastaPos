@@ -2,6 +2,7 @@ import { Injectable } from "@angular/core";
 import { invoke } from "@tauri-apps/api/core";
 import { appDataDir } from "@tauri-apps/api/path";
 import { PowerSyncTauriDatabase } from "@powersync/tauri-plugin";
+import { environment } from "../../../environments/environment";
 import { AppSchema } from "./app-schema";
 
 /**
@@ -44,7 +45,10 @@ export class PowerSyncService {
       console.error("[PowerSync] failed to apply client schema update", error);
     }
 
-    // Log sync status transitions to the devtools console for diagnostics.
+    // Log sync status transitions to the devtools console in development builds.
+    if (environment.production) {
+      return;
+    }
     this.db.registerListener({
       statusChanged: (status) => {
         console.log("[PowerSync] status", {
