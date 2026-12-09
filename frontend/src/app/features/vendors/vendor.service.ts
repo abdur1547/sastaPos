@@ -13,9 +13,11 @@ import { TaxRegistrationStatus, Vendor, VendorStatus } from "./vendor.model";
 import { VendorValidationError } from "./vendor.errors";
 import {
   DEFAULT_VENDOR_FILTERS,
+  DEFAULT_VENDOR_SORT,
   VendorFilters,
   VendorPage,
   VendorPageRequest,
+  VendorSort,
 } from "./vendor-query.model";
 import {
   LedgerPageRequest,
@@ -64,9 +66,15 @@ export class VendorService {
 
   watchPage(
     filters: VendorFilters = DEFAULT_VENDOR_FILTERS,
+    sort: VendorSort = DEFAULT_VENDOR_SORT,
     request: VendorPageRequest = { pageIndex: 0, pageSize: 25 },
   ): Observable<VendorPage> {
-    return this.repository.watchPage(this.requireStoreId(), filters, request);
+    return this.repository.watchPage(
+      this.requireStoreId(),
+      filters,
+      sort,
+      request,
+    );
   }
 
   findById(id: string): Promise<Vendor | null> {

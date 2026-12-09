@@ -16,6 +16,7 @@ import {
   CustomerFilters,
   CustomerPage,
   CustomerPageRequest,
+  CustomerSort,
   CustomerSortField,
 } from "./customer-query.model";
 
@@ -39,7 +40,10 @@ const CUSTOMER_COLUMNS =
 
 const SORT_COLUMNS: Record<CustomerSortField, string> = {
   name: "c.name COLLATE NOCASE",
+  phoneNumber: "c.phone_number",
+  ntn: "c.ntn",
   accountBalance: "CAST(c.account_balance AS REAL)",
+  status: "c.status",
   lastUpdated: "c.last_updated",
 };
 
@@ -120,12 +124,12 @@ export class CustomerRepository {
   watchPage(
     storeId: string,
     filters: CustomerFilters,
+    sort: CustomerSort,
     request: CustomerPageRequest,
   ): Observable<CustomerPage> {
-    const { whereSql, parameters, orderSql } = this.filterQuery(
-      storeId,
-      filters,
-    );
+    const { whereSql, parameters } = this.filterQuery(storeId, filters);
+    const direction = sort.direction === "desc" ? "DESC" : "ASC";
+    const orderSql = `${SORT_COLUMNS[sort.field] ?? SORT_COLUMNS.name} ${direction}, c.id`;
     const from = `FROM customers c WHERE ${whereSql}`;
     const offset = request.pageIndex * request.pageSize;
     return this.database
@@ -226,7 +230,7 @@ export class CustomerRepository {
   private filterQuery(
     storeId: string,
     filters: CustomerFilters,
-  ): { whereSql: string; parameters: SqliteValue[]; orderSql: string } {
+  ): { whereSql: string; parameters: SqliteValue[] } {
     const parameters: SqliteValue[] = [storeId];
     const where = ["c.store_id = ?"];
     const search = filters.search.trim();
@@ -244,12 +248,7 @@ export class CustomerRepository {
       where.push(BALANCE_CONDITIONS[filters.balance]);
     }
 
-    const direction = filters.sortDirection === "desc" ? "DESC" : "ASC";
-    return {
-      whereSql: where.join(" AND "),
-      parameters,
-      orderSql: `${SORT_COLUMNS[filters.sortField] ?? SORT_COLUMNS.name} ${direction}, c.id`,
-    };
+    return { whereSql: where.join(" AND "), parameters };
   }
 
   private toPage(rows: readonly SqliteRecord[]): CustomerPage {

@@ -5,7 +5,10 @@ import {
   DatabaseExecutor,
   DatabaseService,
 } from "../../core/database/database.service";
-import { DEFAULT_VENDOR_FILTERS } from "./vendor-query.model";
+import {
+  DEFAULT_VENDOR_FILTERS,
+  DEFAULT_VENDOR_SORT,
+} from "./vendor-query.model";
 import { VendorRepository } from "./vendor.repository";
 import { VendorConflictError } from "./vendor.errors";
 import { Vendor } from "./vendor.model";
@@ -68,7 +71,7 @@ describe("VendorRepository", () => {
   describe("watchPage", () => {
     it("only shows active vendors by default and binds every placeholder", () => {
       repository
-        .watchPage("store-1", DEFAULT_VENDOR_FILTERS, {
+        .watchPage("store-1", DEFAULT_VENDOR_FILTERS, DEFAULT_VENDOR_SORT, {
           pageIndex: 2,
           pageSize: 10,
         })
@@ -91,6 +94,7 @@ describe("VendorRepository", () => {
             salesTaxRegistrationStatus: "REGISTERED",
             balanceState: "STORE_OWES_PARTY",
           },
+          DEFAULT_VENDOR_SORT,
           { pageIndex: 0, pageSize: 25 },
         )
         .subscribe();

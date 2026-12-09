@@ -1,13 +1,75 @@
+<ng-template #sortHeader let-field="field" let-label="label">
+  @if (sort(); as current) {
+    <button type="button" class="sort-button" (click)="toggleSort(field)">
+      {{ label }}
+      <mat-icon
+        class="sort-icon"
+        [class.is-active]="current.field === field"
+        aria-hidden="true"
+      >
+        {{ sortIcon(field) }}
+      </mat-icon>
+    </button>
+  } @else {
+    {{ label }}
+  }
+</ng-template>
+
 <app-table-shell [loading]="loading()" ariaLabel="Vendors table">
   <table class="vendors-table">
     <thead>
       <tr>
-        <th class="col-name">Vendor</th>
-        <th>Phone</th>
-        <th>Tax Info</th>
-        <th class="col-number">Balance</th>
-        <th>Status</th>
-        <th>Updated</th>
+        <th class="col-name" [attr.aria-sort]="ariaSort('name')">
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'name', label: 'Vendor' }
+            "
+          />
+        </th>
+        <th [attr.aria-sort]="ariaSort('phoneNumber')">
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'phoneNumber', label: 'Phone' }
+            "
+          />
+        </th>
+        <th [attr.aria-sort]="ariaSort('salesTaxRegistrationStatus')">
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: {
+                field: 'salesTaxRegistrationStatus',
+                label: 'Tax Info',
+              }
+            "
+          />
+        </th>
+        <th class="col-number" [attr.aria-sort]="ariaSort('accountBalance')">
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'accountBalance', label: 'Balance' }
+            "
+          />
+        </th>
+        <th [attr.aria-sort]="ariaSort('status')">
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'status', label: 'Status' }
+            "
+          />
+        </th>
+        <th [attr.aria-sort]="ariaSort('lastUpdated')">
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'lastUpdated', label: 'Updated' }
+            "
+          />
+        </th>
         <th class="col-actions">Actions</th>
       </tr>
     </thead>

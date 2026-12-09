@@ -2,7 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { firstValueFrom } from "rxjs";
 
 import { AuthService } from "../../core/auth/auth.service";
-import { DEFAULT_USER_FILTERS } from "./user-query.model";
+import { DEFAULT_USER_FILTERS, DEFAULT_USER_SORT } from "./user-query.model";
 import { UserRepository } from "./user.repository";
 import { UserService } from "./user.service";
 import { User } from "./user.model";
@@ -91,6 +91,7 @@ describe("UserService", () => {
     const page = await firstValueFrom(
       service.watchPage(
         { ...DEFAULT_USER_FILTERS, role: "CASHIER" },
+        DEFAULT_USER_SORT,
         { pageIndex: 0, pageSize: 10 },
       ),
     );

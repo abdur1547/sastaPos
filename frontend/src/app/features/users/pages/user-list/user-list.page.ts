@@ -18,10 +18,12 @@ import { UserTableComponent } from "../../components/user-table/user-table.compo
 import {
   DEFAULT_PAGE_SIZE,
   DEFAULT_USER_FILTERS,
+  DEFAULT_USER_SORT,
   PAGE_SIZE_OPTIONS,
   UserFilters,
   UserListItem,
   UserPage,
+  UserSort,
 } from "../../user-query.model";
 import { UserService } from "../../user.service";
 
@@ -55,6 +57,7 @@ export class UserListPage {
 
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
   protected readonly filters = signal<UserFilters>(DEFAULT_USER_FILTERS);
+  protected readonly sort = signal<UserSort>(DEFAULT_USER_SORT);
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(DEFAULT_PAGE_SIZE);
 
@@ -62,21 +65,24 @@ export class UserListPage {
     toObservable(
       computed(() => ({
         filters: this.filters(),
+        sort: this.sort(),
         pageIndex: this.pageIndex(),
         pageSize: this.pageSize(),
       })),
     ).pipe(
-      switchMap(({ filters, pageIndex, pageSize }) => {
+      switchMap(({ filters, sort, pageIndex, pageSize }) => {
         try {
-          return this.users.watchPage(filters, { pageIndex, pageSize }).pipe(
-            map((page): PageState => ({ page, loading: false, error: "" })),
-            startWith<PageState>({
-              page: EMPTY_PAGE,
-              loading: true,
-              error: "",
-            }),
-            catchError((error: unknown) => of<PageState>(failed(error))),
-          );
+          return this.users
+            .watchPage(filters, sort, { pageIndex, pageSize })
+            .pipe(
+              map((page): PageState => ({ page, loading: false, error: "" })),
+              startWith<PageState>({
+                page: EMPTY_PAGE,
+                loading: true,
+                error: "",
+              }),
+              catchError((error: unknown) => of<PageState>(failed(error))),
+            );
         } catch (error) {
           return of<PageState>(failed(error));
         }
@@ -107,6 +113,11 @@ export class UserListPage {
 
   protected onFiltersChange(filters: UserFilters): void {
     this.filters.set(filters);
+    this.pageIndex.set(0);
+  }
+
+  protected onSortChange(sort: UserSort): void {
+    this.sort.set(sort);
     this.pageIndex.set(0);
   }
 

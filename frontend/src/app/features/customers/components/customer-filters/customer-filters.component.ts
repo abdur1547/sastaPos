@@ -79,13 +79,6 @@ export class CustomerFiltersComponent {
     });
   }
 
-  protected toggleSortDirection(): void {
-    this.form.patchValue({
-      sortDirection:
-        this.form.controls.sortDirection.value === "asc" ? "desc" : "asc",
-    });
-  }
-
   protected reset(): void {
     this.form.reset(DEFAULT_CUSTOMER_FILTERS);
   }

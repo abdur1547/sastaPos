@@ -23,6 +23,7 @@ import { CustomerPaymentRepository } from "./customer-payment.repository";
 import { CustomerPaymentInput, paymentAmount } from "./customer-payment.model";
 import {
   CustomerFilters,
+  CustomerSort,
   CustomerPage,
   CustomerPageRequest,
 } from "./customer-query.model";
@@ -56,9 +57,15 @@ export class CustomerService {
 
   watchPage(
     filters: CustomerFilters,
+    sort: CustomerSort,
     request: CustomerPageRequest,
   ): Observable<CustomerPage> {
-    return this.repository.watchPage(this.requireStoreId(), filters, request);
+    return this.repository.watchPage(
+      this.requireStoreId(),
+      filters,
+      sort,
+      request,
+    );
   }
 
   findById(id: string): Promise<Customer | null> {

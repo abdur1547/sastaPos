@@ -65,8 +65,6 @@ export class VendorFiltersComponent implements OnInit {
           status: val.status ?? "ALL",
           salesTaxRegistrationStatus: val.salesTaxRegistrationStatus ?? "ALL",
           balanceState: val.balanceState ?? "ALL",
-          sortField: DEFAULT_VENDOR_FILTERS.sortField,
-          sortDirection: DEFAULT_VENDOR_FILTERS.sortDirection,
         });
       });
   }

@@ -19,7 +19,9 @@ import {
   CustomerFilters,
   CustomerListItem,
   CustomerPage,
+  CustomerSort,
   DEFAULT_CUSTOMER_FILTERS,
+  DEFAULT_CUSTOMER_SORT,
   DEFAULT_PAGE_SIZE,
   PAGE_SIZE_OPTIONS,
 } from "../../customer-query.model";
@@ -57,6 +59,7 @@ export class CustomerListPage {
   protected readonly filters = signal<CustomerFilters>(
     DEFAULT_CUSTOMER_FILTERS,
   );
+  protected readonly sort = signal<CustomerSort>(DEFAULT_CUSTOMER_SORT);
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(DEFAULT_PAGE_SIZE);
 
@@ -64,12 +67,13 @@ export class CustomerListPage {
     toObservable(
       computed(() => ({
         filters: this.filters(),
+        sort: this.sort(),
         pageIndex: this.pageIndex(),
         pageSize: this.pageSize(),
       })),
     ).pipe(
-      switchMap(({ filters, pageIndex, pageSize }) =>
-        this.customers.watchPage(filters, { pageIndex, pageSize }).pipe(
+      switchMap(({ filters, sort, pageIndex, pageSize }) =>
+        this.customers.watchPage(filters, sort, { pageIndex, pageSize }).pipe(
           map((page): PageState => ({ page, loading: false, error: "" })),
           catchError((error: unknown) =>
             of<PageState>({
@@ -109,6 +113,11 @@ export class CustomerListPage {
 
   protected onFiltersChange(filters: CustomerFilters): void {
     this.filters.set(filters);
+    this.pageIndex.set(0);
+  }
+
+  protected onSortChange(sort: CustomerSort): void {
+    this.sort.set(sort);
     this.pageIndex.set(0);
   }
 

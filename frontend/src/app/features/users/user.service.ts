@@ -6,7 +6,13 @@ import { CreateUserInput, UpdateUserInput } from "./user-input.model";
 import { UserValidationError } from "./user.errors";
 import { UserRepository } from "./user.repository";
 import { User } from "./user.model";
-import { UserFilters, UserPage, UserPageRequest } from "./user-query.model";
+import {
+  UserFilters,
+  UserPage,
+  UserPageRequest,
+  UserSort,
+  UserSortField,
+} from "./user-query.model";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -23,12 +29,13 @@ export class UserService {
 
   watchPage(
     filters: UserFilters,
+    sort: UserSort,
     request: UserPageRequest,
   ): Observable<UserPage> {
     this.requireOwner();
     return this.changes.pipe(
       switchMap(() => from(this.repository.list())),
-      map((users) => paginate(users, filters, request)),
+      map((users) => paginate(users, filters, sort, request)),
     );
   }
 
@@ -82,10 +89,11 @@ export class UserService {
 function paginate(
   users: readonly User[],
   filters: UserFilters,
+  sort: UserSort,
   request: UserPageRequest,
 ): UserPage {
   const search = filters.search.trim().toLowerCase();
-  const direction = filters.sortDirection === "asc" ? 1 : -1;
+  const direction = sort.direction === "asc" ? 1 : -1;
   const matching = users
     .filter((user) => filters.role === "ALL" || user.role === filters.role)
     .filter(
@@ -94,7 +102,7 @@ function paginate(
         user.name.toLowerCase().includes(search) ||
         user.email.toLowerCase().includes(search),
     )
-    .sort((a, b) => direction * compare(a, b, filters.sortField));
+    .sort((a, b) => direction * compare(a, b, sort.field));
   const start = request.pageIndex * request.pageSize;
   return {
     items: matching.slice(start, start + request.pageSize),
@@ -102,7 +110,7 @@ function paginate(
   };
 }
 
-function compare(a: User, b: User, field: UserFilters["sortField"]): number {
+function compare(a: User, b: User, field: UserSortField): number {
   if (field === "lastLoginAt") {
     // Users who never signed in sort as the oldest.
     return (a.lastLoginAt ?? "").localeCompare(b.lastLoginAt ?? "");

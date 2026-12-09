@@ -13,7 +13,6 @@ import { MatButtonToggleModule } from "@angular/material/button-toggle";
 import { MatFormFieldModule } from "@angular/material/form-field";
 import { MatIconModule } from "@angular/material/icon";
 import { MatInputModule } from "@angular/material/input";
-import { MatSelectModule } from "@angular/material/select";
 import { debounceTime, map, startWith } from "rxjs";
 
 import { DEFAULT_USER_FILTERS, UserFilters } from "../../user-query.model";
@@ -27,7 +26,6 @@ import { DEFAULT_USER_FILTERS, UserFilters } from "../../user-query.model";
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatSelectModule,
   ],
   templateUrl: "./user-filters.component.html",
   host: { class: "block" },
@@ -57,13 +55,6 @@ export class UserFiltersComponent {
     this.form.valueChanges
       .pipe(debounceTime(250), takeUntilDestroyed(inject(DestroyRef)))
       .subscribe(() => this.filtersChange.emit(this.form.getRawValue()));
-  }
-
-  protected toggleSortDirection(): void {
-    this.form.patchValue({
-      sortDirection:
-        this.form.controls.sortDirection.value === "asc" ? "desc" : "asc",
-    });
   }
 
   protected reset(): void {

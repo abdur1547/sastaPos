@@ -1,11 +1,56 @@
+<ng-template #sortHeader let-field="field" let-label="label">
+  @if (sort(); as current) {
+    <button type="button" class="sort-button" (click)="toggleSort(field)">
+      {{ label }}
+      <mat-icon
+        class="sort-icon"
+        [class.is-active]="current.field === field"
+        aria-hidden="true"
+      >
+        {{ sortIcon(field) }}
+      </mat-icon>
+    </button>
+  } @else {
+    {{ label }}
+  }
+</ng-template>
+
 <app-table-shell [loading]="loading()" ariaLabel="Staff table">
   <table class="users-table">
     <thead>
       <tr>
-        <th class="col-name">Staff member</th>
-        <th>Role</th>
-        <th>Status</th>
-        <th>Last login</th>
+        <th class="col-name" [attr.aria-sort]="ariaSort('name')">
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'name', label: 'Staff member' }
+            "
+          />
+        </th>
+        <th [attr.aria-sort]="ariaSort('role')">
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'role', label: 'Role' }
+            "
+          />
+        </th>
+        <th [attr.aria-sort]="ariaSort('status')">
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'status', label: 'Status' }
+            "
+          />
+        </th>
+        <th [attr.aria-sort]="ariaSort('lastLoginAt')">
+          <ng-container
+            *ngTemplateOutlet="
+              sortHeader;
+              context: { field: 'lastLoginAt', label: 'Last login' }
+            "
+          />
+        </th>
       </tr>
     </thead>
     <tbody>
@@ -40,7 +85,19 @@
           </td>
         </tr>
       } @empty {
-        @if (!loading()) {
+        @if (loading()) {
+          <tr class="loading-row">
+            <td colspan="4" class="py-10">
+              <div
+                class="flex items-center justify-center gap-3 text-ink-muted font-bold"
+                role="status"
+              >
+                <mat-spinner diameter="24" />
+                Loading staff…
+              </div>
+            </td>
+          </tr>
+        } @else {
           <tr
             app-table-empty
             [colspan]="4"

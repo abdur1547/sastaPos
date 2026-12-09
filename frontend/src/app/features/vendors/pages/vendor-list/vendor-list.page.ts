@@ -19,9 +19,11 @@ import { VendorTableComponent } from "../../components/vendor-table/vendor-table
 import {
   DEFAULT_PAGE_SIZE,
   DEFAULT_VENDOR_FILTERS,
+  DEFAULT_VENDOR_SORT,
   PAGE_SIZE_OPTIONS,
   VendorFilters,
   VendorPage,
+  VendorSort,
 } from "../../vendor-query.model";
 import { Vendor } from "../../vendor.model";
 import { VendorService } from "../../vendor.service";
@@ -56,6 +58,7 @@ export class VendorListPage {
 
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
   protected readonly filters = signal<VendorFilters>(DEFAULT_VENDOR_FILTERS);
+  protected readonly sort = signal<VendorSort>(DEFAULT_VENDOR_SORT);
   protected readonly pageIndex = signal(0);
   protected readonly pageSize = signal(DEFAULT_PAGE_SIZE);
 
@@ -63,12 +66,13 @@ export class VendorListPage {
     toObservable(
       computed(() => ({
         filters: this.filters(),
+        sort: this.sort(),
         pageIndex: this.pageIndex(),
         pageSize: this.pageSize(),
       })),
     ).pipe(
-      switchMap(({ filters, pageIndex, pageSize }) =>
-        this.vendors.watchPage(filters, { pageIndex, pageSize }).pipe(
+      switchMap(({ filters, sort, pageIndex, pageSize }) =>
+        this.vendors.watchPage(filters, sort, { pageIndex, pageSize }).pipe(
           switchMap((page) =>
             this.vendors.watch().pipe(
               map((allVendors): PageState => ({
@@ -146,6 +150,11 @@ export class VendorListPage {
 
   protected onFiltersChange(filters: VendorFilters): void {
     this.filters.set(filters);
+    this.pageIndex.set(0);
+  }
+
+  protected onSortChange(sort: VendorSort): void {
+    this.sort.set(sort);
     this.pageIndex.set(0);
   }
 

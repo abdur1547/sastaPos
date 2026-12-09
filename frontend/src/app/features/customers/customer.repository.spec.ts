@@ -2,7 +2,10 @@ import { TestBed } from "@angular/core/testing";
 import { of } from "rxjs";
 
 import { DatabaseService } from "../../core/database/database.service";
-import { DEFAULT_CUSTOMER_FILTERS } from "./customer-query.model";
+import {
+  DEFAULT_CUSTOMER_FILTERS,
+  DEFAULT_CUSTOMER_SORT,
+} from "./customer-query.model";
 import { CustomerRepository } from "./customer.repository";
 
 jest.mock("../../core/powersync/powersync.service", () => ({
@@ -23,7 +26,7 @@ describe("CustomerRepository.watchPage", () => {
 
   it("only shows active customers by default and binds every placeholder", () => {
     repository
-      .watchPage("store", DEFAULT_CUSTOMER_FILTERS, {
+      .watchPage("store", DEFAULT_CUSTOMER_FILTERS, DEFAULT_CUSTOMER_SORT, {
         pageIndex: 2,
         pageSize: 10,
       })
@@ -45,6 +48,7 @@ describe("CustomerRepository.watchPage", () => {
           status: "ALL",
           balance: "OWES",
         },
+        DEFAULT_CUSTOMER_SORT,
         { pageIndex: 0, pageSize: 25 },
       )
       .subscribe();

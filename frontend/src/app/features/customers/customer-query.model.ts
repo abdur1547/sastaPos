@@ -2,7 +2,8 @@ import { Customer } from "./customer.model";
 
 export type CustomerStatusFilter = "ACTIVE" | "INACTIVE" | "ALL";
 export type BalanceFilter = "ANY" | "OWES" | "CREDIT" | "SETTLED";
-export type CustomerSortField = "name" | "accountBalance" | "lastUpdated";
+export type CustomerSortField =
+  "name" | "phoneNumber" | "ntn" | "accountBalance" | "status" | "lastUpdated";
 export type SortDirection = "asc" | "desc";
 
 export interface CustomerFilters {
@@ -10,16 +11,22 @@ export interface CustomerFilters {
   readonly status: CustomerStatusFilter;
   /** OWES: customer owes the store; CREDIT: the store owes the customer. */
   readonly balance: BalanceFilter;
-  readonly sortField: CustomerSortField;
-  readonly sortDirection: SortDirection;
+}
+
+export interface CustomerSort {
+  readonly field: CustomerSortField;
+  readonly direction: SortDirection;
 }
 
 export const DEFAULT_CUSTOMER_FILTERS: CustomerFilters = {
   search: "",
   status: "ACTIVE",
   balance: "ANY",
-  sortField: "name",
-  sortDirection: "asc",
+};
+
+export const DEFAULT_CUSTOMER_SORT: CustomerSort = {
+  field: "name",
+  direction: "asc",
 };
 
 export const DEFAULT_PAGE_SIZE = 25;

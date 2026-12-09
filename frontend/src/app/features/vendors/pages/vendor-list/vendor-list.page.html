@@ -74,6 +74,8 @@
   class="table block mb-4"
   [vendors]="items()"
   [loading]="loading()"
+  [sort]="sort()"
+  (sortChange)="onSortChange($event)"
   (selectVendor)="open($event)"
   (deleteVendor)="onDelete($event)"
 />

@@ -44,37 +44,6 @@
         <mat-option value="SETTLED">Settled</mat-option>
       </mat-select>
     </mat-form-field>
-
-    <div class="field-group sort-group flex items-center gap-2">
-      <mat-form-field
-        appearance="outline"
-        class="sort-field w-[150px]"
-        subscriptSizing="dynamic"
-      >
-        <mat-label>Sort by</mat-label>
-        <mat-select formControlName="sortField">
-          <mat-option value="name">Name</mat-option>
-          <mat-option value="accountBalance">Balance</mat-option>
-          <mat-option value="lastUpdated">Last updated</mat-option>
-        </mat-select>
-      </mat-form-field>
-      <button
-        mat-icon-button
-        type="button"
-        [attr.aria-label]="
-          form.controls.sortDirection.value === 'asc'
-            ? 'Sort ascending'
-            : 'Sort descending'
-        "
-        (click)="toggleSortDirection()"
-      >
-        <mat-icon>{{
-          form.controls.sortDirection.value === "asc"
-            ? "arrow_upward"
-            : "arrow_downward"
-        }}</mat-icon>
-      </button>
-    </div>
   </div>
 
   <div

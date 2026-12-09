@@ -16,6 +16,7 @@ import {
   VendorFilters,
   VendorPage,
   VendorPageRequest,
+  VendorSort,
   VendorSortField,
 } from "./vendor-query.model";
 
@@ -42,7 +43,10 @@ const VENDOR_COLUMNS =
 
 const SORT_COLUMNS: Record<VendorSortField, string> = {
   name: "v.name COLLATE NOCASE",
+  phoneNumber: "v.phone_number",
+  salesTaxRegistrationStatus: "v.sales_tax_registration_status",
   accountBalance: "CAST(v.account_balance AS REAL)",
+  status: "v.status",
   lastUpdated: "v.last_updated",
 };
 
@@ -128,12 +132,12 @@ export class VendorRepository {
   watchPage(
     storeId: string,
     filters: VendorFilters,
+    sort: VendorSort,
     request: VendorPageRequest,
   ): Observable<VendorPage> {
-    const { whereSql, parameters, orderSql } = this.filterQuery(
-      storeId,
-      filters,
-    );
+    const { whereSql, parameters } = this.filterQuery(storeId, filters);
+    const direction = sort.direction === "desc" ? "DESC" : "ASC";
+    const orderSql = `${SORT_COLUMNS[sort.field] ?? SORT_COLUMNS.name} ${direction}, v.id`;
     const from = `FROM vendors v WHERE ${whereSql}`;
     const offset = request.pageIndex * request.pageSize;
     return this.database
@@ -266,7 +270,7 @@ export class VendorRepository {
   private filterQuery(
     storeId: string,
     filters: VendorFilters,
-  ): { whereSql: string; parameters: SqliteValue[]; orderSql: string } {
+  ): { whereSql: string; parameters: SqliteValue[] } {
     const parameters: SqliteValue[] = [storeId];
     const where = ["v.store_id = ?"];
     const search = filters.search.trim();
@@ -309,12 +313,7 @@ export class VendorRepository {
       parameters.push(filters.maxBalance);
     }
 
-    const direction = filters.sortDirection === "desc" ? "DESC" : "ASC";
-    return {
-      whereSql: where.join(" AND "),
-      parameters,
-      orderSql: `${SORT_COLUMNS[filters.sortField] ?? SORT_COLUMNS.name} ${direction}, v.id`,
-    };
+    return { whereSql: where.join(" AND "), parameters };
   }
 
   private toPage(rows: readonly SqliteRecord[]): VendorPage {
