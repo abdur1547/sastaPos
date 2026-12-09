@@ -36,8 +36,15 @@ describe("FbrSettingsApiService", () => {
       onboardingStep: 2,
       reportingEnabled: false,
       dispatchGeneration: 1,
-      sandboxVerified: false,
       configVersion: 1,
+      environment: "SANDBOX",
+      integrationProvider: "DIRECT_FBR",
+      assignedScenarioIds: null,
+      defaultCustomerId: null,
+      lastDisableConfigVersion: null,
+      readinessChecksJson: null,
+      createdAt: "2026-11-01T00:00:00Z",
+      updatedAt: "2026-11-01T00:00:00Z",
     };
 
     const next = jest.fn();
@@ -69,8 +76,15 @@ describe("FbrSettingsApiService", () => {
       onboardingStep: 3,
       reportingEnabled: false,
       dispatchGeneration: 1,
-      sandboxVerified: false,
       configVersion: 2,
+      environment: "SANDBOX",
+      integrationProvider: "DIRECT_FBR",
+      assignedScenarioIds: null,
+      defaultCustomerId: null,
+      lastDisableConfigVersion: null,
+      readinessChecksJson: null,
+      createdAt: "2026-11-01T00:00:00Z",
+      updatedAt: "2026-11-01T00:00:00Z",
     };
 
     const next = jest.fn();

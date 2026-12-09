@@ -62,9 +62,10 @@ describe("login setup routing", () => {
   it("displays message when offline and no local account exists", async () => {
     auth.login.mockRejectedValue(
       new ApiError(
-        "offline_no_account",
+        "network",
         0,
         "You are offline and no local account exists on this device yet. Please connect to the internet to sign in for the first time.",
+        "OFFLINE_NO_ACCOUNT",
       ),
     );
     await page.signIn();
@@ -74,7 +75,12 @@ describe("login setup routing", () => {
 
   it("displays invalid credentials when offline password verification fails", async () => {
     auth.login.mockRejectedValue(
-      new ApiError("invalid_credentials", 401, "Invalid email or password"),
+      new ApiError(
+        "unauthorized",
+        401,
+        "Invalid email or password",
+        "INVALID_CREDENTIALS",
+      ),
     );
     await page.signIn();
     expect(page.errorMsg()).toBe("Invalid email or password");

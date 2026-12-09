@@ -187,10 +187,12 @@ describe("InventoryPage", () => {
       saveAndNotify: jest.fn().mockResolvedValue("/downloads/file.csv"),
     };
 
-    userSignal = signal({
+    userSignal = signal<AuthenticatedUser | null>({
       id: "user-1",
       name: "Admin Owner",
+      email: "owner@example.com",
       role,
+      status: "ACTIVE",
       storeId: "store-1",
     });
 

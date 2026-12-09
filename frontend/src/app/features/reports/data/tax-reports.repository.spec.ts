@@ -8,6 +8,7 @@ import { TaxReportsRepository } from "./tax-reports.repository";
 jest.mock("../../../core/powersync/powersync.service", () => ({
   PowerSyncService: class PowerSyncService {},
 }));
+import { taxLedgerRecord } from "../domain/tax-ledger.fixture";
 
 describe("TaxReportsRepository", () => {
   let repository: TaxReportsRepository;
@@ -42,7 +43,7 @@ describe("TaxReportsRepository", () => {
         ]);
       }
       return of<TaxLedgerRecord[]>([
-        {
+        taxLedgerRecord({
           id: "tl-1",
           store_id: "store-1",
           tax_period: "2026-10",
@@ -61,7 +62,7 @@ describe("TaxReportsRepository", () => {
           occurred_at: "2026-10-01T10:00:00Z",
           date_created: "2026-10-01T10:00:00Z",
           last_updated: "2026-10-01T10:00:00Z",
-        },
+        }),
       ]);
     });
 
@@ -87,7 +88,7 @@ describe("TaxReportsRepository", () => {
         ]);
       }
       return of<TaxLedgerRecord[]>([
-        {
+        taxLedgerRecord({
           id: "tl-out",
           store_id: "store-1",
           tax_period: "2026-10",
@@ -106,7 +107,7 @@ describe("TaxReportsRepository", () => {
           occurred_at: "2026-10-01T10:00:00Z",
           date_created: "2026-10-01T10:00:00Z",
           last_updated: "2026-10-01T10:00:00Z",
-        },
+        }),
       ]);
     });
 

@@ -88,6 +88,8 @@ describe("sales-report-utils", () => {
         customerId: "",
         saleType: "ALL",
         paymentMethod: "ALL",
+        status: "ALL",
+        search: "",
       };
 
       const data: SalesReportData = {
@@ -105,6 +107,7 @@ describe("sales-report-utils", () => {
             id: "sale-1",
             invoiceNumber: "INV-001",
             soldAt: new Date(2026, 10, 5, 10, 0, 0),
+            status: "COMPLETED",
             customerName: "Walk-in",
             cashierName: "Cashier",
             amount: "1500.00",

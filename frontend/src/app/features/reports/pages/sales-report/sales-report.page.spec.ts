@@ -32,6 +32,7 @@ describe("SalesReportPage", () => {
         id: "sale-1",
         invoiceNumber: "INV-100",
         soldAt: new Date("2026-11-05T10:00:00Z"),
+        status: "COMPLETED",
         customerName: "Ali",
         cashierName: "Cashier 1",
         amount: "2500.00",

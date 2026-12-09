@@ -46,7 +46,7 @@ class TestOnboardingPage extends OnboardingPage {
   readonly failure = this.error;
   readonly loadFailure = this.loadError;
   readonly staff = this.users;
-  readonly productRows = this.products;
+  readonly productList = this.products;
   reload = () => this.load();
   saveStore = () => this.createStore();
   advance = () => this.next();
@@ -316,7 +316,7 @@ describe("OnboardingPage", () => {
     api.createProduct.mockRejectedValue(new Error("Name already exists"));
     await page.saveProduct();
     expect(page.failure()).toBe("Name already exists");
-    expect(page.productRows()).toHaveLength(0);
+    expect(page.productList()).toHaveLength(0);
     expect(page.currentStep()).toBe(4);
   });
 

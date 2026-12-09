@@ -8,6 +8,7 @@ import {
   calculateTaxSummaryFromLedgers,
   calculateWithholdingStatementFromLedgers,
 } from "./tax-reports-calculator";
+import { taxLedgerRecord } from "./tax-ledger.fixture";
 
 describe("tax-reports-calculator", () => {
   const mockStore = {
@@ -23,7 +24,7 @@ describe("tax-reports-calculator", () => {
     it("correctly groups entries, calculates 17 statutory columns and summary cards", () => {
       const ledgers: TaxLedgerRecord[] = [
         // Registered customer sale item: Sales tax 18% on 200.00
-        {
+        taxLedgerRecord({
           id: "tl-1",
           store_id: "store-1",
           tax_period: period,
@@ -54,9 +55,9 @@ describe("tax-reports-calculator", () => {
           occurred_at: "2026-10-15T10:00:00Z",
           date_created: "2026-10-15T10:00:00Z",
           last_updated: "2026-10-15T10:00:00Z",
-        },
+        }),
         // Unregistered customer sale item: Sales tax 18% on 100.00 + Further Tax 4% on 100.00
-        {
+        taxLedgerRecord({
           id: "tl-2",
           store_id: "store-1",
           tax_period: period,
@@ -87,8 +88,8 @@ describe("tax-reports-calculator", () => {
           occurred_at: "2026-10-16T11:00:00Z",
           date_created: "2026-10-16T11:00:00Z",
           last_updated: "2026-10-16T11:00:00Z",
-        },
-        {
+        }),
+        taxLedgerRecord({
           id: "tl-3",
           store_id: "store-1",
           tax_period: period,
@@ -119,7 +120,7 @@ describe("tax-reports-calculator", () => {
           occurred_at: "2026-10-16T11:00:00Z",
           date_created: "2026-10-16T11:00:00Z",
           last_updated: "2026-10-16T11:00:00Z",
-        },
+        }),
       ];
 
       const report = calculateAnnexureCFromLedgers(mockStore, period, ledgers);
@@ -161,7 +162,7 @@ describe("tax-reports-calculator", () => {
     it("enforces Section 8B 90% cap and carried-forward input tax for INDIVIDUAL store", () => {
       const ledgers: TaxLedgerRecord[] = [
         // Output sales tax: 180,000.00
-        {
+        taxLedgerRecord({
           id: "tl-out-1",
           store_id: "store-1",
           tax_period: period,
@@ -180,9 +181,9 @@ describe("tax-reports-calculator", () => {
           occurred_at: "2026-10-10T10:00:00Z",
           date_created: "2026-10-10T10:00:00Z",
           last_updated: "2026-10-10T10:00:00Z",
-        },
+        }),
         // Output Further tax: 15,200.00
-        {
+        taxLedgerRecord({
           id: "tl-out-2",
           store_id: "store-1",
           tax_period: period,
@@ -201,9 +202,9 @@ describe("tax-reports-calculator", () => {
           occurred_at: "2026-10-12T10:00:00Z",
           date_created: "2026-10-12T10:00:00Z",
           last_updated: "2026-10-12T10:00:00Z",
-        },
+        }),
         // Output WHT by buyers: 3,600.00
-        {
+        taxLedgerRecord({
           id: "tl-out-3",
           store_id: "store-1",
           tax_period: period,
@@ -222,9 +223,9 @@ describe("tax-reports-calculator", () => {
           occurred_at: "2026-10-14T10:00:00Z",
           date_created: "2026-10-14T10:00:00Z",
           last_updated: "2026-10-14T10:00:00Z",
-        },
+        }),
         // Input eligible tax: 170,000.00
-        {
+        taxLedgerRecord({
           id: "tl-in-1",
           store_id: "store-1",
           tax_period: period,
@@ -243,7 +244,7 @@ describe("tax-reports-calculator", () => {
           occurred_at: "2026-10-05T10:00:00Z",
           date_created: "2026-10-05T10:00:00Z",
           last_updated: "2026-10-05T10:00:00Z",
-        },
+        }),
       ];
 
       const summary = calculateTaxSummaryFromLedgers(
@@ -275,7 +276,7 @@ describe("tax-reports-calculator", () => {
 
     it("allows 100% input tax for COMPANY store category", () => {
       const ledgers: TaxLedgerRecord[] = [
-        {
+        taxLedgerRecord({
           id: "tl-out-1",
           store_id: "store-1",
           tax_period: period,
@@ -294,8 +295,8 @@ describe("tax-reports-calculator", () => {
           occurred_at: "2026-10-10T10:00:00Z",
           date_created: "2026-10-10T10:00:00Z",
           last_updated: "2026-10-10T10:00:00Z",
-        },
-        {
+        }),
+        taxLedgerRecord({
           id: "tl-in-1",
           store_id: "store-1",
           tax_period: period,
@@ -314,7 +315,7 @@ describe("tax-reports-calculator", () => {
           occurred_at: "2026-10-05T10:00:00Z",
           date_created: "2026-10-05T10:00:00Z",
           last_updated: "2026-10-05T10:00:00Z",
-        },
+        }),
       ];
 
       const summary = calculateTaxSummaryFromLedgers(
@@ -334,7 +335,7 @@ describe("tax-reports-calculator", () => {
   describe("calculateWithholdingStatementFromLedgers & buildWithholdingStatementCsv", () => {
     it("filters and computes withholding statement totals accurately", () => {
       const ledgers: TaxLedgerRecord[] = [
-        {
+        taxLedgerRecord({
           id: "tl-w1",
           store_id: "store-1",
           tax_period: period,
@@ -356,8 +357,8 @@ describe("tax-reports-calculator", () => {
           occurred_at: "2026-10-05T10:00:00Z",
           date_created: "2026-10-05T10:00:00Z",
           last_updated: "2026-10-05T10:00:00Z",
-        },
-        {
+        }),
+        taxLedgerRecord({
           id: "tl-w2",
           store_id: "store-1",
           tax_period: period,
@@ -379,7 +380,7 @@ describe("tax-reports-calculator", () => {
           occurred_at: "2026-10-08T10:00:00Z",
           date_created: "2026-10-08T10:00:00Z",
           last_updated: "2026-10-08T10:00:00Z",
-        },
+        }),
       ];
 
       const allReport = calculateWithholdingStatementFromLedgers(
@@ -417,7 +418,7 @@ describe("tax-reports-calculator", () => {
     it("distinguishes admissible vs inadmissible input tax with statutory reason breakdown", () => {
       const ledgers: TaxLedgerRecord[] = [
         // Admissible input tax
-        {
+        taxLedgerRecord({
           id: "tl-a1",
           store_id: "store-1",
           tax_period: period,
@@ -441,9 +442,9 @@ describe("tax-reports-calculator", () => {
           occurred_at: "2026-10-04T10:00:00Z",
           date_created: "2026-10-04T10:00:00Z",
           last_updated: "2026-10-04T10:00:00Z",
-        },
+        }),
         // Inadmissible input tax: Section 73 banking channel violation (cash > 50,000)
-        {
+        taxLedgerRecord({
           id: "tl-a2",
           store_id: "store-1",
           tax_period: period,
@@ -468,7 +469,7 @@ describe("tax-reports-calculator", () => {
           occurred_at: "2026-10-06T10:00:00Z",
           date_created: "2026-10-06T10:00:00Z",
           last_updated: "2026-10-06T10:00:00Z",
-        },
+        }),
       ];
 
       const report = calculateAnnexureAFromLedgers(mockStore, period, ledgers);

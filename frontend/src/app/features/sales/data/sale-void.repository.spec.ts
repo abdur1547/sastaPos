@@ -1,4 +1,5 @@
 import { TestBed } from "@angular/core/testing";
+import { SqliteRecord } from "@powersync/common";
 
 import {
   DatabaseExecutor,
@@ -22,7 +23,7 @@ describe("SaleVoidRepository", () => {
   let executor: jest.Mocked<DatabaseExecutor>;
   let repository: SaleVoidRepository;
 
-  function givenSale(sale: Record<string, unknown> | null): void {
+  function givenSale(sale: SqliteRecord | null): void {
     executor.getOptional.mockImplementation(async (sql: string) => {
       if (sql.includes("FROM sales")) {
         return sale;

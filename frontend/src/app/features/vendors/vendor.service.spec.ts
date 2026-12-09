@@ -8,7 +8,7 @@ import { VendorPaymentRepository } from "./vendor-payment.repository";
 import { VendorService } from "./vendor.service";
 import { VendorValidationError } from "./vendor.errors";
 import { RecordVendorPaymentInput } from "./vendor-payment.model";
-import { User } from "../users/user.model";
+import { AuthenticatedUser } from "../../core/auth/auth.model";
 
 jest.mock("../../core/powersync/powersync.service", () => ({
   PowerSyncService: class PowerSyncService {},
@@ -34,26 +34,24 @@ describe("VendorService", () => {
     voidPayment: jest.fn(),
   };
 
-  const currentUser = signal<User | null>({
+  const currentUser = signal<AuthenticatedUser | null>({
     id: "11111111-1111-1111-1111-111111111111",
-    username: "owner",
-    fullName: "Store Owner",
+    name: "Store Owner",
+    email: "owner@example.com",
     role: "OWNER",
+    status: "ACTIVE",
     storeId: "22222222-2222-2222-2222-222222222222",
-    storeName: "Test Store",
-    isActive: true,
   });
 
   beforeEach(() => {
     jest.clearAllMocks();
     currentUser.set({
       id: "11111111-1111-1111-1111-111111111111",
-      username: "owner",
-      fullName: "Store Owner",
+      name: "Store Owner",
+      email: "owner@example.com",
       role: "OWNER",
+      status: "ACTIVE",
       storeId: "22222222-2222-2222-2222-222222222222",
-      storeName: "Test Store",
-      isActive: true,
     });
 
     TestBed.configureTestingModule({
@@ -172,12 +170,11 @@ describe("VendorService", () => {
     it("rejects voiding if user is not OWNER", async () => {
       currentUser.set({
         id: "44444444-4444-4444-4444-444444444444",
-        username: "cashier",
-        fullName: "Store Cashier",
+        name: "Store Cashier",
+        email: "cashier@example.com",
         role: "CASHIER",
+        status: "ACTIVE",
         storeId: "22222222-2222-2222-2222-222222222222",
-        storeName: "Test Store",
-        isActive: true,
       });
 
       await expect(

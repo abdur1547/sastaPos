@@ -185,10 +185,10 @@ describe("InventoryRepository", () => {
         quantityOut: "10.00",
         netQuantity: "20.00",
       });
-      expect(summaryResult.inventoryValueIn).toBe("1500.00");
-      expect(summaryResult.inventoryValueOut).toBe("500.00");
-      expect(summaryResult.netInventoryValue).toBe("1000.00");
-      expect(summaryResult.unknownCostCount).toBe(1);
+      expect(summaryResult?.inventoryValueIn).toBe("1500.00");
+      expect(summaryResult?.inventoryValueOut).toBe("500.00");
+      expect(summaryResult?.netInventoryValue).toBe("1000.00");
+      expect(summaryResult?.unknownCostCount).toBe(1);
     });
   });
 

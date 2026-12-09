@@ -12,6 +12,14 @@ import { StoreSettingsPage } from "./store-settings.page";
 import { FbrSettingsApiService } from "../fbr/services/fbr-settings-api.service";
 import { Store, StoreSettings } from "./store.model";
 
+const STORE_SETTINGS: StoreSettings = {
+  id: "settings-1",
+  invoicePrefix: "INV",
+  invoiceNumberStart: 1,
+  nextInvoiceNumber: 42,
+  receiptFooter: "Thank you",
+};
+
 const STORE: Store = {
   id: "store-1",
   name: "Downtown",
@@ -20,13 +28,7 @@ const STORE: Store = {
   currencyCode: "PKR",
   timezone: "Asia/Karachi",
   status: "ACTIVE",
-  storeSettings: {
-    id: "settings-1",
-    invoicePrefix: "INV",
-    invoiceNumberStart: 1,
-    nextInvoiceNumber: 42,
-    receiptFooter: "Thank you",
-  },
+  storeSettings: STORE_SETTINGS,
 };
 
 class TestStoreSettingsPage extends StoreSettingsPage {
@@ -77,7 +79,7 @@ describe("StoreSettingsPage", () => {
     jest.resetAllMocks();
     api.getStore.mockReturnValue(of(STORE));
     api.updateStore.mockReturnValue(of(STORE));
-    api.updateSettings.mockReturnValue(of(STORE.storeSettings));
+    api.updateSettings.mockReturnValue(of(STORE_SETTINGS));
     fbrApi.getSettings.mockReturnValue(of(null));
     auth.isAuthenticated.mockReturnValue(true);
     dialog.open.mockReturnValue({ afterClosed: () => of(true) });
@@ -290,7 +292,7 @@ describe("StoreSettingsPage", () => {
     page.invoices.controls.receiptFooter.markAsDirty();
     api.updateSettings.mockReturnValue(
       of({
-        ...STORE.storeSettings,
+        ...STORE_SETTINGS,
         invoiceNumberStart: 0,
         nextInvoiceNumber: 99,
         receiptFooter: "",
@@ -301,7 +303,7 @@ describe("StoreSettingsPage", () => {
       invoiceNumberStart: 0,
       receiptFooter: "",
     });
-    expect(page.currentStore()?.storeSettings.nextInvoiceNumber).toBe(99);
+    expect(page.currentStore()?.storeSettings?.nextInvoiceNumber).toBe(99);
     expect(page.invoices.dirty).toBe(false);
     expect(page.profile.controls.name.value).toBe("Unsaved name");
     expect(page.profile.dirty).toBe(true);
@@ -360,7 +362,7 @@ describe("StoreSettingsPage", () => {
     expect(page.invoices.dirty).toBe(true);
     expect(snackBar.open).not.toHaveBeenCalled();
     api.updateSettings.mockReturnValue(
-      of({ ...STORE.storeSettings, invoicePrefix: "NEW" }),
+      of({ ...STORE_SETTINGS, invoicePrefix: "NEW" }),
     );
     await page.saveInvoices();
     expect(page.settingsFailure()).toBe("");
@@ -406,7 +408,7 @@ describe("StoreSettingsPage", () => {
     await page.saveInvoices();
     expect(api.updateSettings).toHaveBeenCalledTimes(1);
     expect(await page.canLeave()).toBe(false);
-    response.next(STORE.storeSettings);
+    response.next(STORE_SETTINGS);
     response.complete();
     await save;
     expect(page.pending()).toBeNull();
@@ -475,7 +477,7 @@ describe("StoreSettingsPage", () => {
       of({
         ...STORE,
         storeSettings: {
-          ...STORE.storeSettings,
+          ...STORE_SETTINGS,
           invoicePrefix: null,
           receiptFooter: null,
         },
@@ -523,7 +525,7 @@ describe("StoreSettingsPage", () => {
     api.getStore.mockReturnValue(
       of({
         ...STORE,
-        storeSettings: { ...STORE.storeSettings, invoicePrefix: null },
+        storeSettings: { ...STORE_SETTINGS, invoicePrefix: null },
       }),
     );
     api.updateSettings.mockReturnValue(
